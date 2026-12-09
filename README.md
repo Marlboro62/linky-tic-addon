@@ -36,6 +36,7 @@
 [![Home Assistant OS](https://img.shields.io/badge/Home%20Assistant-add--on-41BDF5.svg)](https://www.home-assistant.io/addons/)
 ![Architectures](https://img.shields.io/badge/arch-amd64%20%7C%20aarch64-blue.svg)
 [![Activité des commits](https://img.shields.io/github/commit-activity/y/Marlboro62/linky-tic-addon)](https://github.com/Marlboro62/linky-tic-addon/commits/main)
+[![Démo en ligne](https://img.shields.io/badge/d%C3%A9mo-en%20ligne-4ade80.svg)](https://marlboro62.github.io/linky-tic-addon/demo/)
 
 Add-on Home Assistant qui suit **votre consommation électrique Tempo à partir de la seule TIC du Linky**, lue par un **LiXee ZLinky**. Il donne la consommation par jour, les heures creuses et pleines par couleur, les coûts, la puissance maximale, la courbe à la demi-heure, le suivi des mensualités et le détail estimé de la facture.
 
@@ -44,6 +45,10 @@ Add-on Home Assistant qui suit **votre consommation électrique Tempo à partir 
 ---
 
 ## Aperçu
+
+### 🌐 [Essayer la démo en ligne](https://marlboro62.github.io/linky-tic-addon/demo/)
+
+L'interface complète, dans votre navigateur, sans rien installer : un an de **données fictives** (PRM `00000000000000`), tous les onglets, figés au moment de la capture. Les actions (enregistrer, importer, publier…) y sont désactivées.
 
 Captures du **mode démo** (données fictives, PRM `00000000000000`) : vous pouvez lancer la même démo dans l'add-on ou sur un PC, voir [Mode démo](#mode-démo).
 
@@ -114,6 +119,7 @@ L'en-tête affiche la couleur du jour et celle du lendemain, le tarif en cours e
 
 Pour essayer ou montrer Linky TIC sans ZLinky, sur **un an de données fictives** : un calendrier Tempo crédible (22 jours rouges, 43 blancs), un foyer de 9 kVA chauffé à l'électricité, l'offre EDF Tempo du catalogue et des mensualités. Un bandeau rappelle que tout est fictif, avec le PRM `00000000000000`.
 
+- **En ligne** : [marlboro62.github.io/linky-tic-addon/demo](https://marlboro62.github.io/linky-tic-addon/demo/), sans rien installer (instantané figé, actions désactivées).
 - **Dans l'add-on** : cochez l'option `mode_demo` et redémarrez. Les données vont dans une base séparée (`linky_tic_demo`) : votre vraie base n'est pas touchée, et rien n'est lu ni écrit dans Home Assistant. Décochez l'option pour retrouver vos données.
 - **Sur un PC** (Python 3.12), depuis le dépôt :
   ```powershell
@@ -443,6 +449,17 @@ py -3.12 -m venv ..\..\.venv
 - **Base réelle** : `test_base_postgres.py` démarre un PostgreSQL portable (`pgserver`), ou utilise `LINKY_TIC_TEST_DSN`.
 
 La CI (`.github/workflows/build.yml`) lance les tests, puis construit l'image pour amd64 et aarch64.
+
+### Démo en ligne
+
+La démo de GitHub Pages (`demo/`) est un instantané de la démo locale : [`.github/scripts/demo_en_ligne.py`](.github/scripts/demo_en_ligne.py) relève les requêtes faites par l'interface dans le journal de la démo, enregistre chaque réponse dans `demo/donnees/` et copie l'interface avec [`demo-en-ligne.js`](.github/scripts/demo-en-ligne.js), qui fige l'horloge et sert ces réponses. Pour la régénérer :
+
+```powershell
+cd linky_tic\app
+..\..\.venv\Scripts\python -m linky_tic.demo > demo.log 2>&1   # dans un autre terminal, laissé ouvert
+cd ..\..
+.venv\Scripts\python .github\scripts\demo_en_ligne.py --journal linky_tic\app\demo.log --onglets
+```
 
 ### Versions
 

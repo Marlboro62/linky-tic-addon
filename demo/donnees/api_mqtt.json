@@ -1,0 +1,1 @@
+{"actif": false, "broker_ha": true, "hote": "core-mosquitto", "port": 1883, "tls": false, "utilisateur": "", "mot_de_passe": false, "prefixe": "linky_tic", "qos": 0, "retain": true, "intervalle": 5, "decouverte": true, "prefixe_decouverte": "homeassistant", "dernier": null, "erreur": null, "prm": "00000000000000"}

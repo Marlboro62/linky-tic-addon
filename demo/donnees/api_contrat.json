@@ -1,0 +1,1 @@
+{"contrat": {"type": "TEMPO", "offre": "Tempo", "grilles": 2, "puissance": 9, "applique_le": "2026-12-09T12:13:22.386281+00:00", "fournisseur": "EDF"}, "abonnements": [{"debut": "2026-08-01", "montant": 19.7}, {"debut": "2000-01-01", "montant": 19.49}], "puissance_compteur": 9}
