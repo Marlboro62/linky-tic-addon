@@ -47,6 +47,7 @@
   <button data-onglet="reseau">Réseau</button>
   <button data-onglet="exports">Exports</button>
   <button data-onglet="etat">État</button>
+  <button data-onglet="config" id="nav-config" hidden>⚙️ Configuration</button>
 </nav>
 <main>
   <section id="accueil" class="onglet actif">
@@ -363,6 +364,43 @@
       <div class="entete-carte"><h2>👁️ Messages MQTT</h2><button id="mq-lire" class="secondaire">Actualiser</button></div>
       <p class="note">Derniers messages conservés sur le broker, tels que les voit un abonné.</p>
       <div id="mq-messages"></div>
+    </div>
+  </section>
+
+  <section id="config" class="onglet">
+    <div class="carte">
+      <div class="entete-carte"><h2>⚙️ Configuration</h2><span class="note" id="cf-etat"></span></div>
+      <div id="cf-bienvenue" class="pp-annonce" hidden>👋 <b>Bienvenue dans Linky TIC.</b> Indiquez où lire votre ZLinky : les calculs démarrent dès l'enregistrement.</div>
+      <form id="f-config" class="formulaire">
+        <div class="ligne-cases" style="grid-column:1/-1">
+          <b>Où lire le ZLinky ?</b>
+          <label><input type="radio" name="source" value="mqtt"> Zigbee2MQTT (MQTT), directement</label>
+          <label><input type="radio" name="source" value="ha"> Entités de Home Assistant</label>
+        </div>
+        <h3 style="grid-column:1/-1;margin:8px 0 0">Zigbee2MQTT</h3>
+        <label>Broker MQTT <input name="zlinky_mqtt_hote" placeholder="192.168.1.9"><span class="aide note">Celui où Zigbee2MQTT publie le ZLinky</span></label>
+        <label>Port <input name="zlinky_mqtt_port" type="number" min="1" max="65535" value="1883"></label>
+        <label>Topic du ZLinky <input name="zlinky_mqtt_topic" placeholder="zigbee2mqtt/Lixee"><span class="aide note">zigbee2mqtt/ suivi du nom de l'appareil</span></label>
+        <label>Utilisateur <input name="zlinky_mqtt_utilisateur" autocomplete="off"></label>
+        <label>Mot de passe <input name="zlinky_mqtt_mot_de_passe" type="password" autocomplete="new-password"></label>
+        <div class="ligne-cases" style="grid-column:1/-1">
+          <label><input type="checkbox" name="zlinky_mqtt_tls"> TLS</label>
+          <button type="button" class="secondaire" id="cf-tester-mqtt">Tester le broker</button>
+          <span class="note" id="cf-res-mqtt"></span>
+        </div>
+        <h3 style="grid-column:1/-1;margin:8px 0 0">Home Assistant <span class="note">(facultatif avec Zigbee2MQTT)</span></h3>
+        <p class="note" style="grid-column:1/-1;margin:0">Sert au capteur de la carte content-card-linky, aux statistiques Énergie par couleur et aux notifications. Jeton : profil Home Assistant › Sécurité › Jetons d'accès longue durée.</p>
+        <label>Adresse <input name="ha_url" placeholder="http://192.168.1.10:8123"></label>
+        <label>Jeton d'accès longue durée <input name="ha_jeton" type="password" autocomplete="new-password"></label>
+        <div class="ligne-cases" style="grid-column:1/-1">
+          <button type="button" class="secondaire" id="cf-tester-ha">Tester Home Assistant</button>
+          <span class="note" id="cf-res-ha"></span>
+        </div>
+      </form>
+      <div class="barre-outils" style="margin-top:10px">
+        <button id="cf-enregistrer">Enregistrer et redémarrer</button>
+        <span class="note" id="cf-statut"></span>
+      </div>
     </div>
   </section>
 

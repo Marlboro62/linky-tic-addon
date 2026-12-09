@@ -70,6 +70,8 @@ let ETAT = null;
 async function chargerEtat() {
   ETAT = await api("api/etat");
   $("#bandeau-demo").hidden = !ETAT.mode_demo;
+  $("#nav-config").hidden = !ETAT.autonome || ETAT.mode_demo;
+  if (ETAT.autonome && ETAT.configure === false && !ETAT.mode_demo && !document.getElementById("config").classList.contains("actif")) ouvrir("config");
   $("#prm").textContent = ETAT.prm ? `PRM ${ETAT.prm} · ${nf(ETAT.puissance_souscrite_kva, 0)} kVA` : "";
   const p = (el, lib, c) => { el.className = "pastille " + (c || ""); el.textContent = `${lib} : ${c ? LIB[c] : "non annoncé"}`; };
   p($("#p-jour"), "Aujourd'hui", ETAT.couleur_jour);
@@ -1054,7 +1056,41 @@ $("#e-import").onclick = async () => {
 };
 
 /* ------------------------------------------------------------ navigation */
-const VUES = { accueil, conso, mois, offres, comparatif: comparatifVue, reseau: reseauVue, exports: exportsVue, jours, courbe, puissance, prix, etat };
+/* ------------------------------------------------------------ configuration hors Home Assistant OS (LXC…) */
+async function config() {
+  const c = await api("api/configuration"), f = $("#f-config");
+  $("#cf-bienvenue").hidden = c.configure;
+  $("#cf-etat").textContent = c.configure ? `Source : ${c.source === "mqtt" ? "Zigbee2MQTT" : "Home Assistant"}` : "Pas encore configuré";
+  for (const r of f.querySelectorAll("input[name=source]")) r.checked = r.value === (c.source || "mqtt");
+  for (const k of ["zlinky_mqtt_hote", "zlinky_mqtt_port", "zlinky_mqtt_topic", "zlinky_mqtt_utilisateur", "ha_url"]) f[k].value = c[k] ?? "";
+  f.zlinky_mqtt_tls.checked = !!c.zlinky_mqtt_tls;
+  f.zlinky_mqtt_mot_de_passe.value = ""; f.ha_jeton.value = "";
+  f.zlinky_mqtt_mot_de_passe.placeholder = c.zlinky_mqtt_mot_de_passe ? "enregistré (inchangé si vide)" : "";
+  f.ha_jeton.placeholder = c.ha_jeton ? "enregistré (inchangé si vide)" : "";
+}
+function lireConfig() {
+  const f = $("#f-config"), o = { source: f.querySelector("input[name=source]:checked")?.value, zlinky_mqtt_tls: f.zlinky_mqtt_tls.checked };
+  for (const k of ["zlinky_mqtt_hote", "zlinky_mqtt_port", "zlinky_mqtt_topic", "zlinky_mqtt_utilisateur", "zlinky_mqtt_mot_de_passe", "ha_url", "ha_jeton"]) o[k] = f[k].value.trim();
+  return o;
+}
+const posterConfig = (chemin, o) => api(chemin, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(o) });
+$("#cf-tester-mqtt").onclick = async () => {
+  $("#cf-res-mqtt").textContent = "Connexion et attente d'un message du ZLinky (10 s au plus)…";
+  const r = await posterConfig("api/configuration/tester-mqtt", lireConfig());
+  $("#cf-res-mqtt").innerHTML = `${r.ok ? "✅" : "⚠️"} ${esc(r.message)}`;
+};
+$("#cf-tester-ha").onclick = async () => {
+  $("#cf-res-ha").textContent = "Connexion…";
+  const r = await posterConfig("api/configuration/tester-ha", lireConfig());
+  $("#cf-res-ha").innerHTML = `${r.ok ? "✅" : "⚠️"} ${esc(r.message)}`;
+};
+$("#cf-enregistrer").onclick = async () => {
+  const r = await posterConfig("api/configuration", lireConfig());
+  $("#cf-statut").innerHTML = `${r.ok ? "✅" : "⚠️"} ${esc(r.message)}`;
+  if (r.ok) setTimeout(() => location.reload(), 8000);
+};
+
+const VUES = { accueil, conso, mois, offres, comparatif: comparatifVue, reseau: reseauVue, exports: exportsVue, jours, courbe, puissance, prix, etat, config };
 function ouvrir(nom) {
   document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("actif", b.dataset.onglet === nom));
   document.querySelectorAll(".onglet").forEach((s) => s.classList.toggle("actif", s.id === nom));
@@ -1395,6 +1431,10 @@ async function mqttUI() {
   for (const k of ["broker_ha", "tls", "retain", "decouverte", "actif"]) f[k].checked = !!c[k];
   f.mot_de_passe.value = "";
   f.mot_de_passe.placeholder = c.mot_de_passe ? "enregistré (inchangé si vide)" : "";
+  if (ETAT?.autonome) {  // hors Home Assistant OS : pas de Supervisor, donc pas de broker fourni automatiquement
+    f.broker_ha.checked = false;
+    f.broker_ha.disabled = true;
+  }
   majChampsMqtt();
   $("#mq-exemple").textContent = `${c.prefixe}/${c.prm || "<PRM>"}/consommation/hier`;
   const prm = c.prm || "<PRM>";

@@ -69,6 +69,11 @@ class Config:
     # Source des valeurs du ZLinky : « ha » (entités de Home Assistant) ou « mqtt » (Zigbee2MQTT, sans Home Assistant)
     source: str = "ha"
     source_mqtt: SourceMqtt = field(default_factory=SourceMqtt)
+    # Hors Home Assistant OS (conteneur LXC…) : pas de Supervisor ; réglages faits dans l'interface (assistant)
+    autonome: bool = False
+    configure: bool = True
+    ha_url: str = ""
+    chemin_options: str = "/data/options.json"
     correspondance: dict[str, tuple[str, str]] = field(default_factory=lambda: dict(INDEX_TEMPO_DEFAUT))
 
     def entite(self, grandeur: str) -> str | None:
@@ -104,9 +109,18 @@ def charger(chemin: str = "/data/options.json") -> Config:
     c.source = "mqtt" if str(opts.get("source") or "ha").strip().lower() == "mqtt" else "ha"
     c.source_mqtt = SourceMqtt.depuis_options(opts)
     c.cache_catalogue = os.environ.get("LINKY_TIC_CACHE_CATALOGUE", c.cache_catalogue)
-    c.ha_ws = os.environ.get("HA_WS", c.ha_ws)
-    c.ha_rest = os.environ.get("HA_REST", c.ha_rest)
-    c.ha_jeton = os.environ.get("HA_TOKEN") or os.environ.get("SUPERVISOR_TOKEN", "")
+    c.chemin_options = str(p)
+    c.autonome = not os.environ.get("SUPERVISOR_TOKEN")
+    # Hors Home Assistant OS, l'assistant de l'interface écrit « source » dans les options : tant qu'il manque,
+    # Linky TIC attend sa configuration (pas de connexion à Home Assistant ni au broker)
+    c.configure = not c.autonome or "source" in opts or bool(os.environ.get("HA_TOKEN"))
+    c.ha_url = str(opts.get("ha_url") or "").strip().rstrip("/")
+    if c.ha_url:
+        c.ha_rest = f"{c.ha_url}/api"
+        c.ha_ws = ("ws" + c.ha_url[4:] if c.ha_url.startswith("http") else c.ha_url) + "/api/websocket"
+    c.ha_ws = os.environ.get("HA_WS") or c.ha_ws
+    c.ha_rest = os.environ.get("HA_REST") or c.ha_rest
+    c.ha_jeton = os.environ.get("HA_TOKEN") or os.environ.get("SUPERVISOR_TOKEN") or str(opts.get("ha_jeton") or "")
     c.dsn = os.environ.get("DATABASE_URL", "")
     c.port_web = int(os.environ.get("PORT_WEB", c.port_web))
     return c

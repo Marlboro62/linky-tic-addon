@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import logging
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
@@ -83,6 +84,10 @@ class Service:
         self.source_etat: dict[str, Any] = {}  # source Zigbee2MQTT : connexion au broker
         self._rte_en_echec = False
         self.catalogue = Catalogue(Path(cfg.cache_catalogue) if cfg.cache_catalogue else None)
+
+    def redemarrer(self) -> None:
+        """Hors Home Assistant OS : quitter dans une seconde, systemd relance Linky TIC avec les nouveaux réglages."""
+        asyncio.get_running_loop().call_later(1.0, os._exit, 0)
 
     # ------------------------------------------------------------------ journal pour l'interface
 
@@ -618,6 +623,8 @@ class Service:
     async def config_mqtt_effective(self) -> mq.ConfigMqtt:
         """Avec « broker de Home Assistant » : hôte, port et identifiants fournis par le Supervisor (Mosquitto)."""
         cfg = await self.config_mqtt()
+        if self.cfg.autonome:  # hors Home Assistant OS : pas de Supervisor, broker saisi à la main
+            cfg.broker_ha = False
         if cfg.broker_ha and self.cfg.ha_jeton:
             try:
                 async with aiohttp.ClientSession() as s, s.get(
@@ -1126,6 +1133,8 @@ class Service:
             "capteur": self.nom_capteur,
             "ha_connecte": self.ha.connecte.is_set(),
             "source": self.cfg.source,
+            "autonome": self.cfg.autonome,
+            "configure": self.cfg.configure,
             "source_etat": self.source_etat,
             "tic_en_ligne": self.tic_en_ligne(),
             "tic_derniere": (maintenant() if self.cfg.mode_demo else self.derniere_tic).isoformat() if (self.derniere_tic or self.cfg.mode_demo) else None,

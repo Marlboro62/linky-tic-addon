@@ -57,6 +57,11 @@ async def principal() -> None:
     sauvegardes = asyncio.create_task(service.boucle_sauvegarde())  # noqa: F841
     mqtt = asyncio.create_task(service.boucle_mqtt())  # noqa: F841
     notifications = asyncio.create_task(service.boucle_notifications())  # noqa: F841
+    if not cfg.configure:
+        log.warning("Linky TIC n'est pas encore configuré : ouvrez l'interface (port %s) pour choisir la source "
+                    "du ZLinky (Zigbee2MQTT ou Home Assistant)", cfg.port_web)
+        service.noter("En attente de configuration : choisissez la source du ZLinky dans l'onglet Configuration", "warning")
+        await asyncio.Event().wait()
     if cfg.source == "mqtt":
         # ZLinky lu dans Zigbee2MQTT ; Home Assistant (facultatif) ne sert qu'aux publications et notifications
         zlinky = asyncio.create_task(service.demarrer_source_mqtt())  # noqa: F841

@@ -1,5 +1,5 @@
 name: "Linky TIC"
-version: "0.6.0"
+version: "0.7.0"
 slug: "linky_tic"
 description: "Consommation Tempo par jour, HC/HP, coûts, puissance max, courbe 30 min et facture, à partir de la seule TIC du Linky, lue par un LiXee ZLinky"
 url: "https://github.com/Marlboro62/linky-tic-addon"

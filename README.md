@@ -30,7 +30,7 @@
 
 # Linky TIC
 
-[![Version](https://img.shields.io/badge/version-0.6.0-41BDF5.svg)](linky_tic/CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.7.0-41BDF5.svg)](linky_tic/CHANGELOG.md)
 [![Licence](https://img.shields.io/github/license/Marlboro62/linky-tic-addon)](LICENSE)
 [![CI](https://img.shields.io/github/actions/workflow/status/Marlboro62/linky-tic-addon/build.yml?branch=main&label=CI)](https://github.com/Marlboro62/linky-tic-addon/actions/workflows/build.yml)
 [![Home Assistant OS](https://img.shields.io/badge/Home%20Assistant-add--on-41BDF5.svg)](https://www.home-assistant.io/addons/)
@@ -169,7 +169,7 @@ Pour essayer ou montrer Linky TIC sans ZLinky, sur **un an de données fictives*
 
 **Zigbee2MQTT sur un autre serveur** : avec l'option `source: mqtt`, Linky TIC lit le ZLinky **directement dans le topic de Zigbee2MQTT** (par défaut `zigbee2mqtt/Lixee`), avec le broker et les identifiants des options `zlinky_mqtt_*`. Home Assistant reste utilisé pour le capteur, les statistiques Énergie et les notifications.
 
-**Proxmox (LXC)** : installez Linky TIC dans un conteneur, en une commande, avec [linky-tic-proxmox](https://github.com/Marlboro62/linky-tic-proxmox). Le ZLinky y est lu dans Zigbee2MQTT ; Home Assistant est facultatif.
+**Proxmox (LXC)** : installez Linky TIC dans un conteneur, en une commande et sans question, avec [linky-tic-proxmox](https://github.com/Marlboro62/linky-tic-proxmox). À la première ouverture de l'interface, l'onglet **Configuration** demande où lire le ZLinky (Zigbee2MQTT ou Home Assistant) ; Home Assistant y est facultatif.
 
 ---
 
@@ -469,7 +469,7 @@ cd ..\..
 
 ### Versions
 
-Version stable en cours : **0.6.0**. Le numéro est le même dans `config.yaml`, `__init__.py`, `pyproject.toml` (forme PEP 440) et `CHANGELOG.md`. Le détail de chaque version, bêtas comprises, est dans [linky_tic/CHANGELOG.md](linky_tic/CHANGELOG.md).
+Version stable en cours : **0.7.0**. Le numéro est le même dans `config.yaml`, `__init__.py`, `pyproject.toml` (forme PEP 440) et `CHANGELOG.md`. Le détail de chaque version, bêtas comprises, est dans [linky_tic/CHANGELOG.md](linky_tic/CHANGELOG.md).
 
 ---
 

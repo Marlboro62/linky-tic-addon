@@ -1,5 +1,14 @@
 # Journal des modifications
 
+## 0.7.0
+
+- **Onglet Configuration hors Home Assistant OS** (conteneur LXC [linky-tic-proxmox](https://github.com/Marlboro62/linky-tic-proxmox)…) : la source du ZLinky (Zigbee2MQTT : broker, port, topic, identifiants, TLS ; ou entités de Home Assistant) et Home Assistant (adresse et jeton longue durée, facultatifs avec Zigbee2MQTT) se règlent dans l'interface.
+  - À la première ouverture, l'onglet s'ouvre d'office : tant que rien n'est réglé, Linky TIC attend sans se connecter.
+  - Boutons **Tester le broker** (attend un message du ZLinky sur le topic) et **Tester Home Assistant**.
+  - **Enregistrer et redémarrer** écrit les réglages dans le fichier d'options et relance Linky TIC (systemd) ; les secrets ne sont jamais renvoyés à l'interface.
+- Hors Home Assistant OS, la case « Broker de Home Assistant » de l'export MQTT est désactivée (pas de Supervisor).
+- Dans l'add-on, rien ne change : les réglages restent dans l'onglet Configuration de Home Assistant, et l'onglet de l'interface n'apparaît pas.
+
 ## 0.6.0
 
 - **Source Zigbee2MQTT** (option `source: mqtt`) : le ZLinky est lu **directement dans le topic de Zigbee2MQTT** (`zigbee2mqtt/Lixee` par défaut, broker et identifiants en options), sans passer par Home Assistant. Utile quand Zigbee2MQTT tourne sur un autre serveur, et pour l'installation en conteneur LXC ([linky-tic-proxmox](https://github.com/Marlboro62/linky-tic-proxmox)).

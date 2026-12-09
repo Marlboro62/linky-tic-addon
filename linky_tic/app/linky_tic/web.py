@@ -14,6 +14,7 @@ from aiohttp import web
 import aiohttp
 
 from . import __version__
+from . import configuration as conf
 from . import exports as exp
 from . import jc144
 from . import mqtt_export as mq
@@ -102,6 +103,41 @@ def application(service: Service) -> web.Application:
             return repondre(await service.enregistrer_reglages(await req.json()))
         except ValueError as e:
             raise web.HTTPBadRequest(text=str(e)) from None
+
+    def _hors_ha() -> None:
+        if not service.cfg.autonome:
+            raise web.HTTPForbidden(text="Dans l'add-on, ces réglages se font dans l'onglet Configuration de Home Assistant")
+
+    async def configuration_lire(req: web.Request) -> web.Response:
+        return repondre({**conf.public(conf.lire(service.cfg.chemin_options)), "autonome": service.cfg.autonome,
+                         "configure": service.cfg.configure})
+
+    async def configuration_enregistrer(req: web.Request) -> web.Response:
+        _hors_ha()
+        try:
+            valeurs = conf.valider(await req.json(), conf.lire(service.cfg.chemin_options))
+        except ValueError as e:
+            return repondre({"ok": False, "message": str(e)})
+        conf.enregistrer(service.cfg.chemin_options, valeurs)
+        service.noter("Configuration enregistrée : redémarrage de Linky TIC pour l'appliquer")
+        service.redemarrer()
+        return repondre({"ok": True, "message": "Enregistré : Linky TIC redémarre (quelques secondes)."})
+
+    async def configuration_tester_mqtt(req: web.Request) -> web.Response:
+        _hors_ha()
+        try:
+            return repondre({"ok": True, "message": await conf.tester_mqtt(await req.json(), conf.lire(service.cfg.chemin_options))})
+        except Exception as e:  # noqa: BLE001
+            return repondre({"ok": False, "message": f"Échec : {e or type(e).__name__}"})
+
+    async def configuration_tester_ha(req: web.Request) -> web.Response:
+        _hors_ha()
+        d = await req.json()
+        jeton = d.get("ha_jeton") or conf.lire(service.cfg.chemin_options).get("ha_jeton") or ""
+        try:
+            return repondre({"ok": True, "message": await conf.tester_ha(str(d.get("ha_url") or ""), jeton)})
+        except Exception as e:  # noqa: BLE001
+            return repondre({"ok": False, "message": f"Échec : {e or type(e).__name__}"})
 
     async def sante(req: web.Request) -> web.Response:
         """Watchdog du Supervisor : l'interface répond et la base aussi (sinon 503, l'add-on est relancé)."""
@@ -619,6 +655,10 @@ def application(service: Service) -> web.Application:
     app.router.add_get("/", statique)
     app.router.add_get("/api/etat", etat)
     app.router.add_get("/api/sante", sante)
+    app.router.add_get("/api/configuration", configuration_lire)
+    app.router.add_post("/api/configuration", configuration_enregistrer)
+    app.router.add_post("/api/configuration/tester-mqtt", configuration_tester_mqtt)
+    app.router.add_post("/api/configuration/tester-ha", configuration_tester_ha)
     app.router.add_get("/api/notifications", notif_lire)
     app.router.add_post("/api/notifications", notif_enregistrer)
     app.router.add_post("/api/notifications/tester", notif_tester)
