@@ -30,7 +30,7 @@
 
 # Linky TIC
 
-[![Version](https://img.shields.io/badge/version-0.5.1-41BDF5.svg)](linky_tic/CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.6.0-41BDF5.svg)](linky_tic/CHANGELOG.md)
 [![Licence](https://img.shields.io/github/license/Marlboro62/linky-tic-addon)](LICENSE)
 [![CI](https://img.shields.io/github/actions/workflow/status/Marlboro62/linky-tic-addon/build.yml?branch=main&label=CI)](https://github.com/Marlboro62/linky-tic-addon/actions/workflows/build.yml)
 [![Home Assistant OS](https://img.shields.io/badge/Home%20Assistant-add--on-41BDF5.svg)](https://www.home-assistant.io/addons/)
@@ -167,6 +167,10 @@ Pour essayer ou montrer Linky TIC sans ZLinky, sur **un an de données fictives*
 
 **Mises à jour** : **Boutique › ⋮ › Rechercher des mises à jour**, puis installez la nouvelle version.
 
+**Zigbee2MQTT sur un autre serveur** : avec l'option `source: mqtt`, Linky TIC lit le ZLinky **directement dans le topic de Zigbee2MQTT** (par défaut `zigbee2mqtt/Lixee`), avec le broker et les identifiants des options `zlinky_mqtt_*`. Home Assistant reste utilisé pour le capteur, les statistiques Énergie et les notifications.
+
+**Proxmox (LXC)** : installez Linky TIC dans un conteneur, en une commande, avec [linky-tic-proxmox](https://github.com/Marlboro62/linky-tic-proxmox). Le ZLinky y est lu dans Zigbee2MQTT ; Home Assistant est facultatif.
+
 ---
 
 ## Configuration (onglet « Configuration » de l'add-on)
@@ -185,6 +189,8 @@ Pour essayer ou montrer Linky TIC sans ZLinky, sur **un an de données fictives*
 | `rte_ecowatt_cle` | vide | Clé de l'API RTE « Ecowatt » (gratuite), facultative : sans elle, la prévision vient de monecowatt.fr. |
 | `grafana_password` | vide | Active un accès PostgreSQL en lecture seule pour Grafana. |
 | `admin_password` | vide | Active un accès PostgreSQL en **lecture-écriture** (`linky_admin`) pour pgAdmin ou DBeaver. |
+| `source` | `ha` | Source des valeurs du ZLinky : `ha` (entités de Home Assistant) ou `mqtt` (lues directement dans Zigbee2MQTT). |
+| `zlinky_mqtt_*` | vide, 1883, `zigbee2mqtt/Lixee` | Source `mqtt` : broker de Zigbee2MQTT (`zlinky_mqtt_hote`, `_port`, `_utilisateur`, `_mot_de_passe`, `_tls`) et topic du ZLinky (`zlinky_mqtt_topic`). |
 | `mode_demo` | non | Fait tourner l'add-on sur un an de **données fictives**, dans une base séparée. |
 | `debug` | non | Journal détaillé. |
 
@@ -463,7 +469,7 @@ cd ..\..
 
 ### Versions
 
-Version stable en cours : **0.5.1**. Le numéro est le même dans `config.yaml`, `__init__.py`, `pyproject.toml` (forme PEP 440) et `CHANGELOG.md`. Le détail de chaque version, bêtas comprises, est dans [linky_tic/CHANGELOG.md](linky_tic/CHANGELOG.md).
+Version stable en cours : **0.6.0**. Le numéro est le même dans `config.yaml`, `__init__.py`, `pyproject.toml` (forme PEP 440) et `CHANGELOG.md`. Le détail de chaque version, bêtas comprises, est dans [linky_tic/CHANGELOG.md](linky_tic/CHANGELOG.md).
 
 ---
 

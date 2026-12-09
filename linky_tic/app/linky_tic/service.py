@@ -22,6 +22,7 @@ from . import import_edf
 from . import comparatif as cmp
 from . import mqtt_export as mq
 from . import notifications as nt
+from . import source_mqtt as smq
 from . import puissance as pu
 from . import rte
 from . import signaux as sg
@@ -79,6 +80,7 @@ class Service:
         self.signaux: dict[str, dict[str, Any]] = {}
         self._comparatif_cache: tuple[datetime, dict] | None = None
         self._contenu_cache: tuple[datetime, dict] | None = None  # partagé par l'export MQTT et les notifications
+        self.source_etat: dict[str, Any] = {}  # source Zigbee2MQTT : connexion au broker
         self._rte_en_echec = False
         self.catalogue = Catalogue(Path(cfg.cache_catalogue) if cfg.cache_catalogue else None)
 
@@ -98,6 +100,24 @@ class Service:
         await self.importer()
         await self.ha.abonner_etats(self.sur_changement)
         self.noter("Suivi en temps réel des entités du ZLinky démarré")
+
+    async def demarrer_source_mqtt(self) -> None:
+        """Source Zigbee2MQTT : les valeurs arrivent par MQTT ; Home Assistant ne sert qu'aux publications."""
+        self.catalogue.appliquer_locales(await self.base.lire_etat("contributions_locales", []) or [])
+        await self.initialiser_grille()
+        src = self.cfg.source_mqtt
+        if not src.hote:
+            self.noter("Source MQTT : indiquez le broker de Zigbee2MQTT (option zlinky_mqtt_hote)", "erreur")
+            return
+        self.noter(f"Lecture du ZLinky dans Zigbee2MQTT : {src.topic} sur {src.hote}:{src.port}")
+
+        def etat(ok: bool, erreur: str | None) -> None:
+            if ok != self.source_etat.get("connecte"):
+                self.noter("Broker du ZLinky connecté" if ok else f"Broker du ZLinky injoignable : {erreur}",
+                           "info" if ok else "warning")
+            self.source_etat = {"connecte": ok, "erreur": erreur}
+
+        await smq.ecouter(src, self.sur_valeurs_mqtt, etat)
 
     async def lire_etats_initiaux(self) -> None:
         for s in await self.ha.etats():
@@ -205,6 +225,26 @@ class Service:
         etat = nouvel.get("state")
         instant = datetime.fromisoformat(nouvel.get("last_changed") or nouvel.get("last_updated"))
         self._noter_tic(etat, nouvel.get("last_updated") or nouvel.get("last_changed"))
+        await self._traiter_valeur(g, etat, instant, (d.get("old_state") or {}).get("state"))
+
+    async def sur_valeurs_mqtt(self, valeurs: dict[str, str]) -> None:
+        """Message du ZLinky lu dans Zigbee2MQTT : seules les valeurs qui ont changé sont enregistrées (Zigbee2MQTT
+        republie tout le message à chaque fois), comme Home Assistant ne signale que les changements d'état."""
+        instant = maintenant()
+        for g, etat in valeurs.items():
+            if not self.cfg.entite(g) and g not in ("prm", "pref", "eait"):
+                continue
+            self._noter_tic(etat, instant.isoformat())
+            ancien = (self.instantane.get(g) or {}).get("etat")
+            if ancien is not None and str(ancien) == str(etat):
+                continue
+            if g == "prm" and str(etat).strip().isdigit() and self.prm != str(etat).strip():
+                self.prm = str(etat).strip()
+                self.noter(f"Compteur {self.prm} (Zigbee2MQTT)")
+            # Zigbee2MQTT publie la valeur actuelle du compteur : la première aussi est fiable (pas de restauration)
+            await self._traiter_valeur(g, etat, instant, ancien if ancien is not None else "")
+
+    async def _traiter_valeur(self, g: str, etat: Any, instant: datetime, ancien: Any) -> None:
         self.instantane[g] = {"etat": etat, "instant": instant.isoformat()}
         if g in NUMERIQUES:
             v = nombre(etat)
@@ -212,7 +252,6 @@ class Service:
                 await self.base.ajouter_releves(g, [(instant, v)], "temps_reel")
         elif g in TEXTES and etat not in (None, "unknown", "unavailable"):
             await self.base.ajouter_textes(g, [(instant, str(etat))], "temps_reel")
-            ancien = (d.get("old_state") or {}).get("state")
             # Retour du ZLinky après « unavailable » : HA republie l'ancienne valeur, peut-être périmée
             if ancien not in ("unknown", "unavailable"):
                 await self._couleurs_depuis_texte(g, instant, str(etat))
@@ -295,7 +334,7 @@ class Service:
     async def boucle(self) -> None:
         while True:
             try:
-                if self.ha.connecte.is_set() and not self.import_en_cours:
+                if (self.ha.connecte.is_set() or self.cfg.source == "mqtt") and not self.import_en_cours:
                     await self.cycle()
             except Exception as e:  # noqa: BLE001
                 self.noter(f"Erreur pendant le calcul périodique : {e}", "erreur")
@@ -1012,6 +1051,8 @@ class Service:
         )
 
     async def publier(self) -> None:
+        if not self.ha.connecte.is_set():  # source Zigbee2MQTT sans Home Assistant : rien à publier ici
+            return
         if self.cfg.publier_capteur and self.prm:
             etat, attributs = await self.attributs_med()
             try:
@@ -1084,6 +1125,8 @@ class Service:
             "taux_charge": pu.taux_charge(nombre(v("sinsts")), self.puissance_kva),
             "capteur": self.nom_capteur,
             "ha_connecte": self.ha.connecte.is_set(),
+            "source": self.cfg.source,
+            "source_etat": self.source_etat,
             "tic_en_ligne": self.tic_en_ligne(),
             "tic_derniere": (maintenant() if self.cfg.mode_demo else self.derniere_tic).isoformat() if (self.derniere_tic or self.cfg.mode_demo) else None,
             "import_en_cours": self.import_en_cours,

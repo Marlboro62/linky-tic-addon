@@ -7,6 +7,7 @@ import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .source_mqtt import SourceMqtt
 from .tarifs import INDEX_TEMPO_DEFAUT
 
 ENTITES_DEFAUT = {
@@ -65,6 +66,9 @@ class Config:
     dsn: str = ""
     port_web: int = 8099
     port_direct: int = 8100
+    # Source des valeurs du ZLinky : « ha » (entités de Home Assistant) ou « mqtt » (Zigbee2MQTT, sans Home Assistant)
+    source: str = "ha"
+    source_mqtt: SourceMqtt = field(default_factory=SourceMqtt)
     correspondance: dict[str, tuple[str, str]] = field(default_factory=lambda: dict(INDEX_TEMPO_DEFAUT))
 
     def entite(self, grandeur: str) -> str | None:
@@ -97,6 +101,8 @@ def charger(chemin: str = "/data/options.json") -> Config:
     c.signaux = bool(opts.get("signaux", True))
     c.rte_ecowatt_cle = (opts.get("rte_ecowatt_cle") or "").strip()
     c.mode_demo = bool(opts.get("mode_demo", False))
+    c.source = "mqtt" if str(opts.get("source") or "ha").strip().lower() == "mqtt" else "ha"
+    c.source_mqtt = SourceMqtt.depuis_options(opts)
     c.cache_catalogue = os.environ.get("LINKY_TIC_CACHE_CATALOGUE", c.cache_catalogue)
     c.ha_ws = os.environ.get("HA_WS", c.ha_ws)
     c.ha_rest = os.environ.get("HA_REST", c.ha_rest)

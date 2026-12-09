@@ -57,12 +57,22 @@ async def principal() -> None:
     sauvegardes = asyncio.create_task(service.boucle_sauvegarde())  # noqa: F841
     mqtt = asyncio.create_task(service.boucle_mqtt())  # noqa: F841
     notifications = asyncio.create_task(service.boucle_notifications())  # noqa: F841
+    if cfg.source == "mqtt":
+        # ZLinky lu dans Zigbee2MQTT ; Home Assistant (facultatif) ne sert qu'aux publications et notifications
+        zlinky = asyncio.create_task(service.demarrer_source_mqtt())  # noqa: F841
+        if not cfg.ha_jeton:
+            log.info("Source Zigbee2MQTT sans Home Assistant : capteur, statistiques et notifications désactivés "
+                     "(l'export MQTT avec découverte fournit les entités)")
+            await asyncio.Event().wait()
     attente = 5
     while True:
         try:
             await ha.connecter()
             attente = 5
-            await service.demarrer()
+            if cfg.source == "mqtt":
+                service.noter("Connecté à Home Assistant (publications et notifications ; le ZLinky est lu dans Zigbee2MQTT)")
+            else:
+                await service.demarrer()
             # Attendre la perte de connexion
             while ha.connecte.is_set():
                 await asyncio.sleep(5)

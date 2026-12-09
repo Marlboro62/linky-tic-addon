@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "linky-tic"
-version = "0.5.1"
+version = "0.6.0"
 description = "Add-on Home Assistant : le service MyElectricalData à partir de la TIC du Linky (LiXee ZLinky)"
 requires-python = ">=3.12"
 dependencies = ["aiohttp>=3.9", "asyncpg>=0.29", "tzdata", "aiomqtt>=2.3"]

@@ -1,0 +1,109 @@
+"""Lecture du ZLinky directement dans Zigbee2MQTT (topic zigbee2mqtt/<appareil>), sans passer par Home Assistant.
+
+Le convertisseur LiXee de Zigbee2MQTT publie toute la TIC dans un message JSON ; chaque clé utile est reprise sous
+le nom de la grandeur TIC qu'emploie Linky TIC (les mêmes que pour les entités de Home Assistant)."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+import ssl
+from collections.abc import Awaitable, Callable, Mapping
+from dataclasses import dataclass
+from typing import Any
+
+log = logging.getLogger(__name__)
+
+# Clé Zigbee2MQTT (convertisseur LiXee ZLinky, mode standard) → grandeur TIC
+CLES: dict[str, str] = {
+    "current_tier1_summ_delivered": "easf01",
+    "current_tier2_summ_delivered": "easf02",
+    "current_tier3_summ_delivered": "easf03",
+    "current_tier4_summ_delivered": "easf04",
+    "current_tier5_summ_delivered": "easf05",
+    "current_tier6_summ_delivered": "easf06",
+    "current_summ_delivered": "east",
+    "current_summ_received": "eait",
+    "current_price": "ltarf",
+    "current_tarif": "ngtf",
+    "status_register": "stge",
+    "active_power_max": "smaxsn",
+    "drawn_v_a_max_n1": "smaxsn_1",
+    "apparent_power": "sinsts",
+    "active_power": "ccasn",
+    "available_power": "pref",
+    "site_id": "prm",
+}
+
+
+@dataclass
+class SourceMqtt:
+    hote: str = ""
+    port: int = 1883
+    utilisateur: str = ""
+    mot_de_passe: str = ""
+    tls: bool = False
+    topic: str = "zigbee2mqtt/Lixee"
+
+    @classmethod
+    def depuis_options(cls, o: Mapping[str, Any]) -> SourceMqtt:
+        c = cls()
+        c.hote = str(o.get("zlinky_mqtt_hote") or "").strip()
+        try:
+            c.port = int(o.get("zlinky_mqtt_port") or 1883)
+        except (TypeError, ValueError):
+            c.port = 1883
+        c.utilisateur = str(o.get("zlinky_mqtt_utilisateur") or "").strip()
+        c.mot_de_passe = str(o.get("zlinky_mqtt_mot_de_passe") or "")
+        c.tls = bool(o.get("zlinky_mqtt_tls", False))
+        c.topic = str(o.get("zlinky_mqtt_topic") or c.topic).strip().rstrip("/")
+        return c
+
+
+def lire(charge: bytes | str | Mapping[str, Any]) -> dict[str, str]:
+    """Valeurs TIC d'un message Zigbee2MQTT, sous forme de texte comme les états de Home Assistant."""
+    if isinstance(charge, (bytes, bytearray)):
+        charge = charge.decode("utf-8", "replace")
+    d = json.loads(charge) if isinstance(charge, str) else dict(charge)
+    if not isinstance(d, dict):
+        return {}
+    out = {}
+    for cle, g in CLES.items():
+        v = d.get(cle)
+        if v is None or isinstance(v, (dict, list)):
+            continue
+        out[g] = str(v)
+    return out
+
+
+async def ecouter(src: SourceMqtt, rappel: Callable[[dict[str, str]], Awaitable[None]],
+                  etat: Callable[[bool, str | None], None] = lambda ok, err: None) -> None:
+    """Abonnement au topic du ZLinky, avec reconnexion automatique ; `rappel` reçoit les valeurs de chaque message."""
+    import aiomqtt  # importé ici : l'add-on démarre même sans la bibliothèque
+
+    attente = 5
+    while True:
+        try:
+            tls = ssl.create_default_context() if src.tls else None
+            async with aiomqtt.Client(hostname=src.hote, port=src.port, username=src.utilisateur or None,
+                                      password=src.mot_de_passe or None, tls_context=tls,
+                                      identifier="linky-tic-zlinky", timeout=15) as c:
+                await c.subscribe(src.topic)
+                etat(True, None)
+                attente = 5
+                async for m in c.messages:
+                    try:
+                        valeurs = lire(m.payload)
+                    except (ValueError, TypeError):
+                        log.debug("message ZLinky illisible sur %s", m.topic)
+                        continue
+                    if valeurs:
+                        await rappel(valeurs)
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:  # noqa: BLE001 (broker injoignable, identifiants refusés…)
+            etat(False, str(e) or type(e).__name__)
+            log.warning("Broker du ZLinky %s:%s injoignable : %s", src.hote, src.port, e)
+        await asyncio.sleep(attente)
+        attente = min(attente * 2, 300)

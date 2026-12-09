@@ -981,6 +981,9 @@ async function etat() {
   const e = ETAT, ligne = (l, v) => `<div><span>${l}</span><span>${v ?? "—"}</span></div>`;
   const s = e.stge || {};
   $("#e-compteur").innerHTML = [
+    ligne("Source du ZLinky", e.source === "mqtt"
+      ? `Zigbee2MQTT (MQTT) · ${e.source_etat?.connecte ? "broker connecté" : `<b>broker injoignable</b>${e.source_etat?.erreur ? ` : ${esc(e.source_etat.erreur)}` : ""}`}`
+      : "Entités de Home Assistant"),
     ligne("TIC (ZLinky)", e.tic_en_ligne ? "✅ en ligne" : `⚠️ <b>hors ligne</b>${e.tic_derniere ? ` depuis le ${new Date(e.tic_derniere).toLocaleString("fr-FR")}` : ""}`),
     ligne("Dernière valeur reçue", e.tic_derniere ? new Date(e.tic_derniere).toLocaleString("fr-FR") : "—"),
     ligne("PRM", e.prm), ligne("Option (NGTF)", e.ngtf), ligne("Tarif en cours (LTARF)", e.ltarf),

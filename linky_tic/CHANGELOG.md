@@ -1,5 +1,14 @@
 # Journal des modifications
 
+## 0.6.0
+
+- **Source Zigbee2MQTT** (option `source: mqtt`) : le ZLinky est lu **directement dans le topic de Zigbee2MQTT** (`zigbee2mqtt/Lixee` par défaut, broker et identifiants en options), sans passer par Home Assistant. Utile quand Zigbee2MQTT tourne sur un autre serveur, et pour l'installation en conteneur LXC ([linky-tic-proxmox](https://github.com/Marlboro62/linky-tic-proxmox)).
+  - Clés du convertisseur LiXee reprises : index `current_tier1…6_summ_delivered` (EASF01 à 06), `current_summ_delivered` (EAST), `current_price` (LTARF), `current_tarif` (NGTF), `status_register` (STGE), `apparent_power` (SINSTS), `active_power` (CCASN), `active_power_max` et `drawn_v_a_max_n1` (SMAXSN), `available_power` (PREF), `site_id` (PRM).
+  - Seules les valeurs qui changent sont enregistrées (Zigbee2MQTT republie tout le message).
+  - Home Assistant devient **facultatif** : sans jeton, les entités arrivent par l'export MQTT avec découverte ; avec Home Assistant, le capteur, les statistiques Énergie et les notifications restent disponibles.
+  - Onglet État : source utilisée et état du broker. Reconnexion automatique au broker.
+- La source par défaut reste `ha` : rien ne change pour une installation existante.
+
 ## 0.5.1
 
 - **Mode démo** : la TIC n'est plus affichée « hors ligne » au bout de 15 minutes. Le ZLinky fictif n'envoie rien en continu ; il est maintenant toujours considéré en ligne (onglet État, entité MQTT « TIC en ligne », alerte « ZLinky muet »).

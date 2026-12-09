@@ -1,5 +1,5 @@
 name: "Linky TIC"
-version: "0.5.1"
+version: "0.6.0"
 slug: "linky_tic"
 description: "Consommation Tempo par jour, HC/HP, coûts, puissance max, courbe 30 min et facture, à partir de la seule TIC du Linky, lue par un LiXee ZLinky"
 url: "https://github.com/Marlboro62/linky-tic-addon"
@@ -64,6 +64,13 @@ options:
   grafana_password: ""
   admin_password: ""
   mode_demo: false
+  source: ha
+  zlinky_mqtt_hote: ""
+  zlinky_mqtt_port: 1883
+  zlinky_mqtt_utilisateur: ""
+  zlinky_mqtt_mot_de_passe: ""
+  zlinky_mqtt_topic: zigbee2mqtt/Lixee
+  zlinky_mqtt_tls: false
   debug: false
 schema:
   entite_easf01: str
@@ -95,4 +102,11 @@ schema:
   grafana_password: password?
   admin_password: password?
   mode_demo: bool
+  source: list(ha|mqtt)
+  zlinky_mqtt_hote: str?
+  zlinky_mqtt_port: port
+  zlinky_mqtt_utilisateur: str?
+  zlinky_mqtt_mot_de_passe: password?
+  zlinky_mqtt_topic: str
+  zlinky_mqtt_tls: bool
   debug: bool
