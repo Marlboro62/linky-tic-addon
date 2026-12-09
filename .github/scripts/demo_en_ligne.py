@@ -71,6 +71,10 @@ def main() -> None:
         if r.status != 200:
             raise SystemExit(f"{x} : HTTP {r.status}")
         nom = cle(x)
+        if x.split("?")[0] == "api/etat":  # ZLinky fictif : il n'envoie rien en continu, on le montre en ligne
+            e = json.loads(corps)
+            e["tic_en_ligne"] = True
+            corps = json.dumps(e, ensure_ascii=False).encode()
         (SORTIE / "donnees" / nom).write_bytes(corps)
         chemins.setdefault(x.split("?")[0], nom)  # repli : même route, autres paramètres
     for f in ("app.js", "style.css"):
