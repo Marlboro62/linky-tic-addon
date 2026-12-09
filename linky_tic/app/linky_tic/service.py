@@ -1,0 +1,1090 @@
+"""Orchestration : import de l'historique, temps réel, calcul périodique, publication vers Home Assistant."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
+from typing import Any
+
+import aiohttp
+
+from . import __version__
+from .config import AVEC_STATISTIQUES, NUMERIQUES, TEXTES, Config
+from .db import Base
+from .decoupage import bornes_jour, nettoyer
+from .ha import ClientHA, ErreurHA
+from .historique import etats_avec_restauration, nombre, releves_historique, releves_statistiques
+from . import exports as exp
+from . import import_edf
+from . import comparatif as cmp
+from . import mqtt_export as mq
+from . import notifications as nt
+from . import puissance as pu
+from . import rte
+from . import signaux as sg
+from . import sauvegarde as sv
+from .catalogue_offres import valider
+from .med_format import construire_attributs
+from .mensuel import ajouter_mois, bilan_mois, bilan_periode, contrat_du
+from .moteur import DemiHeure, Donnees, Jour, calculer
+from .offres import Catalogue, catalogue_valide
+from .prix import LignePrix
+from .stge import couleur_demain, decoder_stge
+from .tarifs import COULEUR_MED, COULEURS, INDEX_TEMPO_DEFAUT, PARIS, TARIFS, jour_tempo, lire_ltarf
+
+log = logging.getLogger(__name__)
+
+ORIGINE_STATISTIQUES = datetime(2015, 1, 1, tzinfo=UTC)
+RETENTION_HISTORIQUE = timedelta(days=30)  # le recorder garde 10 jours par défaut : on demande large
+CYCLE = 300  # secondes
+NOMS_COULEURS = {"BLEU": "bleu", "BLANC": "blanc", "ROUGE": "rouge"}
+
+
+DECOUVERTE_RAPPEL = timedelta(hours=1)  # découverte MQTT republiée au moins à ce rythme, même inchangée
+TIC_SILENCE = timedelta(minutes=15)  # sans valeur du ZLinky depuis ce délai : TIC hors ligne
+
+
+def maintenant() -> datetime:
+    return datetime.now(UTC)
+
+
+def message_jour_ou_vide(r) -> dict[str, Any] | None:
+    from .mqtt_export import message_jour
+
+    return message_jour(r) if r else None
+
+
+def aujourd_hui() -> date:
+    return datetime.now(PARIS).date()
+
+
+class Service:
+    def __init__(self, cfg: Config, base: Base, ha: ClientHA):
+        self.cfg = cfg
+        self.base = base
+        self.ha = ha
+        self.prm: str | None = None
+        self.puissance_kva: float | None = cfg.puissance_souscrite_kva
+        self.instantane: dict[str, Any] = {}
+        self.derniere_tic: datetime | None = None  # dernière valeur valide reçue du ZLinky
+        self.journal: list[dict[str, str]] = []
+        self.import_en_cours = False
+        self._verrou_calcul = asyncio.Lock()
+        self._grandeur_de = cfg.grandeur_de()
+        self.quotidien_edf: dict = {}
+        self.rte_couleurs: dict[date, str] = {}
+        self.signaux: dict[str, dict[str, Any]] = {}
+        self._comparatif_cache: tuple[datetime, dict] | None = None
+        self._contenu_cache: tuple[datetime, dict] | None = None  # partagé par l'export MQTT et les notifications
+        self._rte_en_echec = False
+        self.catalogue = Catalogue(Path(cfg.cache_catalogue) if cfg.cache_catalogue else None)
+
+    # ------------------------------------------------------------------ journal pour l'interface
+
+    def noter(self, message: str, niveau: str = "info") -> None:
+        getattr(log, niveau if niveau != "erreur" else "error")(message)
+        self.journal.append({"instant": maintenant().isoformat(), "niveau": niveau, "message": message})
+        del self.journal[:-200]
+
+    # ------------------------------------------------------------------ démarrage
+
+    async def demarrer(self) -> None:
+        self.catalogue.appliquer_locales(await self.base.lire_etat("contributions_locales", []) or [])
+        await self.lire_etats_initiaux()
+        await self.initialiser_grille()
+        await self.importer()
+        await self.ha.abonner_etats(self.sur_changement)
+        self.noter("Suivi en temps réel des entités du ZLinky démarré")
+
+    async def lire_etats_initiaux(self) -> None:
+        for s in await self.ha.etats():
+            g = self._grandeur_de.get(s["entity_id"])
+            if g:
+                self.instantane[g] = {"etat": s["state"], "instant": s.get("last_changed")}
+                self._noter_tic(s["state"], s.get("last_updated") or s.get("last_changed"))
+        prm = self.instantane.get("prm", {}).get("etat")
+        if prm and str(prm).strip().isdigit():
+            self.prm = str(prm).strip()
+        if self.puissance_kva is None:
+            self.puissance_kva = nombre(self.instantane.get("pref", {}).get("etat"))
+        self.noter(f"Compteur {self.prm or 'PRM inconnu'}, puissance souscrite {self.puissance_kva or '?'} kVA")
+
+    async def initialiser_grille(self) -> None:
+        """Première installation : pas de grille tant qu'aucune offre n'est choisie."""
+        if (await self.base.grille()).vide():
+            self.noter("Aucune grille de prix : choisissez votre offre dans l'onglet Contrat (Mon offre) pour calculer les coûts",
+                       "warning")
+
+    # ------------------------------------------------------------------ import de l'historique de HA
+
+    async def importer(self, complet: bool = False) -> None:
+        """Premier démarrage : tout l'historique de HA. Ensuite : rattrapage depuis le dernier relevé."""
+        self.import_en_cours = True
+        try:
+            initial = complet or not await self.base.lire_etat("import_initial")
+            fin = maintenant()
+            if initial:
+                debut_stats = ORIGINE_STATISTIQUES
+                debut_hist = fin - RETENTION_HISTORIQUE
+                self.noter("Import initial de l'historique de Home Assistant…")
+            else:
+                derniers = [r[0] for g in ("easf01", "east") if (r := await self.base.dernier_releve(g))]
+                depuis = min(derniers) if derniers else fin - RETENTION_HISTORIQUE
+                debut_stats = depuis - timedelta(hours=2)
+                debut_hist = max(depuis - timedelta(hours=2), fin - RETENTION_HISTORIQUE)
+                self.noter(f"Rattrapage depuis le {depuis.astimezone(PARIS):%d/%m/%Y %H:%M}")
+            n_stats = await self._importer_statistiques(debut_stats, fin)
+            n_hist = await self._importer_historique(debut_hist, fin)
+            premier = await self._premier_jour()
+            if premier is None:
+                self.noter("Aucun relevé d'index : vérifiez les entités dans la configuration", "warning")
+                return
+            debut_calcul = premier if initial else max(premier, debut_stats.astimezone(PARIS).date() - timedelta(days=1))
+            await self.recalculer(debut_calcul, aujourd_hui())
+            if initial:
+                await self.base.ecrire_etat("import_initial", {"le": fin.isoformat(), "statistiques": n_stats, "historique": n_hist})
+                # Statistiques Énergie : tout renvoyer, les cumuls ont pu changer
+                await self.base.ecrire_etat("statistiques_jusqua", "")
+            self.noter(f"Import terminé : {n_stats} relevés horaires, {n_hist} relevés détaillés")
+        finally:
+            self.import_en_cours = False
+
+    async def _premier_jour(self) -> date | None:
+        a, _ = await self.base.bornes_releves("easf01")
+        if a is None:
+            for g in self.cfg.correspondance:
+                a, _ = await self.base.bornes_releves(g)
+                if a:
+                    break
+        return a.astimezone(PARIS).date() if a else None
+
+    async def _importer_statistiques(self, debut: datetime, fin: datetime) -> int:
+        ids = {e: g for g in AVEC_STATISTIQUES if (e := self.cfg.entite(g))}
+        total = 0
+        t = debut
+        while t < fin:
+            t2 = min(fin, t + timedelta(days=90))
+            res = await self.ha.statistiques(list(ids), t, t2, "hour")
+            for eid, lignes in res.items():
+                if eid in ids:
+                    total += await self.base.ajouter_releves(ids[eid], releves_statistiques(lignes), "statistiques")
+            t = t2
+        return total
+
+    async def _importer_historique(self, debut: datetime, fin: datetime) -> int:
+        ids = {e: g for g in NUMERIQUES + TEXTES if (e := self.cfg.entite(g))}
+        total = 0
+        t = debut
+        while t < fin:
+            t2 = min(fin, t + timedelta(days=2))
+            res = await self.ha.historique(list(ids), t, t2)
+            for eid, entrees in res.items():
+                g = ids.get(eid)
+                if g in NUMERIQUES:
+                    total += await self.base.ajouter_releves(g, releves_historique(entrees), "historique")
+                elif g in TEXTES:
+                    e = etats_avec_restauration(entrees)
+                    await self.base.ajouter_textes(g, [(t, v) for t, v, _ in e], "historique")
+                    for instant, valeur, restauration in e:
+                        if not restauration:
+                            await self._couleurs_depuis_texte(g, instant, valeur)
+            t = t2
+        return total
+
+    # ------------------------------------------------------------------ temps réel
+
+    async def sur_changement(self, evenement: dict) -> None:
+        d = evenement.get("data", {})
+        g = self._grandeur_de.get(d.get("entity_id"))
+        nouvel = d.get("new_state")
+        if not g or not nouvel:
+            return
+        etat = nouvel.get("state")
+        instant = datetime.fromisoformat(nouvel.get("last_changed") or nouvel.get("last_updated"))
+        self._noter_tic(etat, nouvel.get("last_updated") or nouvel.get("last_changed"))
+        self.instantane[g] = {"etat": etat, "instant": instant.isoformat()}
+        if g in NUMERIQUES:
+            v = nombre(etat)
+            if v is not None:
+                await self.base.ajouter_releves(g, [(instant, v)], "temps_reel")
+        elif g in TEXTES and etat not in (None, "unknown", "unavailable"):
+            await self.base.ajouter_textes(g, [(instant, str(etat))], "temps_reel")
+            ancien = (d.get("old_state") or {}).get("state")
+            # Retour du ZLinky après « unavailable » : HA republie l'ancienne valeur, peut-être périmée
+            if ancien not in ("unknown", "unavailable"):
+                await self._couleurs_depuis_texte(g, instant, str(etat))
+        elif g == "pref" and self.cfg.puissance_souscrite_kva is None:
+            self.puissance_kva = nombre(etat) or self.puissance_kva
+
+    def _noter_tic(self, etat: Any, quand: str | None) -> None:
+        if etat in (None, "unknown", "unavailable") or not quand:
+            return
+        try:
+            t = datetime.fromisoformat(quand)
+        except ValueError:
+            return
+        if self.derniere_tic is None or t > self.derniere_tic:
+            self.derniere_tic = t
+
+    def tic_en_ligne(self, silence: timedelta = TIC_SILENCE) -> bool:
+        """Le ZLinky a envoyé une valeur valide récemment, et sa puissance instantanée n'est pas « indisponible »."""
+        sinsts = self.instantane.get("sinsts", {}).get("etat")
+        if sinsts in ("unknown", "unavailable"):
+            return False
+        return self.derniere_tic is not None and maintenant() - self.derniere_tic <= silence
+
+    async def _couleurs_depuis_texte(self, g: str, instant: datetime, valeur: str) -> None:
+        jt = jour_tempo(instant)
+        if g == "stge":
+            s = decoder_stge(valeur)
+            if s and s.couleur_jour:
+                await self.base.noter_couleur(jt, s.couleur_jour, "stge")
+            if s and s.couleur_demain:
+                await self.base.noter_couleur(jt + timedelta(days=1), s.couleur_demain, "stge")
+        elif g == "ltarf":
+            ct = lire_ltarf(valeur)
+            if ct:
+                await self.base.noter_couleur(jt, ct[0], "ltarf")
+
+    # ------------------------------------------------------------------ calcul
+
+    async def recalculer(self, premier: date, dernier: date) -> None:
+        async with self._verrou_calcul:
+            grille = await self.base.grille()
+            j = premier
+            while j <= dernier:
+                j2 = min(dernier, j + timedelta(days=30))
+                d0, _ = bornes_jour(j - timedelta(days=1))
+                _, d1 = bornes_jour(j2 + timedelta(days=1))
+                index = {
+                    c: nettoyer(await self.base.releves(c, d0, d1))
+                    for c in self.cfg.correspondance
+                    if self.cfg.entite(c)
+                }
+                donnees = Donnees(
+                    index=index,
+                    correspondance=self.cfg.correspondance,
+                    grille=grille,
+                    couleurs={k: v for k, v in (await self.base.couleurs(j - timedelta(days=1), j2)).items() if v[1] != "index"},
+                    smaxsn=await self.base.releves("smaxsn", d0, d1),
+                    smaxsn_veille=await self.base.releves("smaxsn_1", d0, d1 + timedelta(days=1)),
+                    ccasn=await self.base.releves("ccasn", d0, d1),
+                    puissance_souscrite_kva=self.puissance_kva,
+                )
+                res = calculer(donnees, j, j2)
+                await self.base.enregistrer(res, self.puissance_kva)
+                j = j2 + timedelta(days=1)
+
+    async def recalculer_tout(self) -> None:
+        premier = await self._premier_jour()
+        if premier:
+            self.noter("Recalcul de tout l'historique (grille de prix modifiée)…")
+            await self.recalculer(premier, aujourd_hui())
+            await self.publier()
+            self.noter("Recalcul terminé")
+
+    async def cycle(self) -> None:
+        await self.recalculer(aujourd_hui() - timedelta(days=2), aujourd_hui())
+        await self.publier()
+
+    async def boucle(self) -> None:
+        while True:
+            try:
+                if self.ha.connecte.is_set() and not self.import_en_cours:
+                    await self.cycle()
+            except Exception as e:  # noqa: BLE001
+                self.noter(f"Erreur pendant le calcul périodique : {e}", "erreur")
+                log.exception("cycle")
+            await asyncio.sleep(CYCLE)
+
+    # ------------------------------------------------------------------ import de l'historique EDF
+
+    async def importer_edf(self, fichiers: dict[str, bytes]) -> dict:
+        """Archive « Télécharger mes données » de l'espace client EDF : historique d'avant le ZLinky."""
+        return await self.importer_donnees_edf(import_edf.lire(fichiers))
+
+    async def importer_donnees_edf(self, d: import_edf.DonneesEdf, attendre: bool = False) -> dict:
+        """Courbe et index au format EDF (archive, ou données fictives du mode démo) → relevés, puis recalcul."""
+        if not d.courbe and not d.index:
+            raise ValueError("Aucun fichier EDF reconnu : déposez l'archive mes-donnees-elec-….zip, ou ses fichiers "
+                             "mes-puissances-atteintes-30min-….csv et mes-index-elec-….csv")
+        self.quotidien_edf = d.quotidien  # pour le contrôle, une fois le recalcul terminé
+        await self.base.supprimer_source("edf")  # réimport : les relevés EDF précédents sont remplacés
+        cles = [c for c in self.cfg.correspondance if self.cfg.entite(c)]
+        premiers = {c: await self.base.premier_releve(c, sauf_source="edf") for c in cles}
+        couleurs = import_edf.couleurs_depuis_index(d.index)
+        series, ecartees = import_edf.releves_synthetiques(d.courbe, couleurs, self.cfg.correspondance, premiers, d.index)
+        jours_courbe = import_edf.jours_courbe(d.courbe)
+        avant = jours_courbe[0] if jours_courbe else max(d.index, default=aujourd_hui()) + timedelta(days=1)
+        journaliers = import_edf.releves_index_journaliers(d.index, self.cfg.correspondance, series, avant, premiers)
+        n = 0
+        for cle in cles:
+            n += await self.base.ajouter_releves(cle, journaliers.get(cle, []) + series.get(cle, []), "edf")
+        premier_ccasn = await self.base.premier_releve("ccasn", sauf_source="edf")
+        n += await self.base.ajouter_releves("ccasn", import_edf.points_ccasn(d.courbe, premier_ccasn[0] if premier_ccasn else None), "edf")
+        for j, c in couleurs.items():
+            await self.base.noter_couleur(j, c, "edf")
+        tous = sorted(set(d.index) | set(jours_courbe))
+        rapport = {
+            "fichiers": d.fichiers, "releves": n, "demi_heures": len(d.courbe),
+            "courbe": [jours_courbe[0], jours_courbe[-1]] if jours_courbe else None,
+            "jours_index_seuls": len([j for j in d.index if j < avant]),
+            "index": [min(d.index), max(d.index)] if d.index else None,
+            "couleurs": import_edf.bilan_couleurs(couleurs), "ecartees": ecartees,
+            "raccord": min((r[0] for r in premiers.values() if r), default=None),
+        }
+        self.noter(f"Historique EDF importé : {n} relevés, courbe {len(d.courbe)} demi-heures, "
+                   f"{len(couleurs)} couleurs de jours ; recalcul en cours")
+        suite = self._apres_import_edf(tous[0] if tous else aujourd_hui(), d.pmax)
+        if attendre:
+            await suite
+        else:
+            asyncio.create_task(suite)
+        return rapport
+
+    async def _apres_import_edf(self, premier: date, pmax: dict) -> None:
+        self.import_en_cours = True
+        try:
+            await self.recalculer(premier, aujourd_hui())
+            await self.base.completer_pmax(pmax)
+            # Les cumuls changent : statistiques Énergie et exports renvoyés depuis l'origine
+            await self.base.ecrire_etat("statistiques_jusqua", "")
+            etats = await self.etat_exports()
+            for e in etats.values():
+                e["historique_envoye"] = False
+            await self.base.ecrire_etat("exports_etat", etats)
+            await self.publier()
+            self.noter("Historique EDF : recalcul terminé")
+        except Exception as e:  # noqa: BLE001
+            self.noter(f"Historique EDF : échec du recalcul ({e})", "erreur")
+            log.exception("import EDF")
+        finally:
+            self.import_en_cours = False
+
+    async def controle_edf(self, quotidien: dict) -> dict:
+        """Comparaison des jours recalculés avec ma-conso-quotidienne (arrondie au kWh)."""
+        jours = {r["jour"]: r for r in await self.base.jours(min(quotidien), max(quotidien))} if quotidien else {}
+        ecarts = [abs(jours[j]["total_kwh"] - v) for j, v in quotidien.items() if j in jours and jours[j]["total_kwh"] is not None]
+        return {"jours": len(ecarts), "ecart_moyen": round(sum(ecarts) / len(ecarts), 3) if ecarts else None,
+                "ecart_max": round(max(ecarts), 3) if ecarts else None}
+
+    # ------------------------------------------------------------------ catalogue des offres et contrat
+
+    async def actualiser_catalogue(self) -> str:
+        """Télécharge catalogue.json du dépôt public ; garde le catalogue actuel en cas d'échec."""
+        if not self.cfg.url_catalogue:
+            return "désactivé"
+        try:
+            async with aiohttp.ClientSession() as s, s.get(self.cfg.url_catalogue, timeout=aiohttp.ClientTimeout(total=60)) as r:
+                r.raise_for_status()
+                cat = json.loads(await r.text())
+        except Exception as e:  # noqa: BLE001
+            self.noter(f"Catalogue des offres non téléchargé ({e}) : version locale gardée", "warning")
+            return "échec"
+        if not catalogue_valide(cat):
+            self.noter("Catalogue téléchargé invalide : version locale gardée", "warning")
+            return "invalide"
+        if cat.get("genere_le", "") <= self.catalogue.base.get("genere_le", ""):
+            return "à jour"
+        if self.cfg.cache_catalogue:
+            Path(self.cfg.cache_catalogue).write_text(json.dumps(cat, ensure_ascii=False), encoding="utf-8")
+        self.catalogue.remplacer_base(cat, "téléchargé")
+        self.noter(f"Catalogue des offres mis à jour ({len(cat['fournisseurs'])} fournisseurs)")
+        return "mis à jour"
+
+    async def boucle_catalogue(self) -> None:
+        while True:
+            await self.actualiser_catalogue()
+            await asyncio.sleep(24 * 3600)
+
+    # ------------------------------------------------------------------ couleurs Tempo publiées par RTE
+
+    async def actualiser_rte(self) -> bool:
+        """Couleurs du jour et du lendemain publiées par RTE ; une seule note dans le journal par série d'échecs."""
+        try:
+            couleurs = await rte.telecharger()
+        except Exception as e:  # noqa: BLE001
+            if not self._rte_en_echec:
+                self.noter(f"Couleurs Tempo de RTE non disponibles ({e}) : couleur du compteur seulement", "warning")
+            self._rte_en_echec = True
+            return False
+        if self._rte_en_echec:
+            self.noter("Couleurs Tempo de RTE de nouveau disponibles")
+        self._rte_en_echec = False
+        self.rte_couleurs.update(couleurs)
+        limite = aujourd_hui() - timedelta(days=7)
+        self.rte_couleurs = {j: c for j, c in self.rte_couleurs.items() if j >= limite}
+        return True
+
+    async def boucle_rte(self) -> None:
+        """Toutes les 15 min tant que la couleur de demain n'est pas publiée (de 10 h à minuit), sinon toutes les heures."""
+        if not self.cfg.rte_tempo:
+            return
+        while True:
+            await self.actualiser_rte()
+            m = maintenant().astimezone(PARIS)
+            connue = jour_tempo(m) + timedelta(days=1) in self.rte_couleurs
+            await asyncio.sleep(900 if not connue and m.hour >= 10 else 3600)
+
+    async def appliquer_contrat(self, fournisseur: str, offre: str, type_: str, puissance: int, remplacer: bool = True) -> dict:
+        """Prix et abonnements datés de l'offre choisie (historique compris), puis recalcul des coûts."""
+        if type_ != "TEMPO":
+            raise ValueError("Le compteur est en option Tempo : seules les offres Tempo peuvent servir au calcul des coûts")
+        historique = self.catalogue.historique_contrat(fournisseur, offre, type_, puissance)
+        if not historique:
+            raise ValueError(f"Pas de grille {offre} à {puissance} kVA chez {fournisseur}")
+        prix, abonnements = [], []
+        for g in historique:
+            debut = date.fromisoformat(g["valid_from"]) if g.get("valid_from") else date(2000, 1, 1)
+            for c in COULEURS:
+                for t in TARIFS:
+                    prix.append(LignePrix(debut, c, t, g[f"tempo_{COULEUR_MED[c].lower()}_{t.lower()}"]))
+            abonnements.append((debut, g["subscription_price"]))
+        await self.base.remplacer_contrat(prix, abonnements, remplacer)
+        contrat = {"fournisseur": fournisseur, "offre": offre, "type": type_, "puissance": puissance,
+                   "applique_le": maintenant().isoformat(), "grilles": len(historique)}
+        await self.base.ecrire_etat("contrat", contrat)
+        self.noter(f"Offre {fournisseur} {offre} {puissance} kVA appliquée ({len(historique)} grille(s) datée(s))")
+        asyncio.create_task(self.recalculer_tout())
+        return contrat
+
+    async def appliquer_contribution_locale(self, data: dict) -> None:
+        err, _ = valider(data)
+        if err:
+            raise ValueError("; ".join(err[:5]))
+        locales = [c for c in self.catalogue.locales]
+        locales.append(data)
+        await self.base.ecrire_etat("contributions_locales", locales)
+        self.catalogue.appliquer_locales(locales)
+        self.noter(f"Contribution locale appliquée : {data['provider_name']} ({len(data.get('offers', []))} grille(s))")
+
+    async def oublier_contributions_locales(self) -> None:
+        await self.base.ecrire_etat("contributions_locales", [])
+        self.catalogue.appliquer_locales([])
+
+    # ------------------------------------------------------------------ comparatif des offres
+
+    async def comparer_offres(self, debut: date | None = None, fin: date | None = None,
+                              plages: str | None = None) -> dict[str, Any]:
+        """Consommation réelle de la période chiffrée au prix actuel de chaque offre du catalogue."""
+        reglages = await self.base.lire_etat("comparatif", {}) or {}
+        if plages is not None:
+            cmp.lire_plages(plages)  # refuse une saisie illisible avant de l'enregistrer
+            reglages["plages_hc"] = plages
+            await self.base.ecrire_etat("comparatif", reglages)
+        detectees = None
+        try:
+            detectees = await self.plages_hc_detectees()
+        except Exception:  # noqa: BLE001
+            log.debug("plages HC", exc_info=True)
+        texte_plages = reglages.get("plages_hc") or detectees or "22:00-06:00"
+        d0, d1 = cmp.periode_defaut(aujourd_hui())
+        debut, fin = debut or d0, fin or d1
+        lignes = await self.base.courbe(bornes_jour(debut)[0], bornes_jour(fin)[1])
+        # Jours EJP réels du calendrier EDF s'ils couvrent la période, sinon les jours rouges Tempo
+        ejp = sg.jours_ejp((self.signaux.get("ejp") or {}).get("donnees"))
+        connus = (self.signaux.get("ejp") or {}).get("donnees", {}).get("connus_depuis") if ejp is not None else None
+        if connus and date.fromisoformat(connus) > debut:
+            ejp = None
+        conso = cmp.ventiler(lignes, cmp.lire_plages(texte_plages), ejp)
+        # Contrat actuel hors catalogue : grille Tempo et abonnement en vigueur aujourd'hui
+        jour = aujourd_hui()
+        prix_actuels: dict[tuple[str, str], float] = {}
+        for l in sorted(await self.base.lignes_prix(), key=lambda l: l["debut"]):
+            if l["debut"] <= jour:
+                prix_actuels[(l["couleur"], l["tarif"])] = l["prix"]
+        grille = None
+        if len(prix_actuels) == 6:
+            grille = {f"tempo_{COULEUR_MED[c].lower()}_{t.lower()}": prix_actuels[(c, t)] for c, t in prix_actuels}
+            abos = [m for d, m in sorted(await self.base.abonnements()) if d <= jour]
+            contrat = contrat_du(await self.base.contrats(), jour)
+            grille["subscription_price"] = abos[-1] if abos else (contrat.abonnement if contrat else 0.0)
+        res = cmp.comparer(conso, cmp.offres_en_vigueur(self.catalogue.cat, jour), int(self.puissance_kva or 6),
+                           await self.base.lire_etat("contrat"), grille)
+        contrat_mens = contrat_du(await self.base.contrats(), jour)
+        res["mensualite"] = contrat_mens.mensualite if contrat_mens and contrat_mens.mensualite else None
+        res["plages_hc"] = texte_plages
+        res["plages_hc_detectees"] = detectees
+        return res
+
+    # ------------------------------------------------------------------ signaux publics (Tempo, EJP, EcoWatt…)
+
+    async def actualiser_signaux(self, force: bool = False) -> dict[str, dict[str, Any]]:
+        """Chaque source à son rythme (sg.SOURCES) ; une erreur n'efface pas les dernières données lues."""
+        jour = aujourd_hui()
+        async with aiohttp.ClientSession() as session:
+            taches = {
+                "tempo": lambda: sg.tempo(session, jour),
+                "ejp": lambda: sg.ejp(session, jour),
+                "ecowatt": lambda: sg.ecowatt(session, self.cfg.rte_ecowatt_cle),
+                "carbone": lambda: sg.carbone(session),
+                "enedis": lambda: sg.enedis(session),
+                "pp": lambda: sg.pp(session, jour),
+            }
+            if self.cfg.mode_demo:  # calendrier Tempo fictif de la démo, à la place de celui de RTE
+                async def tempo_demo() -> dict[str, Any]:
+                    d0, d1, _ = sg.saison_tempo(jour)
+                    couleurs = {j: c for j, (c, _) in (await self.base.couleurs(d0, d1)).items()}
+                    # Calendrier fictif : couleur du jour et du lendemain, pas encore en base
+                    for j, c in (getattr(self.ha, "couleurs", None) or {}).items():
+                        if d0 <= j <= jour + timedelta(days=1):
+                            couleurs.setdefault(j, c)
+                    if self.rte_couleurs.get(jour + timedelta(days=1)):
+                        couleurs[jour + timedelta(days=1)] = self.rte_couleurs[jour + timedelta(days=1)]
+                    return sg.bilan_tempo(couleurs, jour)
+                taches["tempo"] = tempo_demo
+            for cle, tache in taches.items():
+                e = self.signaux.setdefault(cle, {"donnees": None, "maj": None, "erreur": None, "essai": None})
+                essai = e.get("essai")
+                if not force and essai and maintenant() - datetime.fromisoformat(essai) < timedelta(minutes=sg.SOURCES[cle]):
+                    continue
+                e["essai"] = maintenant().isoformat()
+                try:
+                    e["donnees"] = await tache()
+                    e["maj"], e["erreur"] = e["essai"], None
+                except Exception as err:  # noqa: BLE001
+                    e["erreur"] = f"{type(err).__name__} : {err}"
+                    log.debug("signal %s", cle, exc_info=True)
+        return self.signaux
+
+    async def boucle_signaux(self) -> None:
+        if not self.cfg.signaux:
+            return
+        while True:
+            try:
+                await self.actualiser_signaux()
+            except Exception:  # noqa: BLE001
+                log.exception("signaux")
+            await asyncio.sleep(300)
+
+    # ------------------------------------------------------------------ export MQTT
+
+    async def config_mqtt(self) -> mq.ConfigMqtt:
+        return mq.ConfigMqtt.depuis(await self.base.lire_etat("mqtt", {}))
+
+    async def enregistrer_config_mqtt(self, donnees: dict) -> mq.ConfigMqtt:
+        ancienne = await self.base.lire_etat("mqtt", {}) or {}
+        if not donnees.get("mot_de_passe") and ancienne.get("mot_de_passe") and not donnees.get("effacer_mot_de_passe"):
+            donnees["mot_de_passe"] = ancienne["mot_de_passe"]
+        cfg = mq.ConfigMqtt.depuis(donnees)
+        await self.base.ecrire_etat("mqtt", {**cfg.__dict__, "dernier": ancienne.get("dernier"), "erreur": ancienne.get("erreur"),
+                                            "decouverte_topics": ancienne.get("decouverte_topics")})
+        return cfg
+
+    async def config_mqtt_effective(self) -> mq.ConfigMqtt:
+        """Avec « broker de Home Assistant » : hôte, port et identifiants fournis par le Supervisor (Mosquitto)."""
+        cfg = await self.config_mqtt()
+        if cfg.broker_ha and self.cfg.ha_jeton:
+            try:
+                async with aiohttp.ClientSession() as s, s.get(
+                        "http://supervisor/services/mqtt", headers={"Authorization": f"Bearer {self.cfg.ha_jeton}"},
+                        timeout=aiohttp.ClientTimeout(total=10)) as r:
+                    if r.status == 200:
+                        d = (await r.json()).get("data") or {}
+                        cfg.hote, cfg.port = d.get("host", cfg.hote), int(d.get("port", cfg.port))
+                        cfg.utilisateur, cfg.mot_de_passe = d.get("username", ""), d.get("password", "")
+                        cfg.tls = bool(d.get("ssl", False))
+            except Exception:  # noqa: BLE001 (Supervisor injoignable : réglages saisis)
+                log.debug("services/mqtt", exc_info=True)
+        return cfg
+
+    async def contenu_mqtt(self) -> dict[str, Any]:
+        """Toutes les informations publiées, par sous-topic."""
+        auj = aujourd_hui()
+        lundi = auj - timedelta(days=auj.weekday())
+        premier_mois, premier_an = auj.replace(day=1), auj.replace(month=1, day=1)
+        lignes = await self.base.jours(min(premier_an, auj - timedelta(days=7)), auj)
+        par_jour = {r["jour"]: r for r in lignes}
+        entre = lambda a, b: [r for r in lignes if a <= r["jour"] <= b]  # noqa: E731
+        inst = self.resume_instantane()
+        c: dict[str, Any] = {
+            "etat": {"en_ligne": True, "version": inst.get("version"), "publie_le": maintenant().isoformat(),
+                     "mode_demo": self.cfg.mode_demo},
+            "instantane": {k: inst.get(k) for k in ("puissance_souscrite_kva", "sinsts_va", "ltarf", "tarif_en_cours", "ngtf",
+                                                    "couleur_jour", "couleur_demain", "couleur_demain_source", "smaxsn_va",
+                                                    "ccasn_w", "index", "east", "tic_en_ligne", "tic_derniere",
+                                                    "taux_charge", "eait")},
+            "consommation/aujourdhui": message_jour_ou_vide(par_jour.get(auj)),
+            "consommation/hier": message_jour_ou_vide(par_jour.get(auj - timedelta(days=1))),
+            "consommation/semaine": {"debut": lundi, **mq.resume_jours(entre(lundi, auj))},
+            "consommation/mois": {"debut": premier_mois, **mq.resume_jours(entre(premier_mois, auj))},
+            "consommation/annee": {"debut": premier_an, **mq.resume_jours(entre(premier_an, auj))},
+            "consommation/7_jours": [mq.message_jour(r) for r in entre(auj - timedelta(days=7), auj - timedelta(days=1))],
+        }
+        try:
+            c["mensuel"] = bilan_mois(par_jour, await self.base.contrats(), premier_mois, auj, await self.base.abonnements())
+        except Exception:  # noqa: BLE001
+            log.debug("mqtt mensuel", exc_info=True)
+        try:
+            tarif = (c["instantane"] or {}).get("tarif_en_cours") or {}
+            c["instantane"]["prix_kwh"] = (await self.base.grille()).prix(auj, tarif.get("couleur"), tarif.get("tarif") or "")
+        except Exception:  # noqa: BLE001
+            log.debug("mqtt prix", exc_info=True)
+        try:
+            c["periode"] = await self.bilan_periode_facturation()
+        except Exception:  # noqa: BLE001
+            log.debug("mqtt période", exc_info=True)
+        try:
+            c["puissance"] = await self.analyser_puissance()
+        except Exception:  # noqa: BLE001
+            log.debug("mqtt puissance", exc_info=True)
+        for cle, e in self.signaux.items():
+            d = e.get("donnees")
+            if d is None:
+                continue
+            if cle == "tempo":
+                d = {k: v for k, v in d.items() if k != "calendrier"}
+            if cle == "carbone":
+                d = {k: v for k, v in d.items() if k != "points"}
+            c[f"reseau/{cle}"] = {**d, "maj": e.get("maj")}
+        # Comparatif : recalculé au plus toutes les 6 heures
+        if not self._comparatif_cache or maintenant() - self._comparatif_cache[0] > timedelta(hours=6):
+            try:
+                self._comparatif_cache = (maintenant(), await self.comparer_offres())
+            except Exception:  # noqa: BLE001
+                log.debug("mqtt comparatif", exc_info=True)
+        if self._comparatif_cache:
+            r = self._comparatif_cache[1]
+            garder = ("rang", "fournisseur", "offre", "type", "total", "par_mois", "ecart", "ecart_mois")
+            c["comparatif"] = {"periode": r["periode"], "rang_actuel": r["rang_actuel"], "nombre": len(r["offres"]),
+                               "actuel": {k: (r["actuel"] or {}).get(k) for k in garder} if r["actuel"] else None,
+                               "moins_cheres": [{k: o.get(k) for k in garder} for o in r["offres"][:5]]}
+        return c
+
+    async def contenu_partage(self, age_max: timedelta = timedelta(minutes=4)) -> dict[str, Any]:
+        """Contenu enrichi de l'export, calculé une fois pour l'export MQTT et les notifications (même cycle de
+        5 minutes) : bilan de période, analyse de puissance et comparatif ne sont pas recalculés deux fois."""
+        if self._contenu_cache and maintenant() - self._contenu_cache[0] < age_max:
+            return self._contenu_cache[1]
+        contenu = mq.enrichir(await self.contenu_mqtt(), aujourd_hui())
+        self._contenu_cache = (maintenant(), contenu)
+        return contenu
+
+    async def publier_mqtt(self, forcer_decouverte: bool = False) -> dict:
+        cfg = await self.config_mqtt_effective()
+        messages = mq.topics(self.prm or "", cfg.prefixe, await self.contenu_partage(age_max=timedelta(seconds=30)
+                                                                                    if forcer_decouverte else timedelta(minutes=4)))
+        messages.sort(key=lambda m: m[0].endswith("/etat"))  # « etat » en dernier (QoS 1, accusé de réception attendu)
+        etat = await self.base.lire_etat("mqtt", {}) or {}
+        # Découverte : configurations conservées ; celles publiées avant et plus d'actualité sont effacées (charge vide)
+        inst = self.resume_instantane()
+        config = mq.decouverte(self.prm or "", cfg, inst.get("version"), ngtf=inst.get("ngtf"),
+                               avec_injection=inst.get("eait") is not None) if cfg.decouverte else []
+        nouveaux = [t for t, _ in config]
+        # Republiée seulement si elle change (ou change de broker), et au moins une fois par heure par sécurité :
+        # moins de trafic, notamment à travers un pont Mosquitto
+        empreinte = mq.empreinte(config, f"{cfg.hote}:{cfg.port}")
+        precedente = etat.get("decouverte_le")
+        a_jour = (not forcer_decouverte and etat.get("decouverte_empreinte") == empreinte and precedente
+                  and maintenant() - datetime.fromisoformat(precedente) < DECOUVERTE_RAPPEL)
+        conserves = [] if a_jour else config + [(t, "") for t in etat.get("decouverte_topics") or [] if t not in nouveaux]
+        n = await mq.publier(cfg, messages, conserves)
+        dernier = {"le": maintenant().isoformat(), "messages": n, "broker": f"{cfg.hote}:{cfg.port}",
+                   "entites": len(config), "decouverte_publiee": not a_jour}
+        nouvel_etat = {**etat, "dernier": dernier, "erreur": None, "decouverte_topics": nouveaux}
+        if not a_jour:
+            nouvel_etat |= {"decouverte_empreinte": empreinte, "decouverte_le": maintenant().isoformat()}
+        await self.base.ecrire_etat("mqtt", nouvel_etat)
+        return dernier
+
+    # ------------------------------------------------------------------ période de facturation, puissance
+
+    async def reglages(self) -> dict[str, Any]:
+        return await self.base.lire_etat("reglages", {}) or {}
+
+    async def enregistrer_reglages(self, d: dict) -> dict[str, Any]:
+        r = await self.reglages()
+        debut = str(d.get("debut_periode") or "1/1").strip()
+        try:
+            j, m = (int(x) for x in debut.split("/"))
+            date(2000, m, j)
+        except ValueError:
+            raise ValueError("Début de période attendu sous la forme jour/mois, par exemple 13/10") from None
+        r["debut_periode"] = f"{j}/{m}"
+        await self.base.ecrire_etat("reglages", r)
+        return r
+
+    async def debut_periode(self) -> date:
+        """Début de la période de facturation en cours (réglage « jour/mois », 1/1 par défaut)."""
+        j, m = (int(x) for x in str((await self.reglages()).get("debut_periode") or "1/1").split("/"))
+        auj = aujourd_hui()
+        for annee in (auj.year, auj.year - 1):
+            try:
+                d = date(annee, m, j)
+            except ValueError:
+                d = date(annee, m, 28)
+            if d <= auj:
+                return d
+        return date(auj.year, 1, 1)
+
+    async def bilan_periode_facturation(self) -> dict[str, Any]:
+        """Solde des mensualités depuis le début de la période et régularisation estimée en fin de période."""
+        debut = await self.debut_periode()
+        premier = date(debut.year, debut.month, 1)
+        lignes = await self.base.jours(premier, ajouter_mois(premier, 12))
+        b = bilan_periode({r["jour"]: r for r in lignes}, await self.base.contrats(), debut, aujourd_hui(),
+                          await self.base.abonnements())
+        return {"debut": debut, "fin": ajouter_mois(premier, 12) - timedelta(days=1), "paye": b["paye"], "cout": b["cout"],
+                "solde": b["solde"], "regularisation_estimee": b["projection_fin"]}
+
+    def _abonnements_par_kva(self, contrat: dict | None) -> dict[int, float]:
+        """Abonnement mensuel de l'offre actuelle à chaque puissance, d'après le catalogue."""
+        if not contrat:
+            return {}
+        for fournisseur, o in cmp.offres_en_vigueur(self.catalogue.cat, aujourd_hui()):
+            if (fournisseur, o.get("offer_name"), o.get("offer_type")) == (contrat.get("fournisseur"), contrat.get("offre"), contrat.get("type")):
+                return {int(v["power_kva"]): float(v["subscription_price"]) for v in o.get("power_variants") or []
+                        if v.get("power_kva") and v.get("subscription_price") is not None}
+        return {}
+
+    async def analyser_puissance(self) -> dict[str, Any] | None:
+        auj = aujourd_hui()
+        lignes = await self.base.jours(auj - timedelta(days=365), auj)
+        return pu.analyser(lignes, self.puissance_kva, self._abonnements_par_kva(await self.base.lire_etat("contrat")))
+
+    async def plages_hc_detectees(self) -> str | None:
+        """Heures creuses du distributeur d'après l'index distributeur du STGE (30 derniers jours)."""
+        fin = maintenant()
+        _, lignes = await self.base.releves_periode("stge", fin - timedelta(days=30), fin, limite=20000)
+        changements = []
+        for r in lignes:
+            s = decoder_stge(r["valeur"])
+            if s:
+                changements.append((r["instant"], s.index_distributeur))
+        return cmp.plages_distributeur(changements, PARIS)
+
+    # ------------------------------------------------------------------ notifications Home Assistant
+
+    async def config_notifications(self) -> nt.ConfigNotif:
+        return nt.ConfigNotif.depuis(await self.base.lire_etat("notifications", {}))
+
+    async def enregistrer_notifications(self, d: dict) -> nt.ConfigNotif:
+        ancien = await self.base.lire_etat("notifications", {}) or {}
+        cfg = nt.ConfigNotif.depuis(d)
+        await self.base.ecrire_etat("notifications", {**ancien, **cfg.__dict__})
+        return cfg
+
+    async def _envoyer(self, cfg: nt.ConfigNotif, alerte: nt.Alerte) -> None:
+        domaine, service, donnees = nt.appel(cfg, alerte)
+        commande = getattr(self.ha, "commande", None)
+        if commande is None:  # mode démo
+            self.noter(f"Notification (démo) : {alerte.titre}")
+            return
+        await commande("call_service", domain=domaine, service=service, service_data=donnees)
+
+    async def tester_notification(self) -> str:
+        cfg = await self.config_notifications()
+        await self._envoyer(cfg, nt.Alerte("test", "Linky TIC : notification de test",
+                                           f"Les alertes de Linky TIC arriveront ici ({cfg.service})."))
+        return f"Notification envoyée par {cfg.service}"
+
+    async def verifier_notifications(self) -> list[str]:
+        cfg = await self.config_notifications()
+        if not cfg.actif or not self.ha.connecte.is_set():
+            return []
+        etat = await self.base.lire_etat("notifications", {}) or {}
+        envoyees: list[str] = etat.get("envoyees") or []
+        contenu = await self.contenu_partage()
+        nouvelles = [a for a in nt.evaluer(cfg, contenu, aujourd_hui(), maintenant()) if a.cle not in envoyees]
+        for a in nouvelles:
+            await self._envoyer(cfg, a)
+            envoyees.append(a.cle)
+            self.noter(f"Notification : {a.titre}")
+        if nouvelles:
+            await self.base.ecrire_etat("notifications", {**etat, "envoyees": envoyees[-200:]})
+        return [a.titre for a in nouvelles]
+
+    async def boucle_notifications(self) -> None:
+        while True:
+            try:
+                await self.verifier_notifications()
+            except Exception as e:  # noqa: BLE001
+                log.warning("notifications : %s", e)
+            await asyncio.sleep(300)
+
+    async def boucle_mqtt(self) -> None:
+        while True:
+            attente = 300
+            try:
+                etat = await self.base.lire_etat("mqtt", {}) or {}
+                cfg = mq.ConfigMqtt.depuis(etat)
+                attente = cfg.intervalle * 60
+                if cfg.actif:
+                    await self.publier_mqtt()
+            except Exception as e:  # noqa: BLE001
+                etat = await self.base.lire_etat("mqtt", {}) or {}
+                if etat.get("erreur") != str(e):
+                    self.noter(f"Export MQTT en échec : {e}", "warning")
+                await self.base.ecrire_etat("mqtt", {**etat, "erreur": str(e)})
+            await asyncio.sleep(max(60, attente))
+
+    # ------------------------------------------------------------------ corrections de la base
+
+    async def corriger_couleur(self, jour: date, couleur: str | None) -> None:
+        """Couleur Tempo imposée pour un jour (prioritaire sur le compteur) ; None : retour à la couleur relevée."""
+        if couleur:
+            await self.base.noter_couleur(jour, couleur, "manuel")
+            self.noter(f"Correction : couleur du {jour:%d/%m/%Y} fixée à {couleur}")
+        else:
+            await self.base.oublier_couleur_manuelle(jour)
+            self.noter(f"Correction : couleur manuelle du {jour:%d/%m/%Y} retirée")
+        await self._recalculer_corrige(jour, jour + timedelta(days=1))
+
+    async def supprimer_releves(self, grandeur: str, debut: datetime, fin: datetime) -> int:
+        n = await self.base.supprimer_releves(grandeur, debut, fin)
+        self.noter(f"Correction : {n} relevé(s) {grandeur} supprimé(s) du {debut.astimezone(PARIS):%d/%m/%Y %H:%M} "
+                   f"au {fin.astimezone(PARIS):%d/%m/%Y %H:%M}")
+        await self._recalculer_corrige(debut.astimezone(PARIS).date(), fin.astimezone(PARIS).date())
+        return n
+
+    async def _recalculer_corrige(self, premier: date, dernier: date) -> None:
+        await self.recalculer(premier - timedelta(days=1), min(dernier + timedelta(days=1), aujourd_hui()))
+        # Les cumuls ont changé : statistiques Énergie renvoyées depuis l'origine
+        await self.base.ecrire_etat("statistiques_jusqua", "")
+        await self.publier()
+
+    # ------------------------------------------------------------------ export, restauration, envoi externe
+
+    async def exporter_base(self) -> bytes:
+        return await sv.exporter(self.cfg.dsn)
+
+    async def restaurer_base(self, contenu: bytes) -> None:
+        sv.verifier_fichier(contenu)
+        dossier = Path(self.cfg.dossier_sauvegardes)
+        try:
+            dossier.mkdir(parents=True, exist_ok=True)
+            (dossier / "avant_restauration.sql.gz").write_bytes(await self.exporter_base())
+        except OSError as e:
+            self.noter(f"Copie de la base avant restauration impossible ({e})", "warning")
+        async with self._verrou_calcul:
+            await sv.restaurer(self.cfg.dsn, contenu)
+        await self.base.migrer()  # nouvelles migrations éventuelles, droits Grafana
+        self.catalogue.appliquer_locales(await self.base.lire_etat("contributions_locales", []) or [])
+        self.noter("Base restaurée depuis un export ; l'ancienne est gardée dans /data/sauvegardes/avant_restauration.sql.gz")
+        await self.base.ecrire_etat("statistiques_jusqua", "")
+        await self.publier()
+
+    async def config_webdav(self) -> sv.ConfigWebdav:
+        return sv.ConfigWebdav.depuis(await self.base.lire_etat("sauvegarde_externe", {}))
+
+    async def enregistrer_config_webdav(self, donnees: dict) -> sv.ConfigWebdav:
+        ancienne = await self.base.lire_etat("sauvegarde_externe", {}) or {}
+        if not donnees.get("mot_de_passe") and ancienne.get("mot_de_passe") and not donnees.get("effacer_mot_de_passe"):
+            donnees["mot_de_passe"] = ancienne["mot_de_passe"]
+        cfg = sv.ConfigWebdav.depuis(donnees)
+        await self.base.ecrire_etat("sauvegarde_externe", {**cfg.__dict__, "dernier": ancienne.get("dernier")})
+        return cfg
+
+    async def sauvegarder_externe(self) -> dict:
+        cfg = await self.config_webdav()
+        if not cfg.url:
+            raise RuntimeError("Adresse WebDAV manquante")
+        nom = sv.nom_fichier(maintenant().astimezone(PARIS))
+        contenu = await self.exporter_base()
+        supprimes = await sv.envoyer(cfg, nom, contenu)
+        dernier = {"le": maintenant().isoformat(), "fichier": nom, "taille": len(contenu), "supprimes": supprimes}
+        etat = await self.base.lire_etat("sauvegarde_externe", {}) or {}
+        await self.base.ecrire_etat("sauvegarde_externe", {**etat, "dernier": dernier, "erreur": None})
+        self.noter(f"Sauvegarde envoyée : {nom} ({len(contenu) // 1024} Ko)"
+                   + (f", {len(supprimes)} ancienne(s) supprimée(s)" if supprimes else ""))
+        return dernier
+
+    async def boucle_sauvegarde(self) -> None:
+        """Envoi automatique, vérifié toutes les heures selon la fréquence choisie."""
+        while True:
+            try:
+                etat = await self.base.lire_etat("sauvegarde_externe", {}) or {}
+                cfg = sv.ConfigWebdav.depuis(etat)
+                dernier = (etat.get("dernier") or {}).get("le")
+                du = not dernier or maintenant() - datetime.fromisoformat(dernier) >= timedelta(hours=cfg.frequence_h)
+                if cfg.actif and cfg.url and du:
+                    await self.sauvegarder_externe()
+            except Exception as e:  # noqa: BLE001
+                self.noter(f"Sauvegarde externe en échec : {e}", "warning")
+                etat = await self.base.lire_etat("sauvegarde_externe", {}) or {}
+                await self.base.ecrire_etat("sauvegarde_externe", {**etat, "erreur": str(e)})
+            await asyncio.sleep(3600)
+
+    # ------------------------------------------------------------------ exports InfluxDB / VictoriaMetrics
+
+    async def config_export(self, type_: str) -> exp.ConfigExport:
+        return exp.ConfigExport.depuis(type_, (await self.base.lire_etat("exports", {}) or {}).get(type_))
+
+    async def enregistrer_config_export(self, type_: str, donnees: dict) -> exp.ConfigExport:
+        tout = await self.base.lire_etat("exports", {}) or {}
+        ancienne = tout.get(type_) or {}
+        # Secret vide dans le formulaire : on garde celui déjà enregistré
+        for k in ("mot_de_passe", "jeton"):
+            if not donnees.get(k) and ancienne.get(k) and not donnees.get(f"effacer_{k}"):
+                donnees[k] = ancienne[k]
+        c = exp.ConfigExport.depuis(type_, donnees)
+        tout[type_] = {k: v for k, v in c.__dict__.items() if k != "type"}
+        await self.base.ecrire_etat("exports", tout)
+        self.noter(f"Export {type_} {'activé' if c.actif else 'désactivé'} ({c.url or 'sans URL'})")
+        return c
+
+    async def etat_exports(self) -> dict:
+        return await self.base.lire_etat("exports_etat", {}) or {}
+
+    async def exporter(self, type_: str, complet: bool = False) -> dict:
+        """Envoie les données choisies ; la première fois tout l'historique, ensuite les 3 derniers jours."""
+        c = await self.config_export(type_)
+        if c.erreurs():
+            raise ValueError("; ".join(c.erreurs()))
+        etats = await self.etat_exports()
+        e = etats.get(type_) or {}
+        auj = aujourd_hui()
+        if complet or not e.get("historique_envoye"):
+            debut = await self.base.premier_jour() or auj - timedelta(days=3)
+        else:
+            debut = auj - timedelta(days=3)
+        d0, d1 = exp.jour_depuis(debut), exp.jour_depuis(auj + timedelta(days=1))
+        prm = self.prm or ""
+        lignes: list[str] = []
+        if "jours" in c.donnees:
+            lignes += exp.lignes_jours(await self.base.jours(debut, auj), prm)
+        if "heures" in c.donnees:
+            lignes += exp.lignes_heures(await self.base.horaires(d0, d1), prm)
+        if "courbe" in c.donnees:
+            lignes += exp.lignes_courbe(await self.base.courbe(d0, d1), prm)
+        try:
+            async with aiohttp.ClientSession() as s:
+                n = await exp.envoyer(s, c, lignes)
+            e = {"dernier": maintenant().isoformat(), "resultat": "ok", "lignes": n, "depuis": debut.isoformat(),
+                 "historique_envoye": True}
+        except Exception as err:  # noqa: BLE001
+            e = {**e, "dernier": maintenant().isoformat(), "resultat": f"échec : {err}"}
+            self.noter(f"Export {type_} en échec : {err}", "warning")
+        etats[type_] = e
+        await self.base.ecrire_etat("exports_etat", etats)
+        return e
+
+    async def boucle_exports(self) -> None:
+        while True:
+            await asyncio.sleep(60)
+            for t in exp.TYPES_EXPORT:
+                try:
+                    c = await self.config_export(t)
+                    if not c.actif or c.erreurs() or self.import_en_cours:
+                        continue
+                    dernier = (await self.etat_exports()).get(t, {}).get("dernier")
+                    if dernier and maintenant() - datetime.fromisoformat(dernier) < timedelta(minutes=c.intervalle):
+                        continue
+                    await self.exporter(t)
+                except Exception:  # noqa: BLE001
+                    log.exception("export %s", t)
+
+    # ------------------------------------------------------------------ publication
+
+    @property
+    def nom_capteur(self) -> str:
+        if self.cfg.nom_capteur:
+            n = self.cfg.nom_capteur
+            return n if n.startswith("sensor.") else f"sensor.{n}"
+        return f"sensor.tic_linky_{self.prm or 'inconnu'}_consumption"
+
+    async def jours_modele(self, debut: date, fin: date) -> dict[date, Jour]:
+        out = {}
+        for r in await self.base.jours(debut, fin):
+            out[r["jour"]] = Jour(
+                r["jour"], r["total_kwh"], r["hc_kwh"], r["hp_kwh"], r["detail"] or {}, r["cout"], r["cout_hc"],
+                r["cout_hp"], r["couleur"], r["source_couleur"], r["pmax_va"], r["pmax_heure"], r["complet"],
+            )
+        return out
+
+    async def attributs_med(self) -> tuple[float, dict[str, Any]]:
+        auj = aujourd_hui()
+        jours = await self.jours_modele(date(auj.year - 2, 1, 1), auj)
+        d0, _ = bornes_jour(auj - timedelta(days=9))
+        _, d1 = bornes_jour(auj)
+        demis = [
+            DemiHeure(r["debut"], r["kwh"], r["w_ccasn"], r["tarif"], r["couleur"], r["cout"])
+            for r in await self.base.courbe(d0, d1)
+        ]
+        return construire_attributs(
+            jours, auj, prm=self.prm or "", nb_jours=self.cfg.nb_jours,
+            puissance_souscrite_kva=self.puissance_kva, demi_heures=demis, version=__version__,
+        )
+
+    async def publier(self) -> None:
+        if self.cfg.publier_capteur and self.prm:
+            etat, attributs = await self.attributs_med()
+            try:
+                await self.ha.ecrire_etat(self.nom_capteur, etat, attributs)
+            except ErreurHA as e:
+                self.noter(str(e), "erreur")
+        if self.cfg.publier_statistiques:
+            await self.publier_statistiques()
+
+    async def publier_statistiques(self) -> None:
+        """Statistiques externes linky_tic:conso_<couleur>_<hc|hp> et linky_tic:cout_<couleur>_<hc|hp>."""
+        depuis_txt = await self.base.lire_etat("statistiques_jusqua")
+        depuis = (datetime.fromisoformat(depuis_txt) - timedelta(days=2)) if depuis_txt else ORIGINE_STATISTIQUES
+        cumuls = await self.base.cumul_horaire(depuis)
+        dernier = None
+        for (couleur, tarif), lignes in cumuls.items():
+            nom = f"{NOMS_COULEURS[couleur]}_{tarif.lower()}"
+            for genre, unite, champ_somme, libelle in (
+                ("conso", "kWh", 2, "Consommation"),
+                ("cout", "EUR", 4, "Coût"),
+            ):
+                meta = {
+                    "has_mean": False,
+                    "mean_type": 0,
+                    "has_sum": True,
+                    "name": f"Linky TIC {libelle} {couleur.capitalize()} {tarif}",
+                    "source": "linky_tic",
+                    "statistic_id": f"linky_tic:{genre}_{nom}",
+                    "unit_of_measurement": unite,
+                    # Toujours présent : None (monnaie, sans classe d'unité) doit être explicite, sinon HA signale
+                    # « import_statistics called without specifying unit_class » (refusé à partir de HA 2026.11)
+                    "unit_class": "energy" if unite == "kWh" else None,
+                }
+                stats = [
+                    {"start": l[0].isoformat(), "state": round(l[champ_somme], 4), "sum": round(l[champ_somme], 4)}
+                    for l in lignes
+                ]
+                for i in range(0, len(stats), 2000):
+                    await self.ha.importer_statistiques(meta, stats[i : i + 2000])
+            if lignes:
+                dernier = max(dernier or lignes[-1][0], lignes[-1][0])
+        if dernier:
+            await self.base.ecrire_etat("statistiques_jusqua", dernier.isoformat())
+
+    # ------------------------------------------------------------------ état pour l'interface
+
+    def resume_instantane(self) -> dict[str, Any]:
+        def v(g):
+            return self.instantane.get(g, {}).get("etat")
+
+        s = decoder_stge(v("stge"))
+        ltarf = lire_ltarf(v("ltarf"))
+        demain, source_demain = couleur_demain(s, self.rte_couleurs, maintenant())
+        return {
+            "prm": self.prm,
+            "puissance_souscrite_kva": self.puissance_kva,
+            "sinsts_va": nombre(v("sinsts")),
+            "ltarf": v("ltarf"),
+            "tarif_en_cours": {"couleur": ltarf[0], "tarif": ltarf[1]} if ltarf else None,
+            "ngtf": v("ngtf"),
+            "couleur_jour": s.couleur_jour if s else None,
+            "couleur_demain": demain,
+            "couleur_demain_source": source_demain,
+            "stge": s.__dict__ if s else None,
+            "smaxsn_va": nombre(v("smaxsn")),
+            "ccasn_w": nombre(v("ccasn")),
+            "index": {g: nombre(v(g)) for g in self.cfg.correspondance},
+            "east": nombre(v("east")),
+            "eait": nombre(v("eait")),
+            "taux_charge": pu.taux_charge(nombre(v("sinsts")), self.puissance_kva),
+            "capteur": self.nom_capteur,
+            "ha_connecte": self.ha.connecte.is_set(),
+            "tic_en_ligne": self.tic_en_ligne(),
+            "tic_derniere": self.derniere_tic.isoformat() if self.derniere_tic else None,
+            "import_en_cours": self.import_en_cours,
+            "version": __version__,
+            "mode_demo": self.cfg.mode_demo,
+        }

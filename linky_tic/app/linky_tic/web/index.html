@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Linky TIC</title>
+<link rel="stylesheet" href="style.css">
+<script>
+  // Thème appliqué avant l'affichage (pas de flash) : choix enregistré, sinon celui de Home Assistant, sinon le système
+  (function () {
+    var choix = localStorage.getItem("linky_tic_theme") || "auto", t = choix;
+    if (choix === "auto") {
+      var sombre = null;
+      try { var h = window.parent.document.querySelector("home-assistant"); if (h && h.hass) sombre = h.hass.themes.darkMode; } catch (e) {}
+      if (sombre === null) sombre = !window.matchMedia || window.matchMedia("(prefers-color-scheme: dark)").matches;
+      t = sombre ? "sombre" : "clair";
+    }
+    document.documentElement.dataset.theme = t;
+    document.documentElement.dataset.choixTheme = choix;
+  })();
+</script>
+</head>
+<body>
+<div id="bandeau-demo" class="bandeau-demo" hidden>🧪 <b>Mode démo</b> : toutes les données affichées sont fictives (PRM 00000000000000). Rien n'est lu ni écrit dans Home Assistant.</div>
+<header>
+  <div class="marque"><span class="eclair">⚡</span> Linky TIC <small id="prm"></small></div>
+  <div class="pastilles">
+    <span class="pastille" id="p-jour">Aujourd'hui : —</span>
+    <span class="pastille" id="p-demain">Demain : —</span>
+    <span class="pastille neutre" id="p-tarif">—</span>
+    <span class="pastille neutre" id="p-sinsts">— VA</span>
+    <span class="theme" id="theme" title="Thème de l'interface">
+      <button data-theme="auto">Auto</button><button data-theme="sombre">Sombre</button><button data-theme="clair">Clair</button>
+    </span>
+  </div>
+</header>
+<nav>
+  <button data-onglet="accueil" class="actif">Tableau de bord</button>
+  <button data-onglet="conso">Consommation</button>
+  <button data-onglet="mois">Par mois</button>
+  <button data-onglet="jours">Jours</button>
+  <button data-onglet="courbe">Courbe 30 min</button>
+  <button data-onglet="puissance">Puissance max</button>
+  <button data-onglet="prix">Contrat</button>
+  <button data-onglet="comparatif">Comparatif</button>
+  <button data-onglet="offres">Offres</button>
+  <button data-onglet="reseau">Réseau</button>
+  <button data-onglet="exports">Exports</button>
+  <button data-onglet="etat">État</button>
+</nav>
+<main>
+  <section id="accueil" class="onglet actif">
+    <div class="tuiles" id="tuiles"></div>
+    <div class="carte"><h2>30 derniers jours</h2><div id="graphe-accueil" class="graphe"></div>
+      <div class="legende">
+        <span><i class="c-bleu-hp"></i>Bleu HP</span><span><i class="c-bleu-hc"></i>Bleu HC</span>
+        <span><i class="c-blanc-hp"></i>Blanc HP</span><span><i class="c-blanc-hc"></i>Blanc HC</span>
+        <span><i class="c-rouge-hp"></i>Rouge HP</span><span><i class="c-rouge-hc"></i>Rouge HC</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="conso" class="onglet">
+    <div class="bascule" id="a-unite">
+      <button data-unite="kwh" class="actif">⚡ kWh</button>
+      <button data-unite="eur">€ Euro</button>
+    </div>
+    <div class="carte">
+      <div class="entete-carte"><h2>Consommation par année</h2><span class="note">du 1er janvier au 31 décembre</span></div>
+      <div class="periodes" id="a-annees"></div>
+    </div>
+    <div class="carte">
+      <div class="entete-carte">
+        <h2 id="a-titre">Consommation par période de contrat</h2>
+        <label class="debut-periode">Début du contrat <input id="a-debut" placeholder="13/10" size="5" title="jour/mois de la date de votre contrat, par exemple 13/10 pour une facture du 13 octobre au 12 octobre : chaque période repart à cette date"></label>
+      </div>
+      <div class="periodes" id="a-periodes"></div>
+    </div>
+    <div class="carte">
+      <h2>Répartition HC/HP et par couleur Tempo</h2>
+      <div class="choix" id="a-rep-choix"></div>
+      <div id="a-repartition" class="repartition"></div>
+      <p class="note">Contrairement à MyElectricalData, la répartition HC/HP n'est pas simulée : elle vient des index du compteur (EASF01 à EASF06), comme sur la facture.</p>
+    </div>
+    <div class="carte">
+      <h2>Comparaison mensuelle par année</h2>
+      <div id="a-mois-barres" class="graphe haut"></div>
+      <div class="legende" id="a-mois-legende"></div>
+    </div>
+    <div class="carte">
+      <h2 id="a-courbe-titre">Évolution mensuelle par période</h2>
+      <div class="choix" id="a-courbe-choix"></div>
+      <div id="a-mois-courbe" class="graphe haut"></div>
+    </div>
+    <div class="carte">
+      <h2>HC/HP par mois</h2>
+      <div class="choix" id="a-glissant-choix"></div>
+      <div id="a-glissant" class="graphe haut"></div>
+      <div class="legende" id="a-glissant-legende"></div>
+    </div>
+    <div class="carte" id="a-carte-pmax">
+      <h2>Pics de puissance maximale</h2>
+      <div class="choix" id="a-pmax-choix"></div>
+      <div id="a-pmax" class="graphe haut"></div>
+      <p class="note">Puissance apparente maximale de chaque jour (SMAXSN). Le Linky tolère des dépassements brefs de la puissance souscrite ; des pics réguliers au-dessus de la ligne exposent à une disjonction.</p>
+    </div>
+  </section>
+
+  <section id="mois" class="onglet">
+    <div class="carte">
+      <div class="entete-carte">
+        <h2 id="m-titre">Bilan mensuel</h2>
+        <span class="note" id="m-debut-note"></span>
+      </div>
+      <div class="choix" id="m-choix"></div>
+      <div class="tuiles" id="m-tuiles"></div>
+      <div id="m-graphe" class="graphe haut"></div>
+      <div class="legende">
+        <span><i style="background:var(--hc)"></i>Consommation HC</span><span><i style="background:var(--hp)"></i>Consommation HP</span>
+        <span><i style="background:#7d8aa5"></i>Abonnement</span><span><i style="background:#f5c542;height:3px"></i>Mensualité prélevée</span>
+      </div>
+      <div class="tableau-defile"><table id="m-table"></table></div>
+      <p class="note" id="m-note"></p>
+    </div>
+    <div class="carte" id="m-facturation-carte">
+      <div class="entete-carte"><h2>💲 Taxes et contributions (estimation)</h2><span class="note" id="m-taxes-total"></span></div>
+      <div id="m-facturation"></div>
+    </div>
+    <div class="carte">
+      <h2>Mensualité et abonnement</h2>
+      <p class="note">Montant prélevé chaque mois par le fournisseur, et abonnement mensuel TTC (sur votre facture ou votre échéancier).
+        Une nouvelle ligne s'applique à partir de son premier mois, par exemple après un nouvel échéancier.
+        Si un abonnement daté existe (offre du catalogue ou grille saisie dans l'onglet Contrat), c'est lui qui compte : celui saisi ici ne sert qu'avant sa date.</p>
+      <form id="f-mensualite" class="barre-outils">
+        <label>À partir de <input type="month" name="debut" required></label>
+        <label>Mensualité <input name="mensualite" inputmode="decimal" size="8" required> €</label>
+        <label>Abonnement <input name="abonnement" inputmode="decimal" size="8" value="0"> €/mois</label>
+        <button type="submit">Enregistrer</button> <span id="mens-msg"></span>
+      </form>
+      <div id="l-mensualites"></div>
+      <h3 class="sous-titre">Taux de taxes (détail de la facture)</h3>
+      <p class="note">Accise sur l'électricité (c€/kWh HT) et TVA, avec leur date d'application : ils figurent sur la grille tarifaire
+        de votre fournisseur. Par défaut, ceux des grilles EDF au 15 septembre 2026.</p>
+      <form id="f-taux" class="barre-outils">
+        <label>À partir du <input type="date" name="debut" required></label>
+        <label>Accise <input name="accise" inputmode="decimal" size="6" required> c€/kWh HT</label>
+        <label>TVA consommation <input name="tva" inputmode="decimal" size="4" value="20" required> %</label>
+        <label>TVA abonnement <input name="tva_abonnement" inputmode="decimal" size="4" value="20" required> %</label>
+        <button type="submit">Enregistrer</button> <span id="taux-msg" class="note"></span>
+      </form>
+      <div id="l-taux"></div>
+    </div>
+  </section>
+
+  <section id="jours" class="onglet">
+    <div class="carte">
+      <div class="barre-outils">
+        <label>Du <input type="date" id="j-debut"></label>
+        <label>au <input type="date" id="j-fin"></label>
+        <button id="j-charger">Afficher</button>
+        <button id="j-csv" class="secondaire">Exporter en CSV</button>
+      </div>
+      <div id="j-resume" class="resume"></div>
+      <div id="graphe-jours" class="graphe"></div>
+      <div class="tableau-defile"><table id="t-jours"></table></div>
+    </div>
+  </section>
+
+  <section id="courbe" class="onglet">
+    <div class="carte">
+      <div class="barre-outils">
+        <button id="c-prec" class="secondaire">‹</button>
+        <input type="date" id="c-jour">
+        <button id="c-suiv" class="secondaire">›</button>
+        <span id="c-resume"></span>
+      </div>
+      <div id="graphe-courbe" class="graphe haut"></div>
+      <p class="note">Barres : puissance moyenne de chaque demi-heure (courbe de charge CCASN du Linky, sinon d'après les index). Fond : heures creuses, d'après l'index qui a monté pendant chaque demi-heure (plages réelles du compteur).</p>
+    </div>
+    <div class="carte">
+      <h2>Exporter pour le comparateur d'offres de JC144</h2>
+      <p class="note">Fichier CSV de la courbe à la demi-heure, au format que le
+        <a href="https://comparateur-abonnements-electricite.fr" target="_blank" rel="noopener">comparateur de JC144</a>
+        (<a href="https://github.com/JC144/EDF_Simulateur_Prix" target="_blank" rel="noopener">EDF_Simulateur_Prix</a>) lit directement :
+        glissez-le dans le simulateur sans le renommer. Seuls les jours complets (48 demi-heures) sont exportés.
+        Les jours récents viennent de la courbe de charge du Linky (CCASN). Plus anciens, ils viennent des statistiques horaires
+        de Home Assistant : chaque heure est alors répartie à parts égales sur ses deux demi-heures.</p>
+      <div class="barre-outils">
+        <label>Du <input type="date" id="jc-debut"></label>
+        <label>au <input type="date" id="jc-fin"></label>
+        <button id="jc-telecharger">Télécharger le CSV</button> <span class="note" id="jc-msg"></span>
+      </div>
+    </div>
+  </section>
+
+  <section id="puissance" class="onglet">
+    <div class="carte" id="pu-analyse"><h2>⚡ Puissance souscrite</h2><p class="note">Calcul…</p></div>
+    <div class="carte">
+      <h2>Puissance maximale par jour (60 derniers jours)</h2>
+      <div id="graphe-pmax" class="graphe"></div>
+      <div class="tableau-defile"><table id="t-pmax"></table></div>
+    </div>
+  </section>
+
+  <section id="prix" class="onglet">
+    <div class="carte">
+      <h2>Mon offre</h2>
+      <p class="note">Choisissez votre fournisseur, votre offre et votre puissance : l'add-on applique les prix du kWh et l'abonnement
+        de chaque période (historique des grilles compris) et recalcule tous les coûts. Prix issus du catalogue collectif
+        <a href="https://github.com/Marlboro62/linky-tic-offres" target="_blank" rel="noopener">linky-tic-offres</a>.</p>
+      <div id="o-actuel" class="resume"></div>
+      <div class="barre-outils">
+        <label>Fournisseur <select id="o-fournisseur"></select></label>
+        <label>Offre <select id="o-offre"></select></label>
+        <label>Puissance <select id="o-puissance"></select></label>
+      </div>
+      <div id="o-apercu" class="tableau-defile"></div>
+      <div class="barre-outils" style="margin-top:12px">
+        <label><input type="checkbox" id="o-remplacer" checked> Remplacer la grille de prix actuelle</label>
+        <button id="o-appliquer">Appliquer cette offre</button> <span id="o-msg"></span>
+      </div>
+      <p class="note" id="o-pourquoi"></p>
+      <div id="o-abonnements"></div>
+    </div>
+    <div class="carte">
+      <h2>Saisie manuelle d'une grille</h2>
+      <p class="note">Chaque grille s'applique à partir de sa date de début, jusqu'à la suivante : saisissez-en une par changement
+        de prix, par exemple d'après votre facture (« Évolution au 01/02/26… »). Les six prix du kWh, l'abonnement, ou les deux.
+        Après un enregistrement, tous les coûts sont recalculés.</p>
+      <form id="f-prix">
+        <div class="barre-outils">
+          <label>À partir du <input type="date" name="debut" required></label>
+          <label><input type="radio" name="mode" value="ttc" checked> Prix TTC</label>
+          <label><input type="radio" name="mode" value="ht"> Prix HT, comme sur la facture</label>
+        </div>
+        <p class="note" id="prix-mode-note">Prix TTC en €/kWh et abonnement TTC par mois, comme sur la grille tarifaire du fournisseur.</p>
+        <table class="grille-saisie">
+          <tr><th></th><th>Heures creuses</th><th>Heures pleines</th></tr>
+          <tr><th class="t-bleu">Bleu</th><td><input name="BLEU-HC" inputmode="decimal"></td><td><input name="BLEU-HP" inputmode="decimal"></td></tr>
+          <tr><th class="t-blanc">Blanc</th><td><input name="BLANC-HC" inputmode="decimal"></td><td><input name="BLANC-HP" inputmode="decimal"></td></tr>
+          <tr><th class="t-rouge">Rouge</th><td><input name="ROUGE-HC" inputmode="decimal"></td><td><input name="ROUGE-HP" inputmode="decimal"></td></tr>
+        </table>
+        <div class="barre-outils">
+          <label>Abonnement <input name="abonnement" inputmode="decimal" size="8"> €/mois</label>
+          <label id="prix-cta" hidden>CTA <input name="cta" inputmode="decimal" size="6"> € HT/mois</label>
+        </div>
+        <button type="submit">Enregistrer la grille</button> <span id="prix-msg"></span>
+      </form>
+    </div>
+    <div class="carte"><h2>Grilles enregistrées</h2><div id="l-prix"></div></div>
+  </section>
+
+  <section id="comparatif" class="onglet">
+    <div class="carte">
+      <div class="entete-carte"><h2>⚖️ Comparatif des offres</h2><span class="note" id="cp-periode"></span></div>
+      <p class="note">Votre consommation réelle de la période, demi-heure par demi-heure, chiffrée au <b>prix actuel</b> de
+        chaque offre du catalogue pour votre puissance, abonnement compris. Classement de la moins chère à la plus chère ;
+        l'écart est comparé à votre offre actuelle (onglet Contrat), sur la période et par mensualité.</p>
+      <form id="f-comparatif" class="barre-outils">
+        <label>du <input type="date" name="debut"></label>
+        <label>au <input type="date" name="fin"></label>
+        <label title="Plages d'heures creuses de votre point de livraison, pour les offres HC/HP (voir votre facture ou le compteur)">
+          Heures creuses (offres HC/HP) <input name="plages" size="22" placeholder="22:00-06:00"></label>
+        <span class="note" id="cp-plages-detectees"></span>
+        <button type="submit">Comparer</button> <span class="note" id="cp-msg"></span>
+      </form>
+      <div id="cp-tuiles" class="tuiles"></div>
+      <div id="cp-types" class="choix"></div>
+      <div id="cp-tableau" class="tableau-defile"></div>
+      <p class="note" id="cp-note"></p>
+    </div>
+  </section>
+
+  <section id="reseau" class="onglet">
+    <div class="entete-carte"><span class="note" id="rs-maj"></span>
+      <button id="rs-actualiser" class="secondaire">Actualiser</button></div>
+    <div class="carte rs-resume" id="rs-resume"></div>
+    <div class="grille-reseau">
+      <div class="carte" id="rs-tempo"></div>
+      <div class="carte" id="rs-ejp"></div>
+      <div class="carte" id="rs-ecowatt"></div>
+      <div class="carte rs-large" id="rs-pp"></div>
+      <div class="carte" id="rs-carbone"></div>
+      <div class="carte rs-pleine" id="rs-enedis"></div>
+    </div>
+  </section>
+
+  <section id="offres" class="onglet">
+    <div class="carte">
+      <div class="entete-carte">
+        <h2>Catalogue des offres</h2>
+        <div><span class="note" id="c-info"></span> <button class="secondaire" id="c-actualiser">Actualiser</button></div>
+      </div>
+      <h3 class="sous-titre">Fournisseurs</h3>
+      <div class="choix" id="c-fournisseurs"></div>
+      <h3 class="sous-titre">Types d'offre</h3>
+      <div class="choix" id="c-types"></div>
+      <div class="barre-outils">
+        <label><input type="checkbox" id="c-historique"> Afficher les grilles terminées</label>
+        <button id="c-ia" class="ia">✨ Mode IA : proposer des offres</button>
+      </div>
+      <div id="c-liste"></div>
+    </div>
+    <div class="carte" id="c-panneau-ia" hidden>
+      <h2>✨ Contribuer au catalogue : <span id="c-ia-fournisseur"></span></h2>
+      <h3 class="sous-titre">1. Copiez ce prompt dans votre IA préférée</h3>
+      <textarea id="c-prompt" readonly rows="10"></textarea>
+      <p><button class="secondaire" id="c-copier">Copier le prompt</button> <span id="c-copie-msg" class="note"></span></p>
+      <div class="avis">
+        <b>Comment utiliser ce prompt</b>
+        <ul>
+          <li>Lancez-le seul : l'IA cherche les tarifs officiels. Pour une source précise, collez à la suite le tableau tarifaire (copier-coller), ou un lien.</li>
+          <li>Évitez les PDF en pièce jointe (tableaux mal lus). Vérifiez toujours les prix proposés.</li>
+        </ul>
+      </div>
+      <h3 class="sous-titre">2. Collez la réponse de l'IA</h3>
+      <label class="bloc">Source des prix (lien vers la grille officielle) <input id="c-source" placeholder="https://…"></label>
+      <textarea id="c-json" rows="10" placeholder='{ "provider_name": "…", "offers": [ … ] }'></textarea>
+      <p><button id="c-verifier">Vérifier</button></p>
+      <div id="c-rapport"></div>
+    </div>
+  </section>
+
+  <section id="exports" class="onglet">
+    <p class="note">Envoie les jours, les heures (par couleur et tarif) et la courbe 30 min vers une base de séries temporelles,
+      pour Grafana par exemple. La première fois, tout l'historique est envoyé ; ensuite, les 3 derniers jours à chaque passage
+      (les points déjà présents sont remplacés). Mesures : <code>linky_tic_jour</code>, <code>linky_tic_heure</code>, <code>linky_tic_courbe</code>.</p>
+    <div id="x-cartes"></div>
+    <div class="carte">
+      <div class="entete-carte"><h2>📡 MQTT</h2><span class="note" id="mq-etat"></span></div>
+      <p class="note">Publie toutes les informations de l'add-on sur un broker MQTT, en JSON et en messages conservés (retain) :
+        consommation (aujourd'hui, hier, semaine, mois, année, 7 derniers jours), valeurs instantanées du compteur, bilan
+        mensuel, signaux du réseau (Tempo, EJP, jours PP, EcoWatt, carbone, Enedis) et comparatif des offres. Topics :
+        <code id="mq-exemple">linky_tic/&lt;PRM&gt;/consommation/hier</code>.</p>
+      <form id="f-mqtt" class="formulaire">
+        <div class="ligne-cases" style="grid-column:1/-1">
+          <label><input type="checkbox" name="broker_ha" checked> Broker de Home Assistant (Mosquitto) : identifiants automatiques</label>
+        </div>
+        <label>Broker MQTT <input name="hote" placeholder="core-mosquitto"><span class="aide note">Nom d'hôte ou adresse IP</span></label>
+        <label>Port <input name="port" type="number" min="1" max="65535" value="1883"></label>
+        <label>Utilisateur <input name="utilisateur" autocomplete="off"></label>
+        <label>Mot de passe <input name="mot_de_passe" type="password" autocomplete="new-password"></label>
+        <label>Préfixe des topics <input name="prefixe" placeholder="linky_tic"></label>
+        <label>QoS <select name="qos"><option value="0">0 - Au plus une fois</option><option value="1">1 - Au moins une fois</option><option value="2">2 - Exactement une fois</option></select></label>
+        <label>Publier toutes les <input name="intervalle" type="number" min="1" max="1440" value="5"><span class="aide note">minutes</span></label>
+        <div class="ligne-cases" style="grid-column:1/-1">
+          <label><input type="checkbox" name="tls"> TLS (port 8883 en général)</label>
+          <label><input type="checkbox" name="retain" checked> Messages conservés (retain)</label>
+          <label><input type="checkbox" name="decouverte" checked> Découverte Home Assistant : appareil « Linky TIC » et ses entités</label>
+          <label><input type="checkbox" name="actif"> <b>Activer l'export</b></label>
+        </div>
+        <label>Préfixe de découverte <input name="prefixe_decouverte" placeholder="homeassistant"><span class="aide note">Celui de l'intégration MQTT de Home Assistant</span></label>
+        <p class="note" id="mq-pont" style="grid-column:1/-1"></p>
+      </form>
+      <div class="barre-outils" style="margin-top:10px">
+        <button id="mq-enregistrer">Enregistrer</button>
+        <button id="mq-tester" class="secondaire">Tester la connexion</button>
+        <button id="mq-publier" class="secondaire">Publier maintenant</button>
+      </div>
+      <div id="mq-statut" class="etat-export"></div>
+    </div>
+    <div class="carte">
+      <div class="entete-carte"><h2>👁️ Messages MQTT</h2><button id="mq-lire" class="secondaire">Actualiser</button></div>
+      <p class="note">Derniers messages conservés sur le broker, tels que les voit un abonné.</p>
+      <div id="mq-messages"></div>
+    </div>
+  </section>
+
+  <section id="etat" class="onglet">
+    <div class="carte"><h2>Compteur</h2><div id="e-compteur" class="grille-infos"></div></div>
+    <div class="carte">
+      <div class="entete-carte"><h2>🔔 Notifications</h2><span class="note" id="nt-etat"></span></div>
+      <p class="note">Alertes envoyées une seule fois à Home Assistant : notification persistante (cloche) ou application mobile (<code>notify.mobile_app_…</code>).</p>
+      <form id="f-notif" class="formulaire">
+        <label>Service <input name="service" list="nt-services" placeholder="persistent_notification.create"><datalist id="nt-services"></datalist></label>
+        <label>Seuil de puissance <input name="seuil_puissance" type="number" min="50" max="120" value="90"><span class="aide note">% de la puissance souscrite</span></label>
+        <div class="ligne-cases" style="grid-column:1/-1" id="nt-alertes"></div>
+        <div class="ligne-cases" style="grid-column:1/-1"><label><input type="checkbox" name="actif"> <b>Activer les notifications</b></label></div>
+      </form>
+      <div class="barre-outils" style="margin-top:10px">
+        <button id="nt-enregistrer">Enregistrer</button>
+        <button id="nt-tester" class="secondaire">Envoyer un test</button>
+      </div>
+      <div id="nt-statut" class="etat-export"></div>
+    </div>
+    <div class="carte"><h2>Base de données</h2><div id="e-base" class="grille-infos"></div>
+      <p><button id="e-import" class="secondaire">Réimporter tout l'historique de Home Assistant</button></p>
+    </div>
+    <div class="carte">
+      <h2>Importer l'historique EDF</h2>
+      <p class="note">Dans votre espace client EDF, « Télécharger mes données » fournit une archive
+        <code>mes-donnees-elec-….zip</code> : jusqu'à 3 ans de courbe de charge et d'index Tempo, d'avant votre ZLinky.
+        Déposez-la ici telle quelle (ou ses fichiers CSV). Les jours sont reconstruits avec la même précision que la TIC
+        (courbe à la demi-heure, couleur de chaque jour d'après les index) et raccordés à vos premiers relevés ZLinky,
+        qui ne sont jamais remplacés. Un nouvel import remplace le précédent. Les fichiers restent dans l'add-on.</p>
+      <div class="barre-outils">
+        <input type="file" id="edf-fichiers" accept=".zip,.csv" multiple>
+        <button id="edf-importer">Importer</button> <span class="note" id="edf-msg"></span>
+      </div>
+      <div id="edf-rapport"></div>
+    </div>
+    <div class="carte">
+      <h2>🛠️ Corriger la base</h2>
+      <p class="note">Corrections ciblées, journalisées, suivies d'un recalcul des jours concernés. Pour un relevé aberrant
+        (pic d'index, valeur republiée par erreur…), affichez d'abord les relevés de la période, puis supprimez-les :
+        les jours sont recalculés en interpolant entre les relevés restants. Pensez à télécharger la base avant.</p>
+      <h3 class="sous-titre">Couleur Tempo d'un jour</h3>
+      <form id="f-couleur" class="barre-outils">
+        <label>Jour <input type="date" name="jour" required></label>
+        <select name="couleur"><option value="BLEU">Bleu</option><option value="BLANC">Blanc</option><option value="ROUGE">Rouge</option>
+          <option value="">Couleur relevée (retirer la correction)</option></select>
+        <button type="submit">Appliquer</button> <span class="note" id="couleur-msg"></span>
+      </form>
+      <h3 class="sous-titre">Relevés d'une période</h3>
+      <form id="f-releves" class="barre-outils">
+        <select name="grandeur">
+          <option value="easf01">EASF01 Bleu HC</option><option value="easf02">EASF02 Bleu HP</option>
+          <option value="easf03">EASF03 Blanc HC</option><option value="easf04">EASF04 Blanc HP</option>
+          <option value="easf05">EASF05 Rouge HC</option><option value="easf06">EASF06 Rouge HP</option>
+          <option value="east">EAST total</option><option value="smaxsn">SMAXSN puissance max</option>
+          <option value="smaxsn_1">SMAXSN-1</option><option value="ccasn">CCASN courbe</option>
+          <option value="stge">STGE</option><option value="ltarf">LTARF</option><option value="ngtf">NGTF</option>
+        </select>
+        <label>du <input type="datetime-local" name="debut" required></label>
+        <label>au <input type="datetime-local" name="fin" required></label>
+        <button type="submit" class="secondaire">Afficher</button>
+        <button type="button" id="releves-supprimer" class="danger" disabled>Supprimer ces relevés</button>
+        <span class="note" id="releves-msg"></span>
+      </form>
+      <div id="releves-liste" class="tableau-defile"></div>
+      <h3 class="sous-titre">Recalcul</h3>
+      <form id="f-recalcul" class="barre-outils">
+        <label>du <input type="date" name="debut" required></label>
+        <label>au <input type="date" name="fin" required></label>
+        <button type="submit" class="secondaire">Recalculer ces jours</button> <span class="note" id="recalcul-msg"></span>
+      </form>
+    </div>
+    <div class="carte">
+      <h2>💾 Sauvegarder la base</h2>
+      <p class="note">La base fait déjà partie des sauvegardes de Home Assistant, que vous pouvez envoyer vers
+        <b>Google Drive, OneDrive, un NAS Synology</b> (SMB, NFS) ou Home Assistant Cloud dans
+        <i>Paramètres → Système → Sauvegardes</i>. Ici, un export de la seule base Linky TIC, lisible et restaurable partout.</p>
+      <div class="barre-outils">
+        <a id="base-telecharger" href="api/base/export" download><button type="button">Télécharger la base (.sql.gz)</button></a>
+        <span class="note">Fichier SQL compressé (pg_dump), à garder sur un PC.</span>
+      </div>
+      <h3 class="sous-titre">Restaurer depuis un export</h3>
+      <div class="barre-outils">
+        <input type="file" id="base-fichier" accept=".gz,.sql">
+        <button id="base-restaurer" class="danger">Remplacer la base par ce fichier</button> <span class="note" id="restaurer-msg"></span>
+      </div>
+      <p class="note">Tout ou rien : en cas d'erreur, la base reste intacte. La base actuelle est d'abord copiée dans
+        <code>/data/sauvegardes/avant_restauration.sql.gz</code>.</p>
+      <h3 class="sous-titre">Envoi automatique (WebDAV : Synology, Nextcloud, ownCloud…)</h3>
+      <form id="f-webdav" class="formulaire">
+        <label>Dossier WebDAV <input name="url" placeholder="https://nas.local:5006/sauvegardes/linky_tic/"></label>
+        <label>Utilisateur <input name="utilisateur" autocomplete="off"></label>
+        <label>Mot de passe <input name="mot_de_passe" type="password" autocomplete="new-password" placeholder="inchangé si vide"></label>
+        <label>Fréquence (heures) <input name="frequence_h" type="number" min="1" max="720" value="24"></label>
+        <label>Copies gardées <input name="garder" type="number" min="1" max="365" value="7"></label>
+        <div class="ligne-cases">
+          <label><input type="checkbox" name="actif"> Envoi automatique activé</label>
+          <label><input type="checkbox" name="verifier_ssl" checked> Vérifier le certificat (décocher pour un certificat auto-signé)</label>
+        </div>
+      </form>
+      <div class="barre-outils" style="margin-top:10px">
+        <button id="webdav-enregistrer">Enregistrer</button>
+        <button id="webdav-tester" class="secondaire">Tester la connexion</button>
+        <button id="webdav-envoyer" class="secondaire">Envoyer maintenant</button>
+      </div>
+      <div id="webdav-etat" class="etat-export"></div>
+      <p class="note">Synology : installez le paquet <b>WebDAV Server</b> (port HTTPS 5006), créez un dossier partagé et un
+        utilisateur qui y a accès en écriture. Nextcloud : <code>https://…/remote.php/dav/files/&lt;utilisateur&gt;/&lt;dossier&gt;/</code>.</p>
+    </div>
+    <div class="carte"><h2>Capteur publié</h2><div id="e-capteur"></div></div>
+    <div class="carte"><h2>Journal</h2><div id="e-journal" class="journal"></div></div>
+  </section>
+</main>
+<div id="bulle" class="bulle"></div>
+<script src="app.js"></script>
+</body>
+</html>

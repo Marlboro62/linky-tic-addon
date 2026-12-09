@@ -1,0 +1,679 @@
+"""Interface web (ingress) : API JSON et fichiers statiques."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+from datetime import date, datetime, timedelta
+from importlib import resources
+from typing import Any
+
+from aiohttp import web
+
+import aiohttp
+
+from . import __version__
+from . import exports as exp
+from . import jc144
+from . import mqtt_export as mq
+from . import sauvegarde as sv
+from . import signaux as sg
+from .decoupage import bornes_jour
+from .facturation import Taux, abonnement_ttc, detail, kwh_ttc, taux_du
+from .mensuel import Contrat, abonnement_du, ajouter_mois, bilan_periode, contrat_du
+from .prix import LignePrix
+from .service import Service, aujourd_hui
+from .tarifs import COULEURS, PARIS, TARIFS
+
+log = logging.getLogger(__name__)
+STATIQUES = resources.files("linky_tic") / "web"
+TYPES = {".html": "text/html", ".js": "application/javascript", ".css": "text/css", ".svg": "image/svg+xml"}
+
+
+def _json_defaut(o: Any) -> Any:
+    if isinstance(o, (date, datetime)):
+        return o.isoformat()
+    raise TypeError(type(o).__name__)
+
+
+def repondre(donnees: Any, status: int = 200) -> web.Response:
+    return web.Response(
+        text=json.dumps(donnees, default=_json_defaut, ensure_ascii=False),
+        status=status,
+        content_type="application/json",
+    )
+
+
+def _date(req: web.Request, cle: str, defaut: date) -> date:
+    v = req.query.get(cle)
+    if not v:
+        return defaut
+    try:
+        return date.fromisoformat(v)
+    except ValueError:
+        raise web.HTTPBadRequest(text=f"Date invalide : {cle}={v}") from None
+
+
+def _selection(corps: dict) -> list[int] | None:
+    sel = corps.get("selection")
+    if sel is None:
+        return None
+    try:
+        return [int(i) for i in sel]
+    except (TypeError, ValueError):
+        raise web.HTTPBadRequest(text="selection : liste d'indices attendue") from None
+
+
+def application(service: Service) -> web.Application:
+    async def notif_lire(req: web.Request) -> web.Response:
+        etat = await service.base.lire_etat("notifications", {}) or {}
+        return repondre({**(await service.config_notifications()).public(), "envoyees": (etat.get("envoyees") or [])[-10:]})
+
+    async def notif_enregistrer(req: web.Request) -> web.Response:
+        return repondre((await service.enregistrer_notifications(await req.json())).public())
+
+    async def notif_tester(req: web.Request) -> web.Response:
+        try:
+            return repondre({"ok": True, "message": await service.tester_notification()})
+        except Exception as e:  # noqa: BLE001
+            return repondre({"ok": False, "message": f"Échec : {e}"})
+
+    async def notif_services(req: web.Request) -> web.Response:
+        """Services de notification proposés : persistent_notification.create et les notify.* de Home Assistant."""
+        services = ["persistent_notification.create"]
+        commande = getattr(service.ha, "commande", None)
+        if commande and service.ha.connecte.is_set():
+            try:
+                tous = await commande("get_services", delai=20)
+                services += sorted(f"notify.{s}" for s in (tous or {}).get("notify", {}))
+            except Exception:  # noqa: BLE001
+                log.debug("get_services", exc_info=True)
+        return repondre(services)
+
+    async def puissance_analyse(req: web.Request) -> web.Response:
+        return repondre(await service.analyser_puissance())
+
+    async def reglages_lire(req: web.Request) -> web.Response:
+        return repondre(await service.reglages())
+
+    async def reglages_enregistrer(req: web.Request) -> web.Response:
+        try:
+            return repondre(await service.enregistrer_reglages(await req.json()))
+        except ValueError as e:
+            raise web.HTTPBadRequest(text=str(e)) from None
+
+    async def sante(req: web.Request) -> web.Response:
+        """Watchdog du Supervisor : l'interface répond et la base aussi (sinon 503, l'add-on est relancé)."""
+        try:
+            ping = getattr(service.base, "ping", None)
+            if ping:
+                await asyncio.wait_for(ping(), timeout=10)
+        except Exception as e:  # noqa: BLE001
+            return web.json_response({"ok": False, "erreur": str(e) or type(e).__name__}, status=503)
+        return web.json_response({"ok": True, "tic_en_ligne": service.tic_en_ligne(), "version": __version__})
+
+    app = web.Application(client_max_size=500 * 1024 * 1024)  # archive EDF, export de la base à restaurer
+    taches: set[asyncio.Task] = set()
+
+    def en_fond(coro) -> None:
+        t = asyncio.create_task(coro)
+        taches.add(t)
+        t.add_done_callback(taches.discard)
+
+    async def statique(req: web.Request) -> web.Response:
+        nom = req.match_info.get("nom") or "index.html"
+        if "/" in nom or "\\" in nom or nom.startswith("."):
+            raise web.HTTPNotFound()
+        f = STATIQUES / nom
+        if not f.is_file():
+            raise web.HTTPNotFound()
+        ext = "." + nom.rsplit(".", 1)[-1]
+        return web.Response(body=f.read_bytes(), content_type=TYPES.get(ext, "application/octet-stream"),
+                            headers={"Cache-Control": "no-cache"})
+
+    async def etat(req: web.Request) -> web.Response:
+        return repondre({
+            **service.resume_instantane(),
+            "releves": await service.base.compter(),
+            "taille_base": await service.base.taille() if hasattr(service.base, "taille") else None,
+            "import_initial": await service.base.lire_etat("import_initial"),
+            "statistiques_jusqua": await service.base.lire_etat("statistiques_jusqua"),
+            "journal": service.journal[-60:][::-1],
+            "aujourd_hui": aujourd_hui(),
+        })
+
+    async def jours(req: web.Request) -> web.Response:
+        fin = _date(req, "fin", aujourd_hui())
+        debut = _date(req, "debut", fin - timedelta(days=30))
+        return repondre(await service.base.jours(debut, fin))
+
+    async def courbe(req: web.Request) -> web.Response:
+        j = _date(req, "jour", aujourd_hui() - timedelta(days=1))
+        d0, d1 = bornes_jour(j)
+        return repondre({"jour": j, "points": await service.base.courbe(d0, d1),
+                         "jour_detail": (await service.base.jours(j, j) or [None])[0]})
+
+    async def med(req: web.Request) -> web.Response:
+        e, a = await service.attributs_med()
+        return repondre({"entite": service.nom_capteur, "etat": e, "attributs": a})
+
+    async def prix(req: web.Request) -> web.Response:
+        lignes = await service.base.lignes_prix()
+        grilles: dict[str, dict] = {}
+        for l in lignes:
+            g = grilles.setdefault(l["debut"].isoformat(), {c: {t: None for t in TARIFS} for c in COULEURS})
+            g[l["couleur"]][l["tarif"]] = l["prix"]
+        abos = {d.isoformat(): m for d, m in await service.base.abonnements()}
+        dates = sorted(set(grilles) | set(abos), reverse=True)
+        return repondre([{"debut": d, "prix": grilles.get(d), "abonnement": abos.get(d)} for d in dates])
+
+    async def prix_ajouter(req: web.Request) -> web.Response:
+        """Grille datée saisie à la main : six prix du kWh et/ou l'abonnement mensuel, TTC ou HT (facture).
+
+        En HT, les taxes en vigueur à la date de début (accise, TVA) sont ajoutées ; la CTA mensuelle s'ajoute à l'abonnement.
+        """
+        corps = await req.json()
+
+        def num(v: Any) -> float | None:
+            v = str(v if v is not None else "").strip().replace(",", ".")
+            return float(v) if v else None
+
+        try:
+            debut = date.fromisoformat(corps["debut"])
+            prix = {(c, t): num((corps.get("prix") or {}).get(c, {}).get(t)) for c in COULEURS for t in TARIFS}
+            abo, cta = num(corps.get("abonnement")), num(corps.get("cta")) or 0.0
+        except (KeyError, ValueError, TypeError, AttributeError):
+            raise web.HTTPBadRequest(text="Date de début ou montant illisible") from None
+        remplis = [v for v in prix.values() if v is not None]
+        if remplis and len(remplis) < len(prix):
+            raise web.HTTPBadRequest(text="Grille incomplète : les six prix du kWh, ou aucun (abonnement seul)")
+        if not remplis and abo is None:
+            raise web.HTTPBadRequest(text="Indiquez les six prix du kWh, l'abonnement, ou les deux")
+        ht = bool(corps.get("ht"))
+        t = taux_du(await service.base.taux(), debut)
+        if remplis:
+            if ht:
+                prix = {k: kwh_ttc(v, t) for k, v in prix.items()}
+            if any(v < 0 or v > 5 for v in prix.values()):
+                raise web.HTTPBadRequest(text="Prix hors limites (0 à 5 €/kWh TTC)")
+            await service.base.enregistrer_prix([LignePrix(debut, c, tf, v) for (c, tf), v in prix.items()])
+        if abo is not None:
+            if ht:
+                abo = abonnement_ttc(abo, cta, t)
+            if not 0 <= abo <= 1000:
+                raise web.HTTPBadRequest(text="Abonnement hors limites")
+            await service.base.enregistrer_abonnement(debut, abo)
+        quoi = []
+        if remplis:
+            quoi.append("prix du kWh")
+        if abo is not None:
+            quoi.append(f"abonnement {abo:.2f} €/mois")
+        quoi = " et ".join(quoi)
+        service.noter(f"Grille du {debut:%d/%m/%Y} enregistrée ({quoi}{', convertie depuis le HT' if ht else ''})")
+        en_fond(service.recalculer_tout())
+        return repondre({"ok": True, "prix": {c: {tf: prix[(c, tf)] for tf in TARIFS} for c in COULEURS} if remplis else None,
+                         "abonnement": abo})
+
+    async def prix_supprimer(req: web.Request) -> web.Response:
+        try:
+            debut = date.fromisoformat(req.match_info["debut"])
+        except ValueError:
+            raise web.HTTPBadRequest() from None
+        await service.base.supprimer_prix(debut)
+        await service.base.supprimer_abonnement(debut)
+        service.noter(f"Grille du {debut:%d/%m/%Y} supprimée")
+        en_fond(service.recalculer_tout())
+        return repondre({"ok": True})
+
+    async def mois(req: web.Request) -> web.Response:
+        auj = aujourd_hui()
+        debut = _date(req, "debut", date(auj.year, 1, 1))
+        premier = date(debut.year, debut.month, 1)
+        # Fin de la période de facturation : la veille du même jour un an plus tard (le 29/02 devient le 28/02)
+        try:
+            fin_periode = debut.replace(year=debut.year + 1) - timedelta(days=1)
+        except ValueError:
+            fin_periode = date(debut.year + 1, 2, 28)
+        fin = max(ajouter_mois(premier, 12), fin_periode)
+        lignes = await service.base.jours(premier, fin)
+        contrats, abonnements = await service.base.contrats(), await service.base.abonnements()
+        bilan = bilan_periode({r["jour"]: r for r in lignes}, contrats, debut, auj, abonnements)
+
+        def abo(jour: date) -> float | None:
+            a = abonnement_du(abonnements, jour)
+            if a is not None:
+                return a
+            c = contrat_du(contrats, jour)
+            return c.abonnement if c else None
+
+        # Jours de la période de facturation (à partir du jour exact de début, par exemple le 13/10), jusqu'à hier
+        bilan["facturation"] = detail([r for r in lignes if debut <= r["jour"] <= fin_periode and r["jour"] < auj], abo,
+                                      await service.base.taux())
+        bilan["facturation_debut"], bilan["facturation_fin"] = debut, min(fin_periode, auj - timedelta(days=1))
+        return repondre(bilan)
+
+    async def taux_liste(req: web.Request) -> web.Response:
+        return repondre([t.__dict__ for t in reversed(await service.base.taux())])
+
+    async def taux_ajouter(req: web.Request) -> web.Response:
+        c = await req.json()
+        try:
+            num = lambda k: float(str(c[k]).replace(",", "."))  # noqa: E731
+            t = Taux(date.fromisoformat(c["debut"]), num("accise"), num("tva"), num("tva_abonnement"))
+        except (KeyError, ValueError, TypeError):
+            raise web.HTTPBadRequest(text="Date, accise (c€/kWh HT) et taux de TVA (%) attendus") from None
+        if not (0 <= t.accise <= 50 and 0 <= t.tva <= 50 and 0 <= t.tva_abonnement <= 50):
+            raise web.HTTPBadRequest(text="Taux hors limites")
+        await service.base.enregistrer_taux(t)
+        service.noter(f"Taux de taxes du {t.debut:%d/%m/%Y} enregistrés")
+        return repondre({"ok": True})
+
+    async def taux_supprimer(req: web.Request) -> web.Response:
+        try:
+            await service.base.supprimer_taux(date.fromisoformat(req.match_info["debut"]))
+        except ValueError:
+            raise web.HTTPBadRequest() from None
+        return repondre({"ok": True})
+
+    async def mensualites(req: web.Request) -> web.Response:
+        return repondre([c.__dict__ for c in reversed(await service.base.contrats())])
+
+    async def mensualite_ajouter(req: web.Request) -> web.Response:
+        corps = await req.json()
+        try:
+            d = date.fromisoformat(corps["debut"])
+            ct = Contrat(date(d.year, d.month, 1), float(str(corps["mensualite"]).replace(",", ".")),
+                         float(str(corps.get("abonnement") or 0).replace(",", ".")))
+        except (KeyError, ValueError, TypeError):
+            raise web.HTTPBadRequest(text="Indiquez le premier mois, la mensualité et l'abonnement (€)") from None
+        if not 0 <= ct.mensualite <= 10000 or not 0 <= ct.abonnement <= 1000:
+            raise web.HTTPBadRequest(text="Montant hors limites")
+        await service.base.enregistrer_contrat(ct)
+        service.noter(f"Mensualité de {ct.mensualite:.2f} € à partir de {ct.debut:%m/%Y} enregistrée")
+        return repondre({"ok": True})
+
+    async def mensualite_supprimer(req: web.Request) -> web.Response:
+        try:
+            debut = date.fromisoformat(req.match_info["debut"])
+        except ValueError:
+            raise web.HTTPBadRequest() from None
+        await service.base.supprimer_contrat(debut)
+        return repondre({"ok": True})
+
+    # ---------------------------------------------------------------- catalogue des offres et contrat
+
+    async def offres_resume(req: web.Request) -> web.Response:
+        return repondre(service.catalogue.resume())
+
+    async def offres_liste(req: web.Request) -> web.Response:
+        nom = req.query.get("fournisseur", "")
+        return repondre(service.catalogue.offres(nom, req.query.get("type") or None, req.query.get("historique") == "1"))
+
+    async def offres_actualiser(req: web.Request) -> web.Response:
+        return repondre({"resultat": await service.actualiser_catalogue(), **service.catalogue.resume()})
+
+    async def contrat(req: web.Request) -> web.Response:
+        return repondre({"contrat": await service.base.lire_etat("contrat"),
+                         "abonnements": [{"debut": d, "montant": m} for d, m in reversed(await service.base.abonnements())],
+                         "puissance_compteur": service.puissance_kva})
+
+    async def contrat_apercu(req: web.Request) -> web.Response:
+        q = req.query
+        try:
+            h = service.catalogue.historique_contrat(q["fournisseur"], q["offre"], q["type"], int(q["puissance"]))
+        except (KeyError, ValueError):
+            raise web.HTTPBadRequest(text="fournisseur, offre, type et puissance attendus") from None
+        return repondre(h)
+
+    async def contrat_appliquer(req: web.Request) -> web.Response:
+        c = await req.json()
+        try:
+            r = await service.appliquer_contrat(str(c["fournisseur"]), str(c["offre"]), str(c["type"]), int(c["puissance"]),
+                                                bool(c.get("remplacer", True)))
+        except (KeyError, TypeError):
+            raise web.HTTPBadRequest(text="fournisseur, offre, type et puissance attendus") from None
+        except ValueError as e:
+            raise web.HTTPBadRequest(text=str(e)) from None
+        return repondre(r)
+
+    async def contribution_prompt(req: web.Request) -> web.Response:
+        return repondre({"texte": service.catalogue.prompt(req.query.get("fournisseur", "").strip() or "?")})
+
+    async def contribution_verifier(req: web.Request) -> web.Response:
+        c = await req.json()
+        return repondre(service.catalogue.verifier(str(c.get("texte", "")), c.get("fournisseur") or None, str(c.get("source", "")),
+                                                   _selection(c)))
+
+    async def contribution_appliquer(req: web.Request) -> web.Response:
+        c = await req.json()
+        v = service.catalogue.verifier(str(c.get("texte", "")), c.get("fournisseur") or None, selection=_selection(c))
+        if not v["ok"]:
+            raise web.HTTPBadRequest(text="; ".join(v["erreurs"][:5]))
+        if not v["retenues"]:
+            raise web.HTTPBadRequest(text="Aucune offre cochée")
+        await service.appliquer_contribution_locale(v["contribution"])
+        return repondre({"ok": True})
+
+    async def contribution_oublier(req: web.Request) -> web.Response:
+        await service.oublier_contributions_locales()
+        return repondre({"ok": True})
+
+    # ---------------------------------------------------------------- exports InfluxDB / VictoriaMetrics
+
+    def _type_export(req: web.Request) -> str:
+        t = req.match_info["type"]
+        if t not in exp.TYPES_EXPORT:
+            raise web.HTTPNotFound()
+        return t
+
+    async def exports_liste(req: web.Request) -> web.Response:
+        etats = await service.etat_exports()
+        return repondre({t: {**(await service.config_export(t)).public(), "etat": etats.get(t)} for t in exp.TYPES_EXPORT})
+
+    async def export_enregistrer(req: web.Request) -> web.Response:
+        t = _type_export(req)
+        c = await service.enregistrer_config_export(t, await req.json())
+        return repondre({**c.public(), "erreurs": c.erreurs()})
+
+    async def export_tester(req: web.Request) -> web.Response:
+        t = _type_export(req)
+        c = await service.config_export(t)
+        if c.erreurs():
+            raise web.HTTPBadRequest(text="; ".join(c.erreurs()))
+        try:
+            async with aiohttp.ClientSession() as s:
+                return repondre({"ok": True, "message": await exp.tester(s, c)})
+        except Exception as e:  # noqa: BLE001
+            return repondre({"ok": False, "message": f"Échec : {e}"})
+
+    async def export_lancer(req: web.Request) -> web.Response:
+        t = _type_export(req)
+        corps = await req.json() if req.can_read_body else {}
+        try:
+            return repondre(await service.exporter(t, complet=bool(corps.get("complet"))))
+        except ValueError as e:
+            raise web.HTTPBadRequest(text=str(e)) from None
+
+    async def export_metriques(req: web.Request) -> web.Response:
+        t = _type_export(req)
+        c = await service.config_export(t)
+        if c.erreurs():
+            return repondre({"ok": False, "message": "; ".join(c.erreurs()), "metriques": []})
+        try:
+            async with aiohttp.ClientSession() as s:
+                noms = await exp.metriques(s, c)
+            return repondre({"ok": True, "metriques": noms,
+                             "message": "Liste non disponible pour InfluxDB 2.x" if t == "influxdb" and c.version == "2.x" else ""})
+        except Exception as e:  # noqa: BLE001
+            return repondre({"ok": False, "message": f"Échec : {e}", "metriques": []})
+
+    async def export_jc144(req: web.Request) -> web.Response:
+        """CSV de la courbe 30 min pour le comparateur de JC144 (jours complets seulement)."""
+        auj = aujourd_hui()
+        fin = _date(req, "fin", auj - timedelta(days=1))
+        debut = _date(req, "debut", (await service.base.premier_jour()) or fin - timedelta(days=365))
+        if debut > fin:
+            raise web.HTTPBadRequest(text="La date de début est après la date de fin")
+        d0, _ = bornes_jour(debut)
+        _, d1 = bornes_jour(fin)
+        res = jc144.construire(await service.base.courbe(d0, d1), service.prm or "inconnu")
+        if res is None:
+            raise web.HTTPNotFound(text="Aucun jour complet (48 demi-heures) sur cette période")
+        nom, texte, n = res
+        return web.Response(text=texte, content_type="text/csv", charset="utf-8",
+                            headers={"Content-Disposition": f'attachment; filename="{nom}"', "X-Jours": str(n)})
+
+    async def import_edf(req: web.Request) -> web.Response:
+        """Archive « Télécharger mes données » de l'espace client EDF (.zip) ou ses CSV, en multipart."""
+        if service.import_en_cours:
+            raise web.HTTPConflict(text="Un import ou un recalcul est déjà en cours")
+        fichiers: dict[str, bytes] = {}
+        lecteur = await req.multipart()
+        async for partie in lecteur:
+            if partie.filename:
+                fichiers[partie.filename] = await partie.read()
+        if not fichiers:
+            raise web.HTTPBadRequest(text="Aucun fichier reçu")
+        try:
+            return repondre(await service.importer_edf(fichiers))
+        except ValueError as e:
+            raise web.HTTPBadRequest(text=str(e)) from None
+        except Exception as e:  # noqa: BLE001 (archive illisible…)
+            raise web.HTTPBadRequest(text=f"Fichiers illisibles : {e}") from None
+
+    # ---------------------------------------------------------------- signaux publics
+
+    async def signaux(req: web.Request) -> web.Response:
+        if req.query.get("actualiser") == "1":
+            await service.actualiser_signaux(force=True)
+        elif not service.signaux:
+            await service.actualiser_signaux()
+        jour = aujourd_hui()
+        conso = None
+        lignes = await service.base.jours(jour, jour)
+        if lignes and lignes[0].get("total_kwh") is not None:
+            conso = lignes[0]["total_kwh"]
+        return repondre({"sources": service.signaux, "conso_aujourdhui": conso,
+                         "niveau_carbone": sg.niveau_carbone(((service.signaux.get("carbone") or {}).get("donnees") or {}).get("actuel")),
+                         "cle_ecowatt": bool(service.cfg.rte_ecowatt_cle)})
+
+    # ---------------------------------------------------------------- export MQTT
+
+    async def mqtt_lire_config(req: web.Request) -> web.Response:
+        etat = await service.base.lire_etat("mqtt", {}) or {}
+        return repondre({**(await service.config_mqtt()).public(), "dernier": etat.get("dernier"), "erreur": etat.get("erreur"),
+                         "prm": service.prm})
+
+    async def mqtt_enregistrer(req: web.Request) -> web.Response:
+        return repondre((await service.enregistrer_config_mqtt(await req.json())).public())
+
+    async def mqtt_tester(req: web.Request) -> web.Response:
+        try:
+            return repondre({"ok": True, "message": await mq.tester(await service.config_mqtt_effective(), service.prm or "")})
+        except Exception as e:  # noqa: BLE001
+            return repondre({"ok": False, "message": f"Échec : {e}"})
+
+    async def mqtt_publier(req: web.Request) -> web.Response:
+        try:
+            return repondre({"ok": True, **await service.publier_mqtt(forcer_decouverte=True)})
+        except Exception as e:  # noqa: BLE001
+            return repondre({"ok": False, "message": f"Échec : {e}"})
+
+    async def mqtt_messages(req: web.Request) -> web.Response:
+        cfg = await service.config_mqtt_effective()
+        try:
+            msgs = await mq.lire(cfg, service.prm or "")
+        except Exception as e:  # noqa: BLE001
+            return repondre({"ok": False, "message": f"Lecture impossible : {e}", "messages": []})
+        return repondre({"ok": True, "broker": f"{cfg.hote}:{cfg.port}", "messages": msgs})
+
+    # ---------------------------------------------------------------- comparatif des offres
+
+    async def comparatif(req: web.Request) -> web.Response:
+        q = req.query
+        try:
+            debut = date.fromisoformat(q["debut"]) if q.get("debut") else None
+            fin = date.fromisoformat(q["fin"]) if q.get("fin") else None
+        except ValueError:
+            raise web.HTTPBadRequest(text="Dates attendues au format AAAA-MM-JJ") from None
+        if debut and fin and fin < debut:
+            raise web.HTTPBadRequest(text="La fin doit suivre le début")
+        try:
+            return repondre(await service.comparer_offres(debut, fin, q.get("plages")))
+        except ValueError as e:
+            raise web.HTTPBadRequest(text=str(e)) from None
+
+    # ---------------------------------------------------------------- corrections de la base
+
+    GRANDEURS_CORRIGEABLES = ("easf01", "easf02", "easf03", "easf04", "easf05", "easf06", "east", "smaxsn", "smaxsn_1",
+                              "ccasn", "ltarf", "stge", "ngtf")
+
+    def _periode(d: dict) -> tuple[str, datetime, datetime]:
+        g = str(d.get("grandeur", ""))
+        if g not in GRANDEURS_CORRIGEABLES:
+            raise web.HTTPBadRequest(text="Grandeur inconnue")
+        try:
+            debut = datetime.fromisoformat(str(d["debut"])).replace(tzinfo=PARIS)
+            fin = datetime.fromisoformat(str(d["fin"])).replace(tzinfo=PARIS)
+        except (KeyError, ValueError):
+            raise web.HTTPBadRequest(text="Début et fin attendus (AAAA-MM-JJTHH:MM)") from None
+        if fin <= debut:
+            raise web.HTTPBadRequest(text="La fin doit suivre le début")
+        return g, debut, fin
+
+    async def correction_releves(req: web.Request) -> web.Response:
+        g, debut, fin = _periode(dict(req.query))
+        n, lignes = await service.base.releves_periode(g, debut, fin)
+        return repondre({"nombre": n, "releves": lignes})
+
+    async def correction_supprimer(req: web.Request) -> web.Response:
+        d = await req.json()
+        g, debut, fin = _periode(d)
+        if not d.get("confirmer"):
+            raise web.HTTPBadRequest(text="Confirmation attendue")
+        if service.import_en_cours:
+            raise web.HTTPConflict(text="Un import ou un recalcul est en cours")
+        return repondre({"supprimes": await service.supprimer_releves(g, debut, fin)})
+
+    async def correction_couleur(req: web.Request) -> web.Response:
+        d = await req.json()
+        try:
+            jour = date.fromisoformat(str(d["jour"]))
+        except (KeyError, ValueError):
+            raise web.HTTPBadRequest(text="Jour attendu (AAAA-MM-JJ)") from None
+        couleur = d.get("couleur") or None
+        if couleur not in (None, *COULEURS):
+            raise web.HTTPBadRequest(text="Couleur : BLEU, BLANC, ROUGE, ou vide pour revenir à la couleur relevée")
+        await service.corriger_couleur(jour, couleur)
+        return repondre({"ok": True})
+
+    async def correction_recalculer(req: web.Request) -> web.Response:
+        d = await req.json()
+        try:
+            a, b = date.fromisoformat(str(d["debut"])), date.fromisoformat(str(d["fin"]))
+        except (KeyError, ValueError):
+            raise web.HTTPBadRequest(text="Début et fin attendus (AAAA-MM-JJ)") from None
+        en_fond(service._recalculer_corrige(min(a, b), max(a, b)))
+        service.noter(f"Recalcul demandé du {min(a, b):%d/%m/%Y} au {max(a, b):%d/%m/%Y}")
+        return repondre({"ok": True})
+
+    # ---------------------------------------------------------------- export, restauration, envoi externe
+
+    async def base_exporter(req: web.Request) -> web.Response:
+        try:
+            contenu = await service.exporter_base()
+        except Exception as e:  # noqa: BLE001
+            raise web.HTTPInternalServerError(text=f"Export impossible : {e}") from None
+        nom = sv.nom_fichier(datetime.now(PARIS))
+        return web.Response(body=contenu, content_type="application/gzip",
+                            headers={"Content-Disposition": f'attachment; filename="{nom}"'})
+
+    async def base_restaurer(req: web.Request) -> web.Response:
+        if service.import_en_cours:
+            raise web.HTTPConflict(text="Un import ou un recalcul est en cours")
+        contenu = b""
+        async for partie in await req.multipart():
+            if partie.filename:
+                contenu = await partie.read()
+        if not contenu:
+            raise web.HTTPBadRequest(text="Aucun fichier reçu")
+        try:
+            await service.restaurer_base(contenu)
+        except ValueError as e:
+            raise web.HTTPBadRequest(text=str(e)) from None
+        except Exception as e:  # noqa: BLE001
+            raise web.HTTPBadRequest(text=f"Restauration refusée, base inchangée : {e}") from None
+        return repondre({"ok": True})
+
+    async def webdav_lire(req: web.Request) -> web.Response:
+        etat = await service.base.lire_etat("sauvegarde_externe", {}) or {}
+        return repondre({**(await service.config_webdav()).public(), "dernier": etat.get("dernier"), "erreur": etat.get("erreur")})
+
+    async def webdav_enregistrer(req: web.Request) -> web.Response:
+        return repondre((await service.enregistrer_config_webdav(await req.json())).public())
+
+    async def webdav_tester(req: web.Request) -> web.Response:
+        try:
+            return repondre({"ok": True, "message": await sv.tester(await service.config_webdav())})
+        except Exception as e:  # noqa: BLE001
+            return repondre({"ok": False, "message": f"Échec : {e}"})
+
+    async def webdav_envoyer(req: web.Request) -> web.Response:
+        try:
+            return repondre({"ok": True, **await service.sauvegarder_externe()})
+        except Exception as e:  # noqa: BLE001
+            return repondre({"ok": False, "message": f"Échec : {e}"})
+
+    async def import_edf_controle(req: web.Request) -> web.Response:
+        if not service.quotidien_edf:
+            return repondre({"jours": 0})
+        return repondre({"en_cours": service.import_en_cours, **await service.controle_edf(service.quotidien_edf)})
+
+    async def reimporter(req: web.Request) -> web.Response:
+        if service.import_en_cours:
+            raise web.HTTPConflict(text="Un import est déjà en cours")
+        en_fond(service.importer(complet=True))
+        return repondre({"ok": True})
+
+    app.router.add_get("/", statique)
+    app.router.add_get("/api/etat", etat)
+    app.router.add_get("/api/sante", sante)
+    app.router.add_get("/api/notifications", notif_lire)
+    app.router.add_post("/api/notifications", notif_enregistrer)
+    app.router.add_post("/api/notifications/tester", notif_tester)
+    app.router.add_get("/api/notifications/services", notif_services)
+    app.router.add_get("/api/puissance/analyse", puissance_analyse)
+    app.router.add_get("/api/reglages", reglages_lire)
+    app.router.add_post("/api/reglages", reglages_enregistrer)
+    app.router.add_get("/api/jours", jours)
+    app.router.add_get("/api/courbe", courbe)
+    app.router.add_get("/api/med", med)
+    app.router.add_get("/api/prix", prix)
+    app.router.add_post("/api/prix", prix_ajouter)
+    app.router.add_delete("/api/prix/{debut}", prix_supprimer)
+    app.router.add_post("/api/import", reimporter)
+    app.router.add_get("/api/mois", mois)
+    app.router.add_post("/api/import/edf", import_edf)
+    app.router.add_get("/api/import/edf/controle", import_edf_controle)
+    app.router.add_get("/api/comparatif", comparatif)
+    app.router.add_get("/api/signaux", signaux)
+    app.router.add_get("/api/mqtt", mqtt_lire_config)
+    app.router.add_post("/api/mqtt", mqtt_enregistrer)
+    app.router.add_post("/api/mqtt/tester", mqtt_tester)
+    app.router.add_post("/api/mqtt/publier", mqtt_publier)
+    app.router.add_get("/api/mqtt/messages", mqtt_messages)
+    app.router.add_get("/api/corrections/releves", correction_releves)
+    app.router.add_post("/api/corrections/supprimer", correction_supprimer)
+    app.router.add_post("/api/corrections/couleur", correction_couleur)
+    app.router.add_post("/api/corrections/recalculer", correction_recalculer)
+    app.router.add_get("/api/base/export", base_exporter)
+    app.router.add_post("/api/base/restaurer", base_restaurer)
+    app.router.add_get("/api/sauvegarde", webdav_lire)
+    app.router.add_post("/api/sauvegarde", webdav_enregistrer)
+    app.router.add_post("/api/sauvegarde/tester", webdav_tester)
+    app.router.add_post("/api/sauvegarde/envoyer", webdav_envoyer)
+    app.router.add_get("/api/taxes", taux_liste)
+    app.router.add_post("/api/taxes", taux_ajouter)
+    app.router.add_delete("/api/taxes/{debut}", taux_supprimer)
+    app.router.add_get("/api/export/jc144", export_jc144)
+    app.router.add_get("/api/exports", exports_liste)
+    app.router.add_post("/api/exports/{type}", export_enregistrer)
+    app.router.add_post("/api/exports/{type}/tester", export_tester)
+    app.router.add_post("/api/exports/{type}/exporter", export_lancer)
+    app.router.add_get("/api/exports/{type}/metriques", export_metriques)
+    app.router.add_get("/api/offres/resume", offres_resume)
+    app.router.add_get("/api/offres", offres_liste)
+    app.router.add_post("/api/offres/actualiser", offres_actualiser)
+    app.router.add_get("/api/contrat", contrat)
+    app.router.add_get("/api/contrat/apercu", contrat_apercu)
+    app.router.add_post("/api/contrat", contrat_appliquer)
+    app.router.add_get("/api/contribution/prompt", contribution_prompt)
+    app.router.add_post("/api/contribution/verifier", contribution_verifier)
+    app.router.add_post("/api/contribution/appliquer", contribution_appliquer)
+    app.router.add_post("/api/contribution/oublier", contribution_oublier)
+    app.router.add_get("/api/mensualites", mensualites)
+    app.router.add_post("/api/mensualites", mensualite_ajouter)
+    app.router.add_delete("/api/mensualites/{debut}", mensualite_supprimer)
+    app.router.add_get("/{nom}", statique)
+    return app

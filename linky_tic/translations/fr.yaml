@@ -1,0 +1,34 @@
+configuration:
+  entite_easf01: {name: "Index Bleu HC (EASF01)", description: "Entité de l'index fournisseur 1 du ZLinky, en kWh"}
+  entite_easf02: {name: "Index Bleu HP (EASF02)", description: "Index fournisseur 2"}
+  entite_easf03: {name: "Index Blanc HC (EASF03)", description: "Index fournisseur 3"}
+  entite_easf04: {name: "Index Blanc HP (EASF04)", description: "Index fournisseur 4"}
+  entite_easf05: {name: "Index Rouge HC (EASF05)", description: "Index fournisseur 5"}
+  entite_easf06: {name: "Index Rouge HP (EASF06)", description: "Index fournisseur 6"}
+  entite_east: {name: "Index total (EAST)", description: "Énergie active soutirée totale, en kWh"}
+  entite_eait: {name: "Index de production (EAIT)", description: "Facultatif : énergie injectée, pour les installations qui produisent. Enregistrée seulement."}
+  entite_ltarf: {name: "Tarif en cours (LTARF)", description: "Libellé du tarif en cours, par exemple « HP ROUGE »"}
+  entite_ngtf: {name: "Option tarifaire (NGTF)", description: "Nom du calendrier fournisseur, par exemple « TEMPO »"}
+  entite_stge: {name: "Registre de statuts (STGE)", description: "En hexadécimal : couleurs Tempo du jour et du lendemain"}
+  entite_smaxsn: {name: "Puissance max du jour (SMAXSN)", description: "En VA"}
+  entite_smaxsn_1: {name: "Puissance max de la veille (SMAXSN-1)", description: "En VA"}
+  entite_sinsts: {name: "Puissance instantanée (SINSTS)", description: "En VA, pour l'affichage seulement"}
+  entite_ccasn: {name: "Courbe de charge (CCASN)", description: "Point de courbe de charge active soutirée, toutes les 30 minutes, en W"}
+  entite_pref: {name: "Puissance de référence (PREF)", description: "Puissance souscrite, en kVA"}
+  entite_prm: {name: "Numéro de PRM (ADSC / PRM)", description: "Entité qui donne le numéro du point de livraison"}
+  nom_capteur: {name: "Nom du capteur publié", description: "Vide : sensor.tic_linky_<PRM>_consumption. Le nom doit contenir « linky_<PRM>_ » pour que la carte affiche le PRM."}
+  nb_jours: {name: "Jours publiés", description: "Nombre de jours dans les attributs du capteur (dailyweek…)"}
+  puissance_souscrite_kva: {name: "Puissance souscrite (kVA)", description: "Facultatif : remplace la valeur lue dans PREF"}
+  publier_capteur: {name: "Publier le capteur au format MyElectricalData", description: "Capteur lu par la carte content-card-linky-new"}
+  publier_statistiques: {name: "Publier les statistiques Énergie", description: "Statistiques linky_tic:conso_* et linky_tic:cout_* pour le tableau de bord Énergie"}
+  url_catalogue: {name: "Catalogue des offres", description: "Adresse du catalogue collectif (dépôt public linky-tic-offres), téléchargé une fois par jour. Vide : seulement le catalogue livré avec l'add-on."}
+  rte_tempo: {name: "Couleur de demain publiée par RTE", description: "Interroge l'open data public de RTE (services-rte.com, sans compte) pour afficher la couleur Tempo du lendemain dès son annonce, vers 10 h 40. Le compteur ne la reçoit qu'à 20 h : la sienne reste prioritaire dès qu'elle arrive."}
+  signaux: {name: "Signaux du réseau", description: "Onglet Réseau : Tempo (jours restants), EJP (calendrier EDF), EcoWatt, intensité carbone (RTE éCO2mix) et état des services Enedis, lus directement à la source, sans compte. Les jours EJP réels servent aussi au comparatif."}
+  rte_ecowatt_cle: {name: "Clé API RTE EcoWatt (facultatif)", description: "Pour la prévision EcoWatt des 4 prochains jours : créez un compte gratuit sur data.rte-france.com, abonnez-vous à l'API « Ecowatt » et collez ici la clé en Base64 (ou « client_id:client_secret »). Sans clé : la prévision du site monecowatt.fr de RTE."}
+  grafana_password: {name: "Mot de passe Grafana", description: "Active un accès en lecture seule à la base pour Grafana (utilisateur grafana_ro, base linky_tic). Renseignez aussi le port 5432 dans la section Réseau. Réseau local uniquement, sans SSL."}
+  admin_password: {name: "Mot de passe d'accès complet à la base", description: "Active un accès en lecture-écriture (utilisateur linky_admin, base linky_tic) pour corriger la base avec pgAdmin ou DBeaver. Renseignez aussi le port 5432. Une erreur peut abîmer vos données : téléchargez la base avant (onglet État). Réseau local uniquement, sans SSL."}
+  mode_demo: {name: "Mode démo", description: "Fait tourner l'add-on sur un an de données fictives, dans une base séparée (linky_tic_demo) : rien n'est lu ni écrit dans Home Assistant, votre vraie base n'est pas touchée. Désactivez-le pour revenir à vos données."}
+  debug: {name: "Mode debug", description: "Journal détaillé"}
+network:
+  8100/tcp: Accès direct à l'interface web (sans mot de passe, désactivé par défaut)
+  5432/tcp: PostgreSQL pour Grafana (lecture seule, réseau local uniquement)

@@ -1,0 +1,106 @@
+"""Options de l'add-on (/data/options.json), ou variables d'environnement pour un essai hors de Home Assistant."""
+
+from __future__ import annotations
+
+import json
+import os
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from .tarifs import INDEX_TEMPO_DEFAUT
+
+ENTITES_DEFAUT = {
+    "easf01": "sensor.lixee_easf01",
+    "easf02": "sensor.lixee_easf02",
+    "easf03": "sensor.lixee_easf03",
+    "easf04": "sensor.lixee_easf04",
+    "easf05": "sensor.lixee_easf05",
+    "easf06": "sensor.lixee_easf06",
+    "east": "sensor.lixee_east",
+    "eait": "",
+    "ltarf": "sensor.lixee_current_price",
+    "ngtf": "sensor.lixee_current_tarif",
+    "stge": "sensor.lixee_status_register",
+    "smaxsn": "sensor.lixee_smaxsn",
+    "smaxsn_1": "sensor.lixee_smaxsn_1",
+    "sinsts": "sensor.lixee_sinsts",
+    "ccasn": "sensor.lixee_ccasn",
+    "pref": "sensor.lixee_pref",
+    "prm": "sensor.lixee_site_id",
+}
+
+# Grandeurs numériques enregistrées dans la table releve
+NUMERIQUES = ("easf01", "easf02", "easf03", "easf04", "easf05", "easf06", "east", "eait", "smaxsn", "smaxsn_1", "ccasn")
+# Grandeurs textuelles enregistrées dans releve_texte
+TEXTES = ("ltarf", "stge", "ngtf")
+# Index dont HA garde des statistiques long terme (import de tout l'historique)
+AVEC_STATISTIQUES = ("easf01", "easf02", "easf03", "easf04", "easf05", "easf06", "east", "eait")
+
+
+@dataclass
+class Config:
+    entites: dict[str, str] = field(default_factory=lambda: dict(ENTITES_DEFAUT))
+    nom_capteur: str = ""  # vide : sensor.tic_linky_<PRM>_consumption
+    nb_jours: int = 31
+    publier_capteur: bool = True
+    publier_statistiques: bool = True
+    puissance_souscrite_kva: float | None = None  # vide : lue dans PREF
+    debug: bool = False
+    # Catalogue des offres (dépôt public linky-tic-offres)
+    url_catalogue: str = "https://raw.githubusercontent.com/Marlboro62/linky-tic-offres/main/catalogue.json"
+    cache_catalogue: str = "/data/catalogue.json"
+    dossier_sauvegardes: str = "/data/sauvegardes"
+    # Couleur de demain publiée par RTE (open data), affichée avant que le compteur la reçoive à 20 h
+    rte_tempo: bool = True
+    # Signaux publics (Tempo, EJP, EcoWatt, carbone, état Enedis) ; clé RTE facultative pour la prévision EcoWatt
+    signaux: bool = True
+    rte_ecowatt_cle: str = ""
+    # Mode démo : données fictives dans une base séparée, rien n'est lu ni écrit dans Home Assistant
+    mode_demo: bool = False
+    # Connexion à Home Assistant
+    ha_ws: str = "ws://supervisor/core/websocket"
+    ha_rest: str = "http://supervisor/core/api"
+    ha_jeton: str = ""
+    # Base
+    dsn: str = ""
+    port_web: int = 8099
+    port_direct: int = 8100
+    correspondance: dict[str, tuple[str, str]] = field(default_factory=lambda: dict(INDEX_TEMPO_DEFAUT))
+
+    def entite(self, grandeur: str) -> str | None:
+        e = (self.entites.get(grandeur) or "").strip()
+        return e or None
+
+    def grandeur_de(self) -> dict[str, str]:
+        """entity_id → grandeur"""
+        return {e: g for g in self.entites if (e := self.entite(g))}
+
+
+def charger(chemin: str = "/data/options.json") -> Config:
+    opts: dict = {}
+    p = Path(os.environ.get("LINKY_TIC_OPTIONS", chemin))
+    if p.exists():
+        opts = json.loads(p.read_text(encoding="utf-8"))
+    c = Config()
+    for g in ENTITES_DEFAUT:
+        if f"entite_{g}" in opts:
+            c.entites[g] = opts[f"entite_{g}"] or ""
+    c.nom_capteur = (opts.get("nom_capteur") or "").strip()
+    c.nb_jours = max(7, min(365, int(opts.get("nb_jours", c.nb_jours))))
+    c.publier_capteur = bool(opts.get("publier_capteur", True))
+    c.publier_statistiques = bool(opts.get("publier_statistiques", True))
+    kva = opts.get("puissance_souscrite_kva")
+    c.puissance_souscrite_kva = float(kva) if kva not in (None, "", 0) else None
+    c.debug = bool(opts.get("debug", False))
+    c.url_catalogue = (opts.get("url_catalogue") or c.url_catalogue).strip()
+    c.rte_tempo = bool(opts.get("rte_tempo", True))
+    c.signaux = bool(opts.get("signaux", True))
+    c.rte_ecowatt_cle = (opts.get("rte_ecowatt_cle") or "").strip()
+    c.mode_demo = bool(opts.get("mode_demo", False))
+    c.cache_catalogue = os.environ.get("LINKY_TIC_CACHE_CATALOGUE", c.cache_catalogue)
+    c.ha_ws = os.environ.get("HA_WS", c.ha_ws)
+    c.ha_rest = os.environ.get("HA_REST", c.ha_rest)
+    c.ha_jeton = os.environ.get("HA_TOKEN") or os.environ.get("SUPERVISOR_TOKEN", "")
+    c.dsn = os.environ.get("DATABASE_URL", "")
+    c.port_web = int(os.environ.get("PORT_WEB", c.port_web))
+    return c

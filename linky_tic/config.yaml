@@ -1,0 +1,98 @@
+name: "Linky TIC"
+version: "0.5.0"
+slug: "linky_tic"
+description: "Consommation Tempo par jour, HC/HP, coûts, puissance max, courbe 30 min et facture, à partir de la seule TIC du Linky, lue par un LiXee ZLinky"
+url: "https://github.com/Marlboro62/linky-tic-addon"
+stage: stable
+arch:
+  - aarch64
+  - amd64
+init: false
+startup: application
+boot: auto
+homeassistant_api: true
+# Broker MQTT de Home Assistant (Mosquitto) : identifiants fournis par le Supervisor pour l'export MQTT
+services:
+  - mqtt:want
+hassio_api: false
+ingress: true
+ingress_port: 8099
+ports:
+  8100/tcp: null
+  5432/tcp: null
+ports_description:
+  8100/tcp: "Accès direct à l'interface web, sans mot de passe : désactivé par défaut"
+  5432/tcp: "PostgreSQL pour Grafana (grafana_password, lecture seule) ou pgAdmin/DBeaver (admin_password), réseau local uniquement"
+panel_icon: mdi:meter-electric
+panel_title: Linky TIC
+# Sauvegarde à chaud : juste avant, la base est copiée par pg_dump dans /data/sauvegarde_ha (cohérente) ; les fichiers
+# de PostgreSQL, copiés en marche, ne sont pas gardés. À la restauration, run.sh recrée la base depuis cette copie.
+backup: hot
+backup_pre: /usr/local/bin/linky-sauvegarde avant
+backup_post: /usr/local/bin/linky-sauvegarde apres
+backup_exclude:
+  - "*/postgres"
+  - "*/pglog"
+# Watchdog : relance l'add-on si l'interface ou la base ne répond plus
+watchdog: http://[HOST]:[PORT:8099]/api/sante
+options:
+  entite_easf01: sensor.lixee_easf01
+  entite_easf02: sensor.lixee_easf02
+  entite_easf03: sensor.lixee_easf03
+  entite_easf04: sensor.lixee_easf04
+  entite_easf05: sensor.lixee_easf05
+  entite_easf06: sensor.lixee_easf06
+  entite_east: sensor.lixee_east
+  entite_eait: ""
+  entite_ltarf: sensor.lixee_current_price
+  entite_ngtf: sensor.lixee_current_tarif
+  entite_stge: sensor.lixee_status_register
+  entite_smaxsn: sensor.lixee_smaxsn
+  entite_smaxsn_1: sensor.lixee_smaxsn_1
+  entite_sinsts: sensor.lixee_sinsts
+  entite_ccasn: sensor.lixee_ccasn
+  entite_pref: sensor.lixee_pref
+  entite_prm: sensor.lixee_site_id
+  nom_capteur: ""
+  nb_jours: 31
+  publier_capteur: true
+  publier_statistiques: true
+  url_catalogue: https://raw.githubusercontent.com/Marlboro62/linky-tic-offres/main/catalogue.json
+  rte_tempo: true
+  signaux: true
+  rte_ecowatt_cle: ""
+  grafana_password: ""
+  admin_password: ""
+  mode_demo: false
+  debug: false
+schema:
+  entite_easf01: str
+  entite_easf02: str
+  entite_easf03: str
+  entite_easf04: str
+  entite_easf05: str
+  entite_easf06: str
+  entite_east: str?
+  entite_eait: str?
+  entite_ltarf: str?
+  entite_ngtf: str?
+  entite_stge: str?
+  entite_smaxsn: str?
+  entite_smaxsn_1: str?
+  entite_sinsts: str?
+  entite_ccasn: str?
+  entite_pref: str?
+  entite_prm: str
+  nom_capteur: str?
+  nb_jours: int(7,365)
+  puissance_souscrite_kva: float?
+  publier_capteur: bool
+  publier_statistiques: bool
+  url_catalogue: str?
+  rte_tempo: bool
+  signaux: bool
+  rte_ecowatt_cle: password?
+  grafana_password: password?
+  admin_password: password?
+  mode_demo: bool
+  debug: bool

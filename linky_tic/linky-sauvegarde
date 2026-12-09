@@ -1,0 +1,31 @@
+#!/bin/bash
+# Sauvegarde de Home Assistant à chaud (backup_pre / backup_post de config.yaml).
+#  avant : copie cohérente de la base (pg_dump, format personnalisé) dans /data/sauvegarde_ha, avec un marqueur ;
+#          les fichiers de PostgreSQL ne sont pas sauvegardés (backup_exclude) ;
+#  apres : copie supprimée. Après une restauration, le marqueur est présent : run.sh recrée la base depuis la copie.
+set -euo pipefail
+
+DOSSIER=/data/sauvegarde_ha
+PG_BIN=$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1)
+log() { echo "[linky-tic] $*"; }
+
+case "${1:-}" in
+  avant)
+    rm -rf "$DOSSIER.tmp"
+    mkdir -p "$DOSSIER.tmp"
+    chown postgres:postgres "$DOSSIER.tmp"
+    runuser -u postgres -- "$PG_BIN/pg_dump" -Fc -Z 6 --no-owner --no-privileges -d linky_tic -f "$DOSSIER.tmp/linky_tic.dump"
+    date -Iseconds > "$DOSSIER.tmp/A_RESTAURER"
+    rm -rf "$DOSSIER"
+    mv "$DOSSIER.tmp" "$DOSSIER"
+    log "Sauvegarde Home Assistant : base copiée ($(du -h "$DOSSIER/linky_tic.dump" | cut -f1))"
+    ;;
+  apres)
+    rm -rf "$DOSSIER" "$DOSSIER.tmp"
+    log "Sauvegarde Home Assistant terminée : copie temporaire de la base supprimée"
+    ;;
+  *)
+    echo "usage : $0 avant|apres" >&2
+    exit 2
+    ;;
+esac

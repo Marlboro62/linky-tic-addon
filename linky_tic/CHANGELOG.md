@@ -1,0 +1,292 @@
+# Journal des modifications
+
+## 0.5.0
+
+Première version stable et publique. Elle reprend tout le travail des bêtas 0.4.0-beta1 à beta33 (détail ci-dessous) :
+- consommation par jour, HC/HP par couleur Tempo, coûts avec grilles datées, puissance max et courbe 30 min, **à partir de la seule TIC** du ZLinky, avec l'historique d'avant le ZLinky (archive EDF) ;
+- mensualités, solde et régularisation estimée, détail de la facture, **comparatif de toutes les offres** du catalogue collectif ;
+- **onglet Réseau** : Tempo et fin de saison, EJP, jours PP, EcoWatt, intensité carbone, services Enedis, sans compte ;
+- **notifications** Home Assistant, **analyse de la puissance souscrite**, **export MQTT** avec découverte Home Assistant (une soixantaine d'entités, dont le prix du kWh en cours), InfluxDB et VictoriaMetrics, tableau de bord **Grafana** ;
+- sauvegarde Home Assistant **à chaud**, watchdog, export et restauration de la base, envoi WebDAV, **mode démo**.
+
+Autres changements de cette version :
+- **Mode démo** : la carte Tempo de l'onglet Réseau est calculée sur le calendrier fictif.
+- **Corrigé** : ouvrir ou recharger la page directement sur l'onglet Comparatif affichait « Cannot access 'CP' before initialization » ; l'onglet initial est maintenant ouvert une fois tout le script chargé.
+- **Corrigé** : à l'ouverture sur un onglet (lien `#etat`…), le navigateur faisait défiler la page jusqu'à la section du même nom. Les liens d'onglets sont maintenant de la forme `#/etat` ; les anciens restent reconnus.
+- Dépôt public : installation sans jeton, bouton « Ajouter le dépôt », captures de la démo dans le README, licence MIT.
+
+## 0.4.0-beta33
+
+- **Fin de saison Tempo** (onglet Réseau, carte Tempo) : jours rouges restants face aux jours ouvrés où ils peuvent encore tomber (du lundi au vendredi, hors jours fériés, jusqu'au 31 mars), soit la part des jours ouvrés à venir qui seront rouges et le nombre moyen par semaine ; même calcul pour les blancs (hors dimanches, jusqu'au 31 août). Entité MQTT « Jours ouvrés à venir en rouge » (%).
+- **Taille de la base** (onglet État) : taille totale, plus grosses tables et relevés ajoutés sur 30 jours. Les relevés bruts ne sont pas réduits : ils servent au recalcul de tout l'historique quand une grille de prix change, et ils ne prennent que quelques dizaines de Mo.
+
+## 0.4.0-beta32
+
+- **Prix du kWh en cours** (MQTT, €/kWh TTC) : prix de la couleur et de l'heure en cours d'après votre grille. À choisir dans le tableau de bord Énergie comme « entité avec le prix actuel », pour chiffrer aussi la consommation de chaque appareil suivi.
+- **Découverte MQTT renvoyée seulement si elle change** (ou si le broker change), et au moins une fois par heure ; toujours renvoyée avec « Publier maintenant ». Moins de trafic, notamment à travers un pont Mosquitto.
+- **Calcul partagé** : l'export MQTT et les notifications utilisent le même contenu, calculé une fois par cycle de 5 minutes.
+- **Alerte mensualité** : seulement à partir de 7 jours de données dans le mois (en début de mois, un seul jour rouge gonflait l'estimation).
+
+## 0.4.0-beta31
+
+- **Onglet Réseau réorganisé** : bandeau de synthèse « Aujourd'hui / Demain » en haut (Tempo, EJP, jour PP, EcoWatt, carbone) ; grille ordonnée : Tempo, EJP et EcoWatt, puis les jours PP en double largeur (règles à droite) à côté de l'intensité carbone, puis l'état des services Enedis sur toute la largeur. Plus de grands vides entre les cartes ; 2 colonnes puis 1 sur les écrans plus étroits.
+- **EcoWatt** : jours dans l'ordre chronologique, à partir d'aujourd'hui.
+
+## 0.4.0-beta30
+
+- **Jours EJP** (MQTT) : « Oui » / « Non » au lieu de « Activé » / « Désactivé » (capteurs au lieu de capteurs binaires ; les anciens sont retirés automatiquement de Home Assistant). Valeur inconnue tant que le calendrier EDF n'est pas lu.
+- **Statut de la mensualité** (MQTT) : « Économie », « Normal » ou « Dépassement » au lieu de la valeur brute.
+
+## 0.4.0-beta29
+
+- **Notifications Home Assistant** (onglet État) : jour Tempo rouge (ou blanc) demain, jour PP ou EJP demain, EcoWatt orange ou rouge, mensualité dépassée, puissance proche de la limite (maximum du jour, seuil réglable), ZLinky muet. Chaque alerte n'est envoyée qu'une fois ; service au choix : notification persistante ou `notify.*` (application mobile). Bouton « Envoyer un test ».
+- **Puissance souscrite** (onglet Puissance) : maximum sur un an, 95e centile, jours au-dessus de 90 % et de 100 %, conseil (garder, baisser, monter d'un cran) et écart d'abonnement annuel d'après le catalogue de votre offre.
+- **MQTT** : taux de charge, solde des mensualités et régularisation estimée (suivant le début de période de l'onglet Consommation, désormais gardé aussi par l'add-on), conseil et jours proches de la puissance souscrite, puissance max sur un an. En Tempo, index nommés « Index HC Bleu »… et activés ; index d'injection (EAIT) publié si présent.
+- **Comparatif** : heures creuses du distributeur **lues sur le compteur** (index distributeur du STGE, 30 derniers jours), utilisées par défaut et proposées à côté de la saisie.
+- **Grafana** : tableau de bord prêt à importer (`grafana/linky-tic.json`), requêtes vérifiées sur le vrai schéma dans les tests.
+- **Onglet État** : taux de charge, index d'injection (EAIT) s'il existe, et bits « pointe mobile » du STGE expliqués : en Tempo, le compteur y reporte la couleur du jour (PM0 bleu, PM1 blanc, PM2 rouge) et, en préavis, celle du lendemain.
+
+## 0.4.0-beta28
+
+- **Sauvegarde de Home Assistant à chaud** : l'add-on ne s'arrête plus pendant les sauvegardes. Juste avant, la base est copiée par `pg_dump` dans `/data/sauvegarde_ha` (copie cohérente), et les fichiers de PostgreSQL sont exclus de la sauvegarde. Après une restauration, la base est recréée depuis cette copie au démarrage. Une copie restée en place sur un système en marche est simplement supprimée, sans toucher à la base.
+- **Watchdog** : route `/api/sante` (interface et base) ; le Supervisor relance l'add-on s'il ne répond plus.
+- **TIC en ligne** : l'add-on suit la dernière valeur reçue du ZLinky. Hors ligne si rien depuis 15 minutes ou si le ZLinky est indisponible dans Home Assistant : onglet État, et entités MQTT « TIC en ligne » et « Dernière valeur du ZLinky » (diagnostic).
+- **CI** : syntaxe de l'interface (JavaScript) et des scripts shell vérifiée, et essai complet de la sauvegarde à chaud dans l'image (copie, restauration, copie oubliée).
+
+## 0.4.0-beta27
+
+- **EcoWatt sans compte : prévision de J à J+3** lue comme le fait le site monecowatt.fr de RTE (fichier public du signal), au lieu des seuls jours passés d'ODRÉ, qui s'arrêtent à la veille.
+  - Même lecture que le site : niveau du jour et créneaux heure par heure ; un fichier ancien est décalé et les jours sans signal publié sont « pas d'alerte » (affichés « par défaut » dans l'onglet Réseau).
+  - Les jours passés restent ceux d'ODRÉ ; sans monecowatt.fr, retour à ODRÉ seul. La clé de l'API RTE reste prioritaire si elle est saisie.
+  - Entités « EcoWatt aujourd'hui » et « EcoWatt demain » : Production décarbonée, Pas d'alerte, Système électrique tendu ou très tendu.
+
+## 0.4.0-beta26
+
+- **Découverte MQTT Home Assistant** (carte MQTT, cochée par défaut) : Home Assistant crée l'appareil « Linky TIC » et une cinquantaine d'entités à partir des messages de l'export : puissance, couleurs Tempo, index, consommation et coût (jour, veille, semaine, mois, année), facture estimée du mois et écart avec la mensualité, jours Tempo, EJP et PP restants, EcoWatt, intensité carbone, API Enedis, rang de l'offre et économie possible, version et dernière publication.
+  - Configurations sous `homeassistant/<composant>/linky_tic_<PRM>/<entité>/config` (préfixe réglable), toujours conservées ; décocher la case les efface.
+  - Disponibilité suivie par le topic `etat`. Les index EASF01 à EASF06 sont désactivés par défaut.
+  - Nouveaux champs dans les messages : `aujourdhui` et `demain` pour les jours PP et EcoWatt, `economie` dans le comparatif.
+  - Avec un broker externe, la carte affiche les lignes à ajouter au `bridge.conf` d'un pont Mosquitto.
+
+## 0.4.0-beta25
+
+- **Statistiques Énergie** : pour les statistiques de coût (€), la métadonnée `unit_class` est désormais envoyée explicitement, avec la valeur `null`. Elle était omise, ce qui provoquait dans Home Assistant l'avertissement « recorder/import_statistics called without specifying unit_class in metadata » à chaque import (plus de 1 200 fois) ; ces imports auraient été refusés à partir de HA 2026.11.
+
+## 0.4.0-beta24
+
+- **Export MQTT** (onglet Exports) : toutes les informations sont publiées en JSON, en messages conservés, sous `linky_tic/<PRM>/`.
+  - **Contenu** : état, valeurs instantanées, consommation (aujourd'hui, hier, semaine, mois, année, 7 derniers jours), bilan mensuel, signaux du réseau (Tempo, EJP, jours PP, EcoWatt, carbone, Enedis) et comparatif des offres.
+  - **Broker** : celui de Home Assistant (Mosquitto) par défaut, avec les identifiants fournis par le Supervisor (`services: mqtt:want`), ou n'importe quel broker (hôte, port, identifiants, TLS).
+  - **Réglages** : préfixe, QoS, retain et fréquence.
+  - **Boutons** Tester la connexion et Publier maintenant. La carte **Messages MQTT** relit le broker et affiche les messages par catégorie.
+  - Le dernier message part en QoS 1 avec accusé de réception : aucun message en QoS 0 n'est perdu à la déconnexion.
+- Cases à cocher des formulaires alignées avec leur texte (MQTT, WebDAV).
+- La démo sur PC fonctionne sous Windows avec l'export MQTT (boucle « selector ») ; les commandes `pg_dump` et `psql` tournent dans un fil séparé.
+
+## 0.4.0-beta23
+
+- **Jours PP (périodes de pointe)** dans l'onglet Réseau : signaux PP du mécanisme de capacité, lus sur l'API publique de RTE (services-rte.fr, sans compte).
+  - **Aujourd'hui, demain et après-demain** : jour PP, non-PP, en attente de publication, ou hors période.
+  - **Bandeau « prochaine annonce »** : un jour PP est annoncé en J-2 à midi ou en J-1 à 9 h 30, un jour non-PP la veille à 19 h.
+  - **Compteurs** : jours signalés sur 22 et restants, dont 6 avant le 31 décembre.
+  - **Dates de la saison** (1er novembre → 31 mars) et date de la dernière publication RTE.
+  - **Règles en clair** : jours ouvrés seulement ; jamais les week-ends, jours fériés, 24 et 31 décembre ; annonce dès J-3 si EcoWatt est orange ou rouge ; un jour PP n'est jamais annulé.
+
+## 0.4.0-beta22
+
+- **Onglet Réseau** : cinq cartes, lues directement aux sources publiques, sans compte ni intégration Home Assistant.
+  - **Tempo** (RTE) : aujourd'hui, demain, jours utilisés et restants de la saison.
+  - **EJP** (EDF) : aujourd'hui, demain, jours tirés et restants, derniers jours EJP.
+  - **EcoWatt** (RTE) : signal heure par heure. Les jours passés viennent de l'open data ; la prévision des 4 prochains jours demande une clé RTE facultative (option `rte_ecowatt_cle`).
+  - **Intensité carbone** (RTE éCO2mix) : gCO₂eq/kWh, part fossile, plus bas et plus haut sur 24 h, courbe horaire, CO₂ de la maison du jour.
+  - **État des services Enedis** (DataHub) : les API Data Connect de production.
+- **Comparatif** : les offres EJP sont chiffrées sur les **vrais jours EJP** du calendrier EDF, et ne sont plus marquées ≈.
+- Options `signaux` et `rte_ecowatt_cle`.
+
+## 0.4.0-beta21
+
+- **Interface plus large** : la page utilise jusqu'à 1 920 px de large (contre 1 280 px), comme la barre de navigation. Le tableau du comparatif tient en entier sur un écran large, et les noms d'offres longs passent à la ligne.
+- **Comparatif** : dans la tuile « La moins chère », l'écart est sur sa propre ligne (« … sur la période, soit … par mois »). Le double « · · » a disparu.
+
+## 0.4.0-beta20
+
+- **Consommation par année et par période de contrat, ensemble** : les cartes par année civile (1er janvier → 31 décembre) restent affichées, et une seconde série de cartes suit la **date du contrat** (« Début du contrat », par exemple 13/10). Chaque période repart à cette date, comme les factures et l'échéancier. Les deux séries sont comparées à la même période N-1, en kWh ou en €. Les analyses de la page (répartition, comparaisons mensuelles) et la page Par mois suivent la période de contrat.
+
+## 0.4.0-beta19
+
+- **Comparatif des offres** (nouvel onglet) : votre consommation réelle de la période (12 derniers mois par défaut), demi-heure par demi-heure, chiffrée au prix actuel de chaque offre du catalogue pour votre puissance, abonnement compris.
+  - **Classement** de la moins chère à la plus chère. **Votre offre** (catalogue ou grille saisie) est surlignée à son rang.
+  - **Écart** avec votre offre sur la période et **par mensualité**. Le tableau de bord donne aussi la mensualité estimée avec l'offre la moins chère.
+  - **Tous les types d'offres** sont chiffrés : Base, HC/HP, Tempo, EJP, Base Week-end, HC Week-end, HC Nuit & Week-end, Saisonnier, Flex.
+  - **Filtre par type** d'offre.
+  - **Heures creuses** des offres HC/HP réglables (plages de votre point de livraison).
+  - **Approximations** marquées ≈ : jours EJP, Flex et de pointe pris égaux aux jours rouges Tempo.
+
+## 0.4.0-beta18
+
+- **Mode démo** : un an de données fictives et crédibles (calendrier Tempo de chaque saison, foyer de 9 kVA chauffé à l'électricité, offre EDF Tempo, mensualités), passées par le même moteur que l'import EDF.
+  - Dans l'add-on : option `mode_demo`, avec une base séparée `linky_tic_demo`. Rien n'est lu ni écrit dans Home Assistant, et un bandeau « Mode démo » s'affiche.
+  - Sur un PC : `python -m linky_tic.demo`, avec un PostgreSQL portable dans un dossier temporaire, sur http://localhost:8099.
+- **Corriger la base** (onglet État) :
+  - imposer la couleur Tempo d'un jour, prioritaire sur le compteur et réversible ;
+  - afficher puis supprimer les relevés d'une période ;
+  - recalculer une période.
+  Chaque correction est journalisée et suivie d'un recalcul.
+- **Accès complet** à la base : option `admin_password` (utilisateur `linky_admin`, lecture-écriture, port 5432) pour pgAdmin ou DBeaver.
+- **Sauvegarder la base** (onglet État) :
+  - téléchargement d'un export `linky_tic_….sql.gz` (`pg_dump`) ;
+  - restauration depuis ce fichier, tout ou rien, après une copie de la base actuelle ;
+  - envoi automatique par **WebDAV** (Synology, Nextcloud, ownCloud…), avec réglage de la fréquence et rotation des copies.
+
+## 0.4.0-beta17
+
+- **README complet** : présentation et avantages, prérequis (Zigbee2MQTT ou ZHA), installation, options, premiers pas, prix et factures, couleurs Tempo, historique EDF, exports InfluxDB, VictoriaMetrics, Grafana et JC144, sauvegardes, limites, développement.
+- **Documentation de l'add-on** (onglet Documentation) mise à jour : couleur de demain par RTE, thème, saisie des prix HT d'une facture, détail de la facture, options `url_catalogue`, `rte_tempo`, `grafana_password` et `debug`.
+- Description de l'add-on sans référence à MyElectricalData.
+
+## 0.4.0-beta16
+
+- **Couleur de demain lue directement chez RTE**, sans dépendre d'une autre intégration : l'add-on interroge l'open data public de RTE (`tempoLight`, la source de la page « Calendrier Tempo » de services-rte.com, sans compte ni clé), toutes les 15 min de 10 h à minuit tant que la couleur n'est pas publiée, sinon toutes les heures. Option « Couleur de demain publiée par RTE » (activée par défaut).
+- L'option « Couleur de demain annoncée par RTE » de la beta15 (entité MyElectricalData) est retirée.
+- **Plus aucune dépendance à MyElectricalData** : l'option « Préfixe des entités de prix Tempo », qui préremplissait la grille au premier démarrage avec `sensor.myelectricaldata_tempo_price_*`, est retirée. Au premier démarrage, le journal invite à choisir son offre dans Contrat → Mon offre.
+- Entre minuit et 6 h, « demain » désigne bien le jour Tempo qui commence à 6 h.
+- **Nouveau thème « glossy vert »**, sombre et clair, à la place du thème bleu repris de MyElectricalData : cartes vitrées à reflet vert, boutons verts brillants, heures creuses en vert et heures pleines en ambre. Choix en haut à droite : **Auto** (suit le mode sombre ou clair de Home Assistant), **Sombre** ou **Clair**, mémorisé dans le navigateur.
+
+## 0.4.0-beta15
+
+- **Couleur de demain dès l'annonce de RTE** : le compteur ne reçoit la couleur du lendemain d'Enedis qu'à 20 h (et parfois pas du tout). La nouvelle option « Couleur de demain annoncée par RTE » (par défaut `sensor.myelectricaldata_tempo_tomorrow`) la fournit dès 10 h 40 environ, affichée « Blanc (annonce RTE) ». Celle du compteur reste prioritaire dès qu'elle arrive. L'annonce n'est retenue que si l'entité a été mise à jour le jour même, et de 6 h à minuit.
+
+## 0.4.0-beta14
+
+- **Saisie des prix d'une facture** (onglet Contrat, « Saisie manuelle d'une grille ») :
+  - chaque grille datée peut porter les six prix du kWh, l'**abonnement mensuel**, ou les deux (par exemple un changement d'abonnement seul) ;
+  - **prix HT, comme sur la facture** : l'add-on ajoute l'accise et la TVA en vigueur à la date de début, et la CTA mensuelle à l'abonnement. Il affiche les prix TTC retenus ;
+  - la liste des grilles montre l'abonnement de chacune ; « Reprendre » le recopie, « Supprimer » retire la grille et son abonnement.
+- **Abonnement au prorata des jours** quand il change en cours de mois (Par mois, détail de facturation).
+- **Taux de taxes historiques** préremplis : accise de 0,1 c€/kWh (2022) à 3,085 c€/kWh (février 2026), et TVA de l'abonnement à 5,5 % jusqu'au 31 juillet 2025. Les coûts calculés depuis des prix HT et le détail des taxes sont justes sur tout l'historique.
+
+## 0.4.0-beta13
+
+- **Icône et logo** de l'add-on (`icon.png`, `logo.png`), affichés dans la boutique et la page de l'add-on sous HAOS.
+
+## 0.4.0-beta12
+
+- **Import de l'historique EDF** (onglet État) : on y dépose l'archive « Télécharger mes données » de l'espace client EDF (`mes-donnees-elec-….zip`) telle quelle, ou ses CSV. Elle contient jusqu'à 3 ans d'historique, d'avant le ZLinky.
+  - **Courbe** : la courbe Enedis à la demi-heure reconstruit les index Tempo, demi-heure par demi-heure. La couleur de chaque jour vient des index EDF, et les heures creuses sont celles de Tempo (22 h – 6 h).
+  - **Avant la courbe** (EDF n'en fournit que 2 ans), un relevé par jour tiré des index EDF, précis au kWh.
+  - **Jours où la courbe manque** : complétés par les index EDF.
+  - **Raccord sans saut** au premier relevé du ZLinky, dont les données ne sont jamais remplacées. Un nouvel import remplace le précédent.
+  - **Après l'import**, tout est recalculé (jours, coûts, courbe 30 min, puissance max EDF), et les statistiques Énergie et les exports repartent de l'origine.
+  - **Rapport** et contrôle avec `ma-conso-quotidienne` (arrondi au kWh). Sur une archive réelle de 3 ans : écart moyen de 0,33 kWh par jour, et total 2025 identique au total EDF.
+
+## 0.4.0-beta11
+
+- **Détail estimé de la facture** (page Par mois), comme MyElectricalData : énergie HT (fourniture et acheminement), accise sur l'électricité, abonnement HT (CTA comprise) et TVA, avec leur part et le total TTC. Les montants portent sur la période de facturation choisie, de son jour de début à hier. Les prix étant TTC, ces taxes sont déjà comprises dans le total.
+- **Taux de taxes datés** (table `taux_taxes`, migration 005) : accise en c€/kWh HT, TVA sur la consommation et sur l'abonnement, réglables dans la page Par mois. Par défaut, les valeurs des grilles EDF au 15 septembre 2026 : accise 3,062 c€/kWh HT, TVA 20 %.
+
+## 0.4.0-beta10
+
+- **Export pour le comparateur d'offres de JC144** ([EDF_Simulateur_Prix](https://github.com/JC144/EDF_Simulateur_Prix)) : onglet Courbe 30 min, bouton « Télécharger le CSV », sur une période au choix. Le fichier `conso-courbe-30min_<PRM>_<début>-<fin>.csv` reprend exactement le format de son script d'export Enedis : heure locale de fin de demi-heure, puissance moyenne en W. Le simulateur le reconnaît à son nom, sans réglage.
+  - **Jours complets seulement**, toujours en 48 lignes, car le simulateur déduit le pas du nombre de points du jour. Aux changements d'heure, les demi-heures qui n'existent pas valent 0 W, et celles qui existent deux fois sont réunies : l'énergie de la journée est conservée.
+
+## 0.4.0-beta9
+
+Reprise de MyElectricalData/myelectricaldata_new#256 :
+- **Catalogue** : les deux grilles Enercoop « FlexiWatt Nuit & Week-end » (26/02/2026 et 01/08/2026) passent du type `HC_HP` à `HC_NUIT_WEEKEND`, avec des prix de week-end égaux au prix HC. Avant, le week-end était compté en heures pleines, alors que cette offre le facture entièrement en heures creuses.
+- **Vérification** : un avertissement signale un type incohérent avec le nom de l'offre : nom qui évoque le week-end sans type week-end, ou option Flex rangée en SEASONAL. Dans le mode IA, une telle offre est décochée par défaut.
+
+## 0.4.0-beta8
+
+- **Onglet Exports** : envoi vers **InfluxDB** (1.8 : base et utilisateur ; 2.x : organisation, bucket et jeton) et vers **VictoriaMetrics** (label `db`, Basic Auth facultative), au format « line protocol ».
+  - **Données au choix** : jours (kWh par couleur et tarif, coûts, puissance max), heures (par couleur et tarif) et courbe 30 min. Mesures : `linky_tic_jour`, `linky_tic_heure`, `linky_tic_courbe`.
+  - **Envoi automatique** à la fréquence choisie (15 min au minimum) : tout l'historique la première fois, puis les 3 derniers jours à chaque passage.
+  - **Boutons** : tester la connexion, exporter maintenant, tout renvoyer, voir les métriques présentes.
+  - **Secrets** : les mots de passe et jetons ne sont jamais renvoyés à l'interface.
+- **Accès Grafana en lecture seule** à PostgreSQL : option `grafana_password` (utilisateur `grafana_ro`, base `linky_tic`, port 5432 à renseigner dans Réseau). La table interne `etat`, qui contient les secrets des exports, reste fermée.
+- **Port 8100** : accès direct à l'interface sans passer par l'ingress, sans mot de passe. Il est désactivé par défaut (section Réseau).
+
+## 0.4.0-beta7
+
+- **Heures creuses et pleines d'après le compteur** : le tarif (HC ou HP) et la couleur de chaque demi-heure viennent de l'index qui a réellement monté, et non plus des horaires Tempo (22 h – 6 h). La courbe 30 min, son fond grisé et l'attribut `curves` du capteur suivent donc les plages programmées par Enedis dans le Linky, y compris les plages saisonnières de la réforme des heures creuses. Les horaires Tempo ne servent plus qu'en secours, pour une demi-heure sans consommation mesurée. Les kWh HC/HP par jour et les coûts venaient déjà des index : ils ne changent pas.
+
+## 0.4.0-beta6
+
+- **Type d'offre FLEX** (option Flex d'EDF) : la catégorie de chaque jour (Normal, Sobriété, Bonus) est fixée au jour le jour, comme Tempo, avec six prix (`flex_<normal|sobriete|bonus>_<hc|hp>`). MyElectricalData range cette offre en SEASONAL (saison basse et saison haute), ce qui ne reflète pas son fonctionnement et ne laisse pas de place aux jours Bonus. Le type est reconnu par la vérification et affiché dans l'onglet Offres. Le prompt du mode IA demande de l'utiliser et réserve SEASONAL aux vraies saisons du calendrier. Une offre FLEX se consulte, mais ne s'applique pas encore au calcul des coûts : il faudra d'abord des relevés de la TIC d'un compteur en option Flex.
+- Catalogue livré avec l'add-on mis à jour : 211 grilles, avec la contribution n° 1 (EJP et trois offres Vert Électrique d'EDF).
+
+## 0.4.0-beta5
+
+- **Mon offre** (onglet Contrat) : toutes les offres actives du fournisseur sont listées, en deux groupes. Les « Offres Tempo » sont applicables ; les « Autres offres » se consultent seulement. Pour n'importe quelle offre, on peut choisir la puissance et voir ses prix et son historique. Avant, seules les offres Tempo apparaissaient : chez les fournisseurs sans Tempo, la liste ne contenait que « aucune offre Tempo » et la puissance restait vide.
+- Le bouton « Appliquer cette offre » est grisé quand l'offre ne peut pas s'appliquer à un compteur Tempo, avec l'explication en dessous. La puissance du compteur reste présélectionnée quand on change de fournisseur.
+
+## 0.4.0-beta4
+
+- **Source de chaque grille** : la source d'une contribution (liens vers les grilles officielles, date du relevé) est portée par chacune des grilles ajoutées. Elle ne remplace plus la source de tout le fichier du fournisseur, qui gardait jusque-là la mention de ses autres grilles. L'onglet Offres l'affiche sous chaque offre, avec des liens cliquables.
+
+## 0.4.0-beta3
+
+Contributions au catalogue, après un premier essai réel (issue n° 1 du dépôt linky-tic-offres) :
+- **Une case à cocher par offre** dans le rapport de vérification. « Appliquer chez moi » et « Proposer au catalogue commun » ne retiennent que les offres cochées ; leurs boutons indiquent le nombre retenu. Par défaut, les offres déjà connues et les offres suspectes sont décochées et marquées ⚠️ (prix isolé sur une puissance, champs ignorés, HC/HP inversés, abonnement décroissant). Plus besoin de modifier le JSON à la main pour écarter une offre.
+- **Avertissements regroupés** : un même message pour plusieurs puissances d'une offre tient sur une ligne, par exemple « Zen Estival, 3, 6, 9 … 36 kVA (9 puissances) : champs ignorés … ». C'est aussi le cas dans le rapport du dépôt public, qui affiche désormais la colonne « Reprises de la grille existante ».
+
+## 0.4.0-beta2
+
+Contributions au catalogue : constat sur une vraie réponse d'IA (Manus, offres EDF).
+- **Une contribution ne retire plus jamais une puissance.** Une grille qui en donne moins que la grille existante, par exemple seulement 3 et 6 kVA parce que les autres sont « en extinction » à la souscription, garde les puissances absentes avec leurs prix actuels. Avant, la fusion les supprimait, alors que les clients existants les paient encore. La vérification nomme ces puissances, et le tableau affiche une colonne « Reprises de la grille existante ».
+- **Vérification renforcée** : elle signale un prix isolé sur une seule puissance quand les autres partagent la même valeur (erreur de recopie probable), et un abonnement qui baisse quand la puissance augmente.
+- **« Déjà connue »** : une grille aux mêmes puissances et aux mêmes prix est reconnue comme telle, même si l'IA y a ajouté un « warning ».
+- **Prompt du mode IA** : il précise de ne jamais retirer une puissance encore payée, et de ne pas inventer de champ pour une offre qui a plus de prix que son type n'en prévoit (heures « super creuses »).
+
+## 0.4.0-beta1
+
+Choix du fournisseur et de l'offre, et contributions au catalogue collectif.
+- **Catalogue des offres** : 15 fournisseurs et 207 grilles, avec l'historique. Il est amorcé depuis le catalogue public de MyElectricalData et publié sur le dépôt public [linky-tic-offres](https://github.com/Marlboro62/linky-tic-offres). Il est livré avec l'add-on et téléchargé une fois par jour (option `url_catalogue`).
+- **Onglet Contrat, « Mon offre »** : choix du fournisseur, de l'offre et de la puissance (celle du compteur par défaut). L'add-on applique les prix et l'abonnement de chaque période, historique compris, puis recalcule tous les coûts. Pour une offre renommée (Tarif Bleu → Tempo chez EDF), les grilles précédentes sont reprises. Le compteur étant en Tempo, seules les offres Tempo s'appliquent.
+- **Abonnement daté** (table `abonnement`) : la page Par mois prend celui de l'offre, sinon celui saisi avec la mensualité.
+- **Onglet Offres** : consultation du catalogue par fournisseur et par type, grilles terminées comprises.
+- **Mode IA** : prompt au format MyElectricalData, avec les offres déjà connues. Le JSON collé est vérifié (types, champs, prix plausibles, HC plus cher que HP) et comparé au catalogue. On peut ensuite :
+  - **Appliquer chez moi** : ajout immédiat au catalogue local, annulable ;
+  - **Proposer au catalogue commun** : issue préremplie sur le dépôt public, validée par un modérateur.
+
+## 0.3.0
+
+Nouvelle page **Par mois** : le bilan de chaque mois de la période de facturation, comparé à la mensualité prélevée par le fournisseur.
+- Mensualité et abonnement mensuel TTC saisis dans la page, avec le premier mois concerné (nouvel échéancier : nouvelle ligne). Ils sont enregistrés dans la base (table `mensualite`).
+- Pour chaque mois : jours de données, kWh (HC/HP), jours Bleu/Blanc/Rouge, coût de la consommation, abonnement, total, mensualité, écart, solde cumulé.
+- Statut : **Économie** (total au moins 5 % sous la mensualité), **Normal**, **Dépassement** (plus de 5 % au-dessus).
+- Un mois incomplet, ou le mois en cours, est estimé au prorata des jours connus.
+- Solde à ce jour et régularisation estimée en fin de période (mois à venir au coût moyen des mois connus).
+- La période suit le « début de période » de la page Consommation (par exemple 13/10).
+
+## 0.2.0
+
+Nouvelle page **Consommation**, en kWh ou en euros (bascule en haut de page), dans l'esprit de la page Consommation de MyElectricalData :
+- une carte par année, ou par période à partir d'une date choisie (par exemple le 13/10 pour une facture du 13 octobre au 12 octobre), avec l'évolution par rapport à la même période N-1, HC/HP, moyenne par jour ou prix moyen du kWh ;
+- répartition HC/HP et par couleur Tempo de la période choisie (jours, HC, HP, total, part) ;
+- comparaison mensuelle par année civile (barres) et évolution mensuelle par période (courbes) ;
+- HC/HP par mois sur 12 mois glissants, ou les 12 mois précédents ;
+- pics de puissance maximale par année, avec la puissance souscrite.
+
+Graphiques : graduations arrondies.
+
+## 0.1.2
+
+- Couleurs Tempo : une valeur de STGE ou de LTARF republiée au retour du ZLinky (après « unavailable » ou « unknown ») ne fixe plus la couleur du jour. D'après la documentation du ZLinky, STGE, LTARF et SMAXSN-1 sont en lecture seule (non reportables) : Home Assistant peut alors republier une valeur de la veille.
+
+## 0.1.1
+
+- Puissance max : calculée d'après SMAXSN. Le ZLinky ne republie pas SMAXSN-1, qui peut rester figé plusieurs jours (4160 VA du 6 au 8 décembre, alors que le maximum du 6 était 5790 VA) ; il ne sert plus qu'en secours, pour un jour sans relevé SMAXSN, et seulement s'il a changé.
+- Au démarrage, la puissance max calculée en 0.1.0 est effacée et tous les jours sont recalculés (import complet relancé, sans doublon).
+- Tableau de bord : plus de « · » seul en fin de ligne quand l'évolution sur un an n'est pas connue.
+
+## 0.1.0
+
+Première version.
+
+- Lecture des entités du LiXee ZLinky (ZHA) par l'API WebSocket de Home Assistant, en temps réel.
+- Import de l'historique de Home Assistant au premier démarrage (statistiques des index, historique détaillé), puis rattrapage à chaque redémarrage.
+- Base PostgreSQL intégrée dans `/data`, jamais purgée.
+- Jours HC/HP par couleur Tempo, couleurs Tempo (STGE, LTARF, index), coûts avec grille de prix datée, puissance max avec son heure, courbe 30 min (CCASN).
+- Capteur au format MyElectricalData pour la carte content-card-linky-new.
+- Statistiques externes pour le tableau de bord Énergie.
+- Interface web en français par ingress.

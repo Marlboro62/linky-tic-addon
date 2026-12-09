@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "linky-tic"
+version = "0.5.0"
+description = "Add-on Home Assistant : le service MyElectricalData à partir de la TIC du Linky (LiXee ZLinky)"
+requires-python = ">=3.12"
+dependencies = ["aiohttp>=3.9", "asyncpg>=0.29", "tzdata", "aiomqtt>=2.3"]
+
+[project.scripts]
+linky-tic = "linky_tic.__main__:main"
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pgserver", "amqtt>=0.11"]
+
+[tool.setuptools]
+packages = ["linky_tic"]
+
+[tool.setuptools.package-data]
+linky_tic = ["migrations/*.sql", "web/*", "donnees/*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

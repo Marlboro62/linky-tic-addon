@@ -1,0 +1,55 @@
+name: Tests et construction
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+      - name: Syntaxe de l'interface (JavaScript) et des scripts shell
+        run: |
+          node --check linky_tic/app/linky_tic/web/app.js
+          bash -n linky_tic/run.sh
+          bash -n linky_tic/linky-sauvegarde
+          bash -n .github/scripts/test-sauvegarde.sh
+      - name: Tests de la logique
+        working-directory: linky_tic/app
+        run: |
+          pip install -e ".[dev]"
+          pytest -q
+
+  construction:
+    needs: tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - name: Construction multi-architecture (amd64, arm64), sans publication
+        uses: docker/build-push-action@v6
+        with:
+          context: ./linky_tic
+          platforms: linux/amd64,linux/arm64
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Vérification de l'image amd64
+        run: |
+          docker buildx build --load -t linky-tic:test ./linky_tic
+          docker run --rm --entrypoint sh linky-tic:test -c 'python -c "import linky_tic.web, linky_tic.db; print(\"import ok\")" && ls /usr/lib/postgresql && test -x /usr/local/bin/linky-sauvegarde'
+      - name: Sauvegarde Home Assistant à chaud (copie, restauration, copie oubliée)
+        run: bash .github/scripts/test-sauvegarde.sh linky-tic:test
