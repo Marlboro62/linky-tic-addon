@@ -231,6 +231,8 @@ class Service:
 
     def tic_en_ligne(self, silence: timedelta = TIC_SILENCE) -> bool:
         """Le ZLinky a envoyé une valeur valide récemment, et sa puissance instantanée n'est pas « indisponible »."""
+        if self.cfg.mode_demo:  # ZLinky fictif : il n'envoie rien en continu, mais il n'est jamais « muet »
+            return True
         sinsts = self.instantane.get("sinsts", {}).get("etat")
         if sinsts in ("unknown", "unavailable"):
             return False
@@ -1083,7 +1085,7 @@ class Service:
             "capteur": self.nom_capteur,
             "ha_connecte": self.ha.connecte.is_set(),
             "tic_en_ligne": self.tic_en_ligne(),
-            "tic_derniere": self.derniere_tic.isoformat() if self.derniere_tic else None,
+            "tic_derniere": (maintenant() if self.cfg.mode_demo else self.derniere_tic).isoformat() if (self.derniere_tic or self.cfg.mode_demo) else None,
             "import_en_cours": self.import_en_cours,
             "version": __version__,
             "mode_demo": self.cfg.mode_demo,

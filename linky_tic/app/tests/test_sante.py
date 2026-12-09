@@ -56,3 +56,10 @@ def test_route_sante(monkeypatch):
     assert statut == 200 and corps["ok"] is True and "version" in corps
     statut, corps = asyncio.run(scenario(panne))
     assert statut == 503 and corps == {"ok": False, "erreur": "base injoignable"}
+
+
+def test_tic_toujours_en_ligne_en_demo(monkeypatch):
+    s = _service(monkeypatch)
+    s.cfg.mode_demo = True
+    s.derniere_tic = MAINTENANT - timedelta(hours=3)  # le ZLinky fictif n'envoie rien en continu
+    assert s.tic_en_ligne() and s.resume_instantane()["tic_derniere"] == MAINTENANT.isoformat()

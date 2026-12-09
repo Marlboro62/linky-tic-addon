@@ -1,5 +1,10 @@
 # Journal des modifications
 
+## 0.5.1
+
+- **Mode démo** : la TIC n'est plus affichée « hors ligne » au bout de 15 minutes. Le ZLinky fictif n'envoie rien en continu ; il est maintenant toujours considéré en ligne (onglet État, entité MQTT « TIC en ligne », alerte « ZLinky muet »).
+- **Démo en ligne** sur GitHub Pages : https://marlboro62.github.io/linky-tic-addon/demo/ (instantané figé, actions désactivées).
+
 ## 0.5.0
 
 Première version stable et publique. Elle reprend tout le travail des bêtas 0.4.0-beta1 à beta33 (détail ci-dessous) :
