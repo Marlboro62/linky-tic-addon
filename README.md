@@ -189,6 +189,7 @@ Pour essayer ou montrer Linky TIC sans ZLinky, sur **un an de données fictives*
 | `rte_ecowatt_cle` | vide | Clé de l'API RTE « Ecowatt » (gratuite), facultative : sans elle, la prévision vient de monecowatt.fr. |
 | `grafana_password` | vide | Active un accès PostgreSQL en lecture seule pour Grafana. |
 | `admin_password` | vide | Active un accès PostgreSQL en **lecture-écriture** (`linky_admin`) pour pgAdmin ou DBeaver. |
+| `option_tarifaire` | `auto` | Option du compteur : `auto` (lue dans NGTF), ou forcée : `TEMPO`, `HC` (heures creuses), `BASE`. Règle les index lus, la grille de prix, les offres applicables et les noms des entités. |
 | `source` | `ha` | Source des valeurs du ZLinky : `ha` (entités de Home Assistant) ou `mqtt` (lues directement dans Zigbee2MQTT). |
 | `zlinky_mqtt_*` | vide, 1883, `zigbee2mqtt/Lixee` | Source `mqtt` : broker de Zigbee2MQTT (`zlinky_mqtt_hote`, `_port`, `_utilisateur`, `_mot_de_passe`, `_tls`) et topic du ZLinky (`zlinky_mqtt_topic`). |
 | `mode_demo` | non | Fait tourner l'add-on sur un an de **données fictives**, dans une base séparée. |
@@ -399,7 +400,8 @@ Dans l'onglet **État**, carte « Corriger la base ». Chaque correction est cib
 
 - Le registre STGE doit être publié en hexadécimal, par exemple `833AD401`.
 - Sur le ZLinky, STGE, LTARF, NGTF, SMAXSN-1, PREF et DATE ne sont pas envoyés spontanément (attributs en lecture seule). Les index, SMAXSN, SINSTS et CCASN le sont. La puissance max vient donc de SMAXSN, et une valeur republiée au retour du ZLinky (après « unavailable ») ne fixe pas la couleur Tempo.
-- Les coûts s'appuient sur le compteur en option **Tempo**, et seules les offres Tempo du catalogue servent au calcul.
+- Les options **Tempo**, **heures creuses (HC/HP)** et **base** sont prises en charge (0.8.0). Les options EJP, week-end ou saisonnières du compteur ne le sont pas encore : choisissez l'option la plus proche dans `option_tarifaire`.
+- Hors Tempo, l'import des fichiers EDF reprend la courbe à la demi-heure, avec des heures creuses de 22 h à 6 h, mais pas les index journaliers du fichier.
 
 ---
 

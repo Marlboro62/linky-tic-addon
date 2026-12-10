@@ -35,7 +35,8 @@ from .moteur import DemiHeure, Donnees, Jour, calculer
 from .offres import Catalogue, catalogue_valide
 from .prix import LignePrix
 from .stge import couleur_demain, decoder_stge
-from .tarifs import COULEUR_MED, COULEURS, INDEX_TEMPO_DEFAUT, PARIS, TARIFS, jour_tempo, lire_ltarf
+from .tarifs import (COULEUR_MED, COULEURS, INDEX_PAR_OPTION, INDEX_TEMPO_DEFAUT, PARIS, TARIFS, jour_tempo, lire_ltarf,
+                     option_depuis_ngtf)
 
 log = logging.getLogger(__name__)
 
@@ -57,6 +58,9 @@ def message_jour_ou_vide(r) -> dict[str, Any] | None:
     from .mqtt_export import message_jour
 
     return message_jour(r) if r else None
+
+
+LIBELLES_OPTION = {"TEMPO": "Tempo", "HC": "heures creuses (HC/HP)", "BASE": "base"}
 
 
 def aujourd_hui() -> date:
@@ -82,8 +86,46 @@ class Service:
         self._comparatif_cache: tuple[datetime, dict] | None = None
         self._contenu_cache: tuple[datetime, dict] | None = None  # partagé par l'export MQTT et les notifications
         self.source_etat: dict[str, Any] = {}  # source Zigbee2MQTT : connexion au broker
+        self._option_detectee: str | None = None  # option lue dans NGTF (mémorisée en base)
         self._rte_en_echec = False
         self.catalogue = Catalogue(Path(cfg.cache_catalogue) if cfg.cache_catalogue else None)
+
+    # ------------------------------------------------------------------ option tarifaire du compteur
+
+    @property
+    def option(self) -> str:
+        """TEMPO, HC ou BASE : forcée dans les options, sinon lue dans NGTF ; Tempo tant qu'elle est inconnue."""
+        if self.cfg.option_tarifaire in INDEX_PAR_OPTION:
+            return self.cfg.option_tarifaire
+        return self._option_detectee or "TEMPO"
+
+    @property
+    def option_connue(self) -> str | None:
+        return self.cfg.option_tarifaire if self.cfg.option_tarifaire in INDEX_PAR_OPTION else self._option_detectee
+
+    @property
+    def tempo(self) -> bool:
+        return self.option == "TEMPO"
+
+    @property
+    def correspondance(self) -> dict[str, tuple[str, str]]:
+        return self.cfg.correspondance if self.tempo else INDEX_PAR_OPTION[self.option]
+
+    async def charger_option(self) -> None:
+        self._option_detectee = (await self.base.lire_etat("option_tarifaire")) or self._option_detectee
+
+    async def noter_ngtf(self, ngtf: Any) -> None:
+        """NGTF reçu : une nouvelle option (changement d'offre, première lecture) relance le calcul de l'historique."""
+        o = option_depuis_ngtf(ngtf)
+        if not o or o == self._option_detectee:
+            return
+        ancienne = self.option
+        self._option_detectee = o
+        await self.base.ecrire_etat("option_tarifaire", o)
+        if self.option != ancienne:
+            self.noter(f"Option du compteur : {LIBELLES_OPTION[self.option]} (NGTF « {ngtf} ») : recalcul de l'historique")
+            await self.base.ecrire_etat("statistiques_jusqua", "")  # séries Énergie renommées : tout renvoyer
+            asyncio.create_task(self.recalculer_tout())
 
     def redemarrer(self) -> None:
         """Hors Home Assistant OS : quitter dans une seconde, systemd relance Linky TIC avec les nouveaux réglages."""
@@ -109,6 +151,7 @@ class Service:
     async def demarrer_source_mqtt(self) -> None:
         """Source Zigbee2MQTT : les valeurs arrivent par MQTT ; Home Assistant ne sert qu'aux publications."""
         self.catalogue.appliquer_locales(await self.base.lire_etat("contributions_locales", []) or [])
+        await self.charger_option()
         await self.initialiser_grille()
         src = self.cfg.source_mqtt
         if not src.hote:
@@ -130,6 +173,8 @@ class Service:
             if g:
                 self.instantane[g] = {"etat": s["state"], "instant": s.get("last_changed")}
                 self._noter_tic(s["state"], s.get("last_updated") or s.get("last_changed"))
+        await self.charger_option()
+        await self.noter_ngtf(self.instantane.get("ngtf", {}).get("etat"))
         prm = self.instantane.get("prm", {}).get("etat")
         if prm and str(prm).strip().isdigit():
             self.prm = str(prm).strip()
@@ -180,7 +225,7 @@ class Service:
     async def _premier_jour(self) -> date | None:
         a, _ = await self.base.bornes_releves("easf01")
         if a is None:
-            for g in self.cfg.correspondance:
+            for g in self.correspondance:
                 a, _ = await self.base.bornes_releves(g)
                 if a:
                     break
@@ -251,6 +296,8 @@ class Service:
 
     async def _traiter_valeur(self, g: str, etat: Any, instant: datetime, ancien: Any) -> None:
         self.instantane[g] = {"etat": etat, "instant": instant.isoformat()}
+        if g == "ngtf":
+            await self.noter_ngtf(etat)
         if g in NUMERIQUES:
             v = nombre(etat)
             if v is not None:
@@ -305,16 +352,19 @@ class Service:
                 j2 = min(dernier, j + timedelta(days=30))
                 d0, _ = bornes_jour(j - timedelta(days=1))
                 _, d1 = bornes_jour(j2 + timedelta(days=1))
+                correspondance = self.correspondance
                 index = {
                     c: nettoyer(await self.base.releves(c, d0, d1))
-                    for c in self.cfg.correspondance
+                    for c in correspondance
                     if self.cfg.entite(c)
                 }
                 donnees = Donnees(
                     index=index,
-                    correspondance=self.cfg.correspondance,
+                    correspondance=correspondance,
                     grille=grille,
-                    couleurs={k: v for k, v in (await self.base.couleurs(j - timedelta(days=1), j2)).items() if v[1] != "index"},
+                    couleurs={k: v for k, v in (await self.base.couleurs(j - timedelta(days=1), j2)).items()
+                              if v[1] != "index"} if self.tempo else {},
+                    tempo=self.tempo,
                     smaxsn=await self.base.releves("smaxsn", d0, d1),
                     smaxsn_veille=await self.base.releves("smaxsn_1", d0, d1 + timedelta(days=1)),
                     ccasn=await self.base.releves("ccasn", d0, d1),
@@ -359,19 +409,26 @@ class Service:
                              "mes-puissances-atteintes-30min-….csv et mes-index-elec-….csv")
         self.quotidien_edf = d.quotidien  # pour le contrôle, une fois le recalcul terminé
         await self.base.supprimer_source("edf")  # réimport : les relevés EDF précédents sont remplacés
-        cles = [c for c in self.cfg.correspondance if self.cfg.entite(c)]
+        cles = [c for c in self.correspondance if self.cfg.entite(c)]
         premiers = {c: await self.base.premier_releve(c, sauf_source="edf") for c in cles}
-        couleurs = import_edf.couleurs_depuis_index(d.index)
-        series, ecartees = import_edf.releves_synthetiques(d.courbe, couleurs, self.cfg.correspondance, premiers, d.index)
+        if self.tempo:
+            couleurs = import_edf.couleurs_depuis_index(d.index)
+            index_edf = d.index
+        else:
+            # Base, HC/HP : pas de couleur (une seule « couleur » interne) ; heures creuses de 22 h à 6 h pour l'import.
+            # Les index journaliers du fichier EDF (colonnes Tempo) ne sont pas repris : la courbe suffit.
+            couleurs = {jour_tempo(t): "BLEU" for t in d.courbe}
+            index_edf = {}
+        series, ecartees = import_edf.releves_synthetiques(d.courbe, couleurs, self.correspondance, premiers, index_edf)
         jours_courbe = import_edf.jours_courbe(d.courbe)
         avant = jours_courbe[0] if jours_courbe else max(d.index, default=aujourd_hui()) + timedelta(days=1)
-        journaliers = import_edf.releves_index_journaliers(d.index, self.cfg.correspondance, series, avant, premiers)
+        journaliers = import_edf.releves_index_journaliers(index_edf, self.correspondance, series, avant, premiers)
         n = 0
         for cle in cles:
             n += await self.base.ajouter_releves(cle, journaliers.get(cle, []) + series.get(cle, []), "edf")
         premier_ccasn = await self.base.premier_releve("ccasn", sauf_source="edf")
         n += await self.base.ajouter_releves("ccasn", import_edf.points_ccasn(d.courbe, premier_ccasn[0] if premier_ccasn else None), "edf")
-        for j, c in couleurs.items():
+        for j, c in (couleurs.items() if self.tempo else ()):
             await self.base.noter_couleur(j, c, "edf")
         tous = sorted(set(d.index) | set(jours_courbe))
         rapport = {
@@ -477,8 +534,10 @@ class Service:
 
     async def appliquer_contrat(self, fournisseur: str, offre: str, type_: str, puissance: int, remplacer: bool = True) -> dict:
         """Prix et abonnements datés de l'offre choisie (historique compris), puis recalcul des coûts."""
-        if type_ != "TEMPO":
-            raise ValueError("Le compteur est en option Tempo : seules les offres Tempo peuvent servir au calcul des coûts")
+        attendu = {"TEMPO": "TEMPO", "HC": "HC_HP", "BASE": "BASE"}[self.option]
+        if type_ != attendu:
+            raise ValueError(f"Le compteur est en option {LIBELLES_OPTION[self.option]} : choisissez une offre "
+                             f"{ {'TEMPO': 'Tempo', 'HC_HP': 'HC/HP', 'BASE': 'Base'}[attendu]} pour le calcul des coûts")
         historique = self.catalogue.historique_contrat(fournisseur, offre, type_, puissance)
         if not historique:
             raise ValueError(f"Pas de grille {offre} à {puissance} kVA chez {fournisseur}")
@@ -487,7 +546,13 @@ class Service:
             debut = date.fromisoformat(g["valid_from"]) if g.get("valid_from") else date(2000, 1, 1)
             for c in COULEURS:
                 for t in TARIFS:
-                    prix.append(LignePrix(debut, c, t, g[f"tempo_{COULEUR_MED[c].lower()}_{t.lower()}"]))
+                    if type_ == "TEMPO":
+                        p = g[f"tempo_{COULEUR_MED[c].lower()}_{t.lower()}"]
+                    elif type_ == "HC_HP":  # hors Tempo, la grille est la même pour toutes les « couleurs »
+                        p = g["hc_price"] if t == "HC" else g["hp_price"]
+                    else:
+                        p = g["base_price"]
+                    prix.append(LignePrix(debut, c, t, p))
             abonnements.append((debut, g["subscription_price"]))
         await self.base.remplacer_contrat(prix, abonnements, remplacer)
         contrat = {"fournisseur": fournisseur, "offre": offre, "type": type_, "puissance": puissance,
@@ -543,13 +608,17 @@ class Service:
             if l["debut"] <= jour:
                 prix_actuels[(l["couleur"], l["tarif"])] = l["prix"]
         grille = None
+        type_grille = {"TEMPO": "TEMPO", "HC": "HC_HP", "BASE": "BASE"}[self.option]
         if len(prix_actuels) == 6:
             grille = {f"tempo_{COULEUR_MED[c].lower()}_{t.lower()}": prix_actuels[(c, t)] for c, t in prix_actuels}
+            # Hors Tempo, la grille est la même pour toutes les « couleurs » : colonne Bleu
+            grille.update(base_price=prix_actuels[("BLEU", "HP")], hc_price=prix_actuels[("BLEU", "HC")],
+                          hp_price=prix_actuels[("BLEU", "HP")])
             abos = [m for d, m in sorted(await self.base.abonnements()) if d <= jour]
             contrat = contrat_du(await self.base.contrats(), jour)
             grille["subscription_price"] = abos[-1] if abos else (contrat.abonnement if contrat else 0.0)
         res = cmp.comparer(conso, cmp.offres_en_vigueur(self.catalogue.cat, jour), int(self.puissance_kva or 6),
-                           await self.base.lire_etat("contrat"), grille)
+                           await self.base.lire_etat("contrat"), grille, type_grille)
         contrat_mens = contrat_du(await self.base.contrats(), jour)
         res["mensualite"] = contrat_mens.mensualite if contrat_mens and contrat_mens.mensualite else None
         res["plages_hc"] = texte_plages
@@ -728,7 +797,7 @@ class Service:
         # Découverte : configurations conservées ; celles publiées avant et plus d'actualité sont effacées (charge vide)
         inst = self.resume_instantane()
         config = mq.decouverte(self.prm or "", cfg, inst.get("version"), ngtf=inst.get("ngtf"),
-                               avec_injection=inst.get("eait") is not None) if cfg.decouverte else []
+                               avec_injection=inst.get("eait") is not None, option=self.option_connue) if cfg.decouverte else []
         nouveaux = [t for t, _ in config]
         # Republiée seulement si elle change (ou change de broker), et au moins une fois par heure par sécurité :
         # moins de trafic, notamment à travers un pont Mosquitto
@@ -1077,6 +1146,14 @@ class Service:
         if self.cfg.publier_statistiques:
             await self.publier_statistiques()
 
+    def serie_statistique(self, couleur: str, tarif: str) -> tuple[str, str]:
+        """Identifiant et libellé d'une série : « bleu_hc » / « Bleu HC » en Tempo, « hc » / « HC » ou « base » / « Base »."""
+        if self.option == "BASE":
+            return "base", "Base"
+        if self.option == "HC":
+            return tarif.lower(), tarif
+        return f"{NOMS_COULEURS[couleur]}_{tarif.lower()}", f"{couleur.capitalize()} {tarif}"
+
     async def publier_statistiques(self) -> None:
         """Statistiques externes linky_tic:conso_<couleur>_<hc|hp> et linky_tic:cout_<couleur>_<hc|hp>."""
         depuis_txt = await self.base.lire_etat("statistiques_jusqua")
@@ -1084,7 +1161,7 @@ class Service:
         cumuls = await self.base.cumul_horaire(depuis)
         dernier = None
         for (couleur, tarif), lignes in cumuls.items():
-            nom = f"{NOMS_COULEURS[couleur]}_{tarif.lower()}"
+            nom, libelle_serie = self.serie_statistique(couleur, tarif)
             for genre, unite, champ_somme, libelle in (
                 ("conso", "kWh", 2, "Consommation"),
                 ("cout", "EUR", 4, "Coût"),
@@ -1093,7 +1170,7 @@ class Service:
                     "has_mean": False,
                     "mean_type": 0,
                     "has_sum": True,
-                    "name": f"Linky TIC {libelle} {couleur.capitalize()} {tarif}",
+                    "name": f"Linky TIC {libelle} {libelle_serie}",
                     "source": "linky_tic",
                     "statistic_id": f"linky_tic:{genre}_{nom}",
                     "unit_of_measurement": unite,
@@ -1141,6 +1218,8 @@ class Service:
             "capteur": self.nom_capteur,
             "ha_connecte": self.ha.connecte.is_set(),
             "source": self.cfg.source,
+            "option": self.option,
+            "option_forcee": self.cfg.option_tarifaire != "auto",
             "autonome": self.cfg.autonome,
             "configure": self.cfg.configure,
             "source_etat": self.source_etat,

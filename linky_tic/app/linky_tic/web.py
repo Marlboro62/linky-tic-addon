@@ -221,6 +221,12 @@ def application(service: Service) -> web.Application:
             abo, cta = num(corps.get("abonnement")), num(corps.get("cta")) or 0.0
         except (KeyError, ValueError, TypeError, AttributeError):
             raise web.HTTPBadRequest(text="Date de début ou montant illisible") from None
+        if not service.tempo:
+            # Base ou HC/HP : un ou deux prix (colonne Bleu), repris pour toutes les « couleurs »
+            hc, hp = prix[("BLEU", "HC")], prix[("BLEU", "HP")]
+            if service.option == "BASE":
+                hc = hp = hp if hp is not None else hc
+            prix = {(c, t): (hc if t == "HC" else hp) for c in COULEURS for t in TARIFS}
         remplis = [v for v in prix.values() if v is not None]
         if remplis and len(remplis) < len(prix):
             raise web.HTTPBadRequest(text="Grille incomplète : les six prix du kWh, ou aucun (abonnement seul)")

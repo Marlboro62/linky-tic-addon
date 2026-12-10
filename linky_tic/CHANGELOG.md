@@ -1,5 +1,19 @@
 # Journal des modifications
 
+## 0.8.0
+
+- **Options base et heures creuses (HC/HP)** : Linky TIC n'est plus réservé aux compteurs en option Tempo (demande sur le forum HACF).
+  - L'option est **lue sur le compteur** (NGTF : `BASE`, `H PLEINE/CREUSE`, `TEMPO`), ou forcée par la nouvelle option `option_tarifaire` (aussi dans l'onglet Configuration hors Home Assistant OS). Un changement d'option relance le calcul de l'historique.
+  - Index lus selon l'option : EASF01 en base ; EASF01 (HC) et EASF02 (HP) en heures creuses ; les six index en Tempo.
+  - Hors Tempo, aucune couleur de jour : les écrans affichent **Base**, ou **HC** et **HP**, sans colonnes ni légendes Bleu / Blanc / Rouge ; les pastilles de couleur du bandeau sont masquées.
+  - **Contrat** : les offres **Base** ou **HC/HP** du catalogue s'appliquent selon l'option (historique des grilles compris) ; la saisie manuelle demande un prix (base) ou deux (HC et HP).
+  - **Comparatif** : la grille saisie à la main est chiffrée dans l'option du compteur.
+  - **Statistiques Énergie** : `linky_tic:conso_base` / `cout_base`, ou `conso_hc`, `conso_hp`… hors Tempo.
+  - **Export MQTT et découverte** : entités **Index Base**, **Index HC** / **Index HP**, **Prix Base** ou **Prix HC** / **Prix HP** ; les prix Blanc et Rouge et la couleur d'hier ne sont plus publiés hors Tempo.
+  - Import des fichiers EDF hors Tempo : la courbe est reprise (heures creuses de 22 h à 6 h).
+- Démo locale : `LINKY_TIC_DEMO_OPTION=BASE` ou `HC` pour un compteur fictif dans une autre option.
+- Interface : l'onglet ouvert par un lien direct attend l'état de Linky TIC (option du compteur) avant de s'afficher.
+
 ## 0.7.1
 
 - **Prix Tempo dans l'export MQTT** (demande sur le forum HACF) : nouveau topic `prix` avec la grille en vigueur, `BLEU`, `BLANC` et `ROUGE` × `HC` et `HP` en €/kWh TTC, et l'abonnement mensuel. Ces valeurs suivent l'offre choisie dans **Contrat**, que le catalogue des offres tient à jour (ou vos prix saisis).

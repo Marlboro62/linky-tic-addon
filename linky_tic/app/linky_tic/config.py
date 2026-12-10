@@ -67,6 +67,8 @@ class Config:
     port_web: int = 8099
     port_direct: int = 8100
     # Source des valeurs du ZLinky : « ha » (entités de Home Assistant) ou « mqtt » (Zigbee2MQTT, sans Home Assistant)
+    # Option tarifaire : « auto » (lue dans NGTF), ou forcée : TEMPO, HC, BASE
+    option_tarifaire: str = "auto"
     source: str = "ha"
     source_mqtt: SourceMqtt = field(default_factory=SourceMqtt)
     # Hors Home Assistant OS (conteneur LXC…) : pas de Supervisor ; réglages faits dans l'interface (assistant)
@@ -106,6 +108,8 @@ def charger(chemin: str = "/data/options.json") -> Config:
     c.signaux = bool(opts.get("signaux", True))
     c.rte_ecowatt_cle = (opts.get("rte_ecowatt_cle") or "").strip()
     c.mode_demo = bool(opts.get("mode_demo", False))
+    o = str(opts.get("option_tarifaire") or "auto").strip().upper()
+    c.option_tarifaire = o if o in ("TEMPO", "HC", "BASE") else "auto"
     c.source = "mqtt" if str(opts.get("source") or "ha").strip().lower() == "mqtt" else "ha"
     c.source_mqtt = SourceMqtt.depuis_options(opts)
     c.cache_catalogue = os.environ.get("LINKY_TIC_CACHE_CATALOGUE", c.cache_catalogue)

@@ -227,10 +227,11 @@ def offres_en_vigueur(catalogue: Mapping[str, Any], jour: date) -> list[tuple[st
 
 
 def comparer(conso: Consommation, offres: Iterable[tuple[str, dict]], puissance: int,
-             actuel: Mapping[str, Any] | None = None, grille_actuelle: Mapping[str, Any] | None = None) -> dict[str, Any]:
+             actuel: Mapping[str, Any] | None = None, grille_actuelle: Mapping[str, Any] | None = None,
+             type_grille: str = "TEMPO") -> dict[str, Any]:
     """Coût de chaque offre sur la période, classé du moins cher au plus cher, et écart avec le contrat actuel.
 
-    `actuel` : contrat appliqué (fournisseur, offre, type) ; `grille_actuelle` : variante TEMPO saisie à la main
+    `actuel` : contrat appliqué (fournisseur, offre, type) ; `grille_actuelle` : variante (de type `type_grille`) saisie à la main
     (prix et abonnement en vigueur), utilisée si le contrat actuel n'est pas dans le catalogue."""
     mois = conso.jours / (365.25 / 12) if conso.jours else 0
     lignes = []
@@ -265,10 +266,11 @@ def comparer(conso: Consommation, offres: Iterable[tuple[str, dict]], puissance:
                 ref = l
                 break
     if ref is None and grille_actuelle:
-        r = chiffrer("TEMPO", grille_actuelle, conso)
+        r = chiffrer(type_grille, grille_actuelle, conso)
         if r:
             abonnement = float(grille_actuelle.get("subscription_price") or 0) * mois
-            ref = {"fournisseur": "Mon contrat", "offre": "grille saisie", "type": "TEMPO", "type_libelle": "Tempo",
+            ref = {"fournisseur": "Mon contrat", "offre": "grille saisie", "type": type_grille,
+                   "type_libelle": LIBELLES_TYPES.get(type_grille, type_grille),
                    "depuis": None, "abonnement_mois": float(grille_actuelle.get("subscription_price") or 0),
                    "energie": round(r[0], 2), "abonnement": round(abonnement, 2), "total": round(r[0] + abonnement, 2),
                    "par_mois": round((r[0] + abonnement) / mois, 2) if mois else None,

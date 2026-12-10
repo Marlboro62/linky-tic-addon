@@ -28,6 +28,31 @@ INDEX_TEMPO_DEFAUT: dict[str, tuple[str, str]] = {
     "easf06": ("ROUGE", "HP"),
 }
 
+# Option tarifaire du compteur (NGTF) : Tempo (6 index), heures creuses (2 index) ou base (1 index).
+# Hors Tempo, il n'y a pas de couleur : tout est rangé sous une seule « couleur » (BLEU) en interne, les écrans
+# affichent alors Base, HC ou HP, et une offre Base ou HC/HP remplit la grille de prix pour toutes les couleurs.
+OPTIONS = ("TEMPO", "HC", "BASE")
+INDEX_PAR_OPTION: dict[str, dict[str, tuple[str, str]]] = {
+    "TEMPO": INDEX_TEMPO_DEFAUT,
+    "HC": {"easf01": ("BLEU", "HC"), "easf02": ("BLEU", "HP")},
+    "BASE": {"easf01": ("BLEU", "HP")},
+}
+
+
+def option_depuis_ngtf(ngtf: str | None) -> str | None:
+    """NGTF du compteur (« TEMPO », « BASE », « H PLEINE/CREUSE »…) → option ; None si inconnue."""
+    s = " ".join(str(ngtf or "").upper().split())
+    if not s or s in ("UNKNOWN", "UNAVAILABLE", "NONE"):
+        return None
+    if "TEMPO" in s or "BBR" in s:
+        return "TEMPO"
+    if "BASE" in s:
+        return "BASE"
+    if "CREUSE" in s or "PLEINE" in s or "HC" in s or "HP" in s:
+        return "HC"
+    return None
+
+
 # Le jour Tempo commence à 6 h (heure de Paris)
 HEURE_DEBUT_JOUR_TEMPO = 6
 

@@ -78,7 +78,7 @@
       <div class="periodes" id="a-periodes"></div>
     </div>
     <div class="carte">
-      <h2>Répartition HC/HP et par couleur Tempo</h2>
+      <h2 id="titre-repartition">Répartition HC/HP et par couleur Tempo</h2>
       <div class="choix" id="a-rep-choix"></div>
       <div id="a-repartition" class="repartition"></div>
       <p class="note">Contrairement à MyElectricalData, la répartition HC/HP n'est pas simulée : elle vient des index du compteur (EASF01 à EASF06), comme sur la facture.</p>
@@ -226,7 +226,7 @@
     <div class="carte">
       <h2>Saisie manuelle d'une grille</h2>
       <p class="note">Chaque grille s'applique à partir de sa date de début, jusqu'à la suivante : saisissez-en une par changement
-        de prix, par exemple d'après votre facture (« Évolution au 01/02/26… »). Les six prix du kWh, l'abonnement, ou les deux.
+        de prix, par exemple d'après votre facture (« Évolution au 01/02/26… »). Les prix du kWh, l'abonnement, ou les deux.
         Après un enregistrement, tous les coûts sont recalculés.</p>
       <form id="f-prix">
         <div class="barre-outils">
@@ -236,10 +236,10 @@
         </div>
         <p class="note" id="prix-mode-note">Prix TTC en €/kWh et abonnement TTC par mois, comme sur la grille tarifaire du fournisseur.</p>
         <table class="grille-saisie">
-          <tr><th></th><th>Heures creuses</th><th>Heures pleines</th></tr>
-          <tr><th class="t-bleu">Bleu</th><td><input name="BLEU-HC" inputmode="decimal"></td><td><input name="BLEU-HP" inputmode="decimal"></td></tr>
-          <tr><th class="t-blanc">Blanc</th><td><input name="BLANC-HC" inputmode="decimal"></td><td><input name="BLANC-HP" inputmode="decimal"></td></tr>
-          <tr><th class="t-rouge">Rouge</th><td><input name="ROUGE-HC" inputmode="decimal"></td><td><input name="ROUGE-HP" inputmode="decimal"></td></tr>
+          <tr><th></th><th class="col-hc">Heures creuses</th><th id="prix-lib-hp">Heures pleines</th></tr>
+          <tr data-c="BLEU"><th class="t-bleu" id="prix-lib-bleu">Bleu</th><td class="col-hc"><input name="BLEU-HC" inputmode="decimal"></td><td><input name="BLEU-HP" inputmode="decimal"></td></tr>
+          <tr data-c="BLANC"><th class="t-blanc">Blanc</th><td class="col-hc"><input name="BLANC-HC" inputmode="decimal"></td><td><input name="BLANC-HP" inputmode="decimal"></td></tr>
+          <tr data-c="ROUGE"><th class="t-rouge">Rouge</th><td class="col-hc"><input name="ROUGE-HC" inputmode="decimal"></td><td><input name="ROUGE-HP" inputmode="decimal"></td></tr>
         </table>
         <div class="barre-outils">
           <label>Abonnement <input name="abonnement" inputmode="decimal" size="8"> €/mois</label>
@@ -377,6 +377,7 @@
           <label><input type="radio" name="source" value="mqtt"> Zigbee2MQTT (MQTT), directement</label>
           <label><input type="radio" name="source" value="ha"> Entités de Home Assistant</label>
         </div>
+        <label>Option tarifaire du compteur <select name="option_tarifaire"><option value="auto">Lue sur le compteur (automatique)</option><option value="TEMPO">Tempo</option><option value="HC">Heures creuses (HC/HP)</option><option value="BASE">Base</option></select><span class="aide note">À forcer seulement si la TIC ne l'indique pas</span></label>
         <h3 style="grid-column:1/-1;margin:8px 0 0">Zigbee2MQTT</h3>
         <label>Broker MQTT <input name="zlinky_mqtt_hote" placeholder="192.168.1.9"><span class="aide note">Celui où Zigbee2MQTT publie le ZLinky</span></label>
         <label>Port <input name="zlinky_mqtt_port" type="number" min="1" max="65535" value="1883"></label>

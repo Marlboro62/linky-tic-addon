@@ -179,6 +179,14 @@ def couleurs_depuis_index(index: Mapping[date, tuple[int, ...]]) -> dict[date, s
     return out
 
 
+def _cles(correspondance: Mapping[str, tuple[str, str]]) -> dict[tuple[str, str], str]:
+    """(couleur, tarif) → index ; un seul index (option base) : toute la consommation y va."""
+    if len(correspondance) == 1:
+        seul = next(iter(correspondance))
+        return {(c, t): seul for c in COULEURS for t in ("HC", "HP")}
+    return {v: k for k, v in correspondance.items()}
+
+
 def complements_index(
     courbe: Mapping[datetime, float],
     couleurs: Mapping[date, str],
@@ -189,7 +197,7 @@ def complements_index(
     d'après les index EDF du jour (précision : le kWh), placée à la fin de la journée."""
     if not courbe:
         return []
-    cle_de = {v: k for k, v in correspondance.items()}
+    cle_de = _cles(correspondance)
     par_jour: dict[date, dict[str, float]] = {}
     nombre: dict[date, int] = {}
     for debut, w in courbe.items():
@@ -227,7 +235,7 @@ def releves_synthetiques(
 
     Retour : relevés par index (instants de fin de demi-heure) et compte des demi-heures écartées
     (couleur inconnue, ou après le premier relevé réel)."""
-    cle_de = {v: k for k, v in correspondance.items()}
+    cle_de = _cles(correspondance)
     # Fin du raccord : le plus ancien premier relevé réel parmi les six index (sinon : pas de raccord)
     debuts_reels = [r[0] for r in premiers_reels.values() if r]
     limite = min(debuts_reels) if debuts_reels else None
@@ -279,7 +287,7 @@ def releves_index_journaliers(
     """Avant la courbe (date `avant`), un relevé par jour à 0 h tiré des index EDF (précision : le kWh).
 
     Ils sont décalés pour prolonger sans saut la série reconstruite depuis la courbe (ou le premier relevé réel)."""
-    cle_de = {v: k for k, v in correspondance.items()}
+    cle_de = _cles(correspondance)
     out: dict[str, list[Releve]] = {}
     for i, ct in enumerate(COLONNES_INDEX):
         cle = cle_de.get(ct)

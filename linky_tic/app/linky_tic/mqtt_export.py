@@ -216,18 +216,23 @@ def _gabarit(champ: str, composant: str, options: str = "") -> str:
 _NOMS_COULEURS = {"BLEU": "Bleu", "BLANC": "Blanc", "ROUGE": "Rouge"}
 
 
-def nom_index(i: int, ngtf: str | None) -> tuple[str, bool]:
-    """(nom, activée par défaut) de l'index EASF0i : « Index HC Bleu » en Tempo, sinon « Index EASF0i »."""
-    if ngtf and "TEMPO" in ngtf.upper():
-        from .tarifs import INDEX_TEMPO_DEFAUT
+def nom_index(i: int, ngtf: str | None, option: str | None = None) -> tuple[str, bool]:
+    """(nom, activée par défaut) de l'index EASF0i selon l'option du compteur (forcée, sinon lue dans NGTF) :
+    « Index HC Bleu » en Tempo, « Index HC » / « Index HP » en heures creuses, « Index Base », sinon « Index EASF0i »."""
+    from .tarifs import INDEX_PAR_OPTION, option_depuis_ngtf
 
-        couleur, tarif = INDEX_TEMPO_DEFAUT[f"easf{i:02d}"]
-        return f"Index {tarif} {_NOMS_COULEURS[couleur]}", True
+    option = option or option_depuis_ngtf(ngtf)
+    cle = f"easf{i:02d}"
+    if option in INDEX_PAR_OPTION and cle in INDEX_PAR_OPTION[option]:
+        couleur, tarif = INDEX_PAR_OPTION[option][cle]
+        if option == "TEMPO":
+            return f"Index {tarif} {_NOMS_COULEURS[couleur]}", True
+        return ("Index Base" if option == "BASE" else f"Index {tarif}"), True
     return f"Index EASF{i:02d}", False
 
 
 def decouverte(prm: str, cfg: ConfigMqtt, version: str | None = None, ngtf: str | None = None,
-               avec_injection: bool = False) -> list[tuple[str, str]]:
+               avec_injection: bool = False, option: str | None = None) -> list[tuple[str, str]]:
     """Messages de découverte Home Assistant : un appareil « Linky TIC », ses capteurs et capteurs binaires.
     `ngtf` : offre lue sur le compteur (noms des index) ; `avec_injection` : index d'injection présent."""
     prm = prm or "inconnu"
@@ -235,12 +240,24 @@ def decouverte(prm: str, cfg: ConfigMqtt, version: str | None = None, ngtf: str 
     appareil = {"identifiers": [noeud], "name": "Linky TIC", "manufacturer": "Enedis (TIC du Linky)",
                 "model": "Compteur Linky", "serial_number": prm, "sw_version": version}
     dispo = {"availability_topic": f"{base}/etat", "availability_template": "{{ 'online' if value_json.en_ligne else 'offline' }}"}
+    from .tarifs import option_depuis_ngtf
+
+    option_connue = option or option_depuis_ngtf(ngtf)  # inconnue : index nommés EASF0i, désactivés
+    option = option_connue or "TEMPO"
     out = []
     for cle, composant, sujet, nom, champ, unite, classe, etat, icone, options in ENTITES:
         if "injection" in options and not avec_injection:
             continue
+        if option != "TEMPO":
+            # Base, HC/HP : une seule grille (« couleur » BLEU), pas de couleur de jour du compteur
+            if cle in ("couleur_hier",) or cle.startswith(("prix_blanc", "prix_rouge")):
+                continue
+            if option == "BASE" and (cle.endswith(("_hc", "_hp")) and cle.startswith("conso_") or cle == "prix_bleu_hc"):
+                continue
+            if cle.startswith("prix_bleu_"):
+                nom = "Prix Base" if option == "BASE" else f"Prix {cle[-2:].upper()}"
         if cle.startswith("index_") and cle[6:].isdigit():
-            nom, active = nom_index(int(cle[6:]), ngtf)
+            nom, active = nom_index(int(cle[6:]), ngtf, option_connue)
             options = "" if active else "off"
         c: dict[str, Any] = {"name": nom, "unique_id": f"{noeud}_{cle}", "state_topic": f"{base}/{sujet}",
                              "value_template": _gabarit(champ, composant, options), "device": appareil,

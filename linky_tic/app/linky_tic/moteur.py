@@ -77,6 +77,7 @@ class Donnees:
     smaxsn_veille: list[Releve] = field(default_factory=list)
     ccasn: list[Releve] = field(default_factory=list)
     puissance_souscrite_kva: float | None = None
+    tempo: bool = True  # hors Tempo (Base, HC/HP) : aucune couleur de jour
 
 
 @dataclass
@@ -100,7 +101,9 @@ def calculer(d: Donnees, premier: date, dernier: date) -> Resultat:
     couleurs: dict[date, tuple[str, str]] = {}
     j = premier - timedelta(days=1)
     while j <= dernier:
-        if j in d.couleurs:
+        if not d.tempo:
+            pass
+        elif j in d.couleurs:
             couleurs[j] = d.couleurs[j]
         else:
             c = couleur_depuis_conso(horaires, d.correspondance, j)

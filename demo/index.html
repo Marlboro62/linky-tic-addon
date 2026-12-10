@@ -47,6 +47,7 @@
   <button data-onglet="reseau">Réseau</button>
   <button data-onglet="exports">Exports</button>
   <button data-onglet="etat">État</button>
+  <button data-onglet="config" id="nav-config" hidden>⚙️ Configuration</button>
 </nav>
 <main>
   <section id="accueil" class="onglet actif">
@@ -77,7 +78,7 @@
       <div class="periodes" id="a-periodes"></div>
     </div>
     <div class="carte">
-      <h2>Répartition HC/HP et par couleur Tempo</h2>
+      <h2 id="titre-repartition">Répartition HC/HP et par couleur Tempo</h2>
       <div class="choix" id="a-rep-choix"></div>
       <div id="a-repartition" class="repartition"></div>
       <p class="note">Contrairement à MyElectricalData, la répartition HC/HP n'est pas simulée : elle vient des index du compteur (EASF01 à EASF06), comme sur la facture.</p>
@@ -225,7 +226,7 @@
     <div class="carte">
       <h2>Saisie manuelle d'une grille</h2>
       <p class="note">Chaque grille s'applique à partir de sa date de début, jusqu'à la suivante : saisissez-en une par changement
-        de prix, par exemple d'après votre facture (« Évolution au 01/02/26… »). Les six prix du kWh, l'abonnement, ou les deux.
+        de prix, par exemple d'après votre facture (« Évolution au 01/02/26… »). Les prix du kWh, l'abonnement, ou les deux.
         Après un enregistrement, tous les coûts sont recalculés.</p>
       <form id="f-prix">
         <div class="barre-outils">
@@ -235,10 +236,10 @@
         </div>
         <p class="note" id="prix-mode-note">Prix TTC en €/kWh et abonnement TTC par mois, comme sur la grille tarifaire du fournisseur.</p>
         <table class="grille-saisie">
-          <tr><th></th><th>Heures creuses</th><th>Heures pleines</th></tr>
-          <tr><th class="t-bleu">Bleu</th><td><input name="BLEU-HC" inputmode="decimal"></td><td><input name="BLEU-HP" inputmode="decimal"></td></tr>
-          <tr><th class="t-blanc">Blanc</th><td><input name="BLANC-HC" inputmode="decimal"></td><td><input name="BLANC-HP" inputmode="decimal"></td></tr>
-          <tr><th class="t-rouge">Rouge</th><td><input name="ROUGE-HC" inputmode="decimal"></td><td><input name="ROUGE-HP" inputmode="decimal"></td></tr>
+          <tr><th></th><th class="col-hc">Heures creuses</th><th id="prix-lib-hp">Heures pleines</th></tr>
+          <tr data-c="BLEU"><th class="t-bleu" id="prix-lib-bleu">Bleu</th><td class="col-hc"><input name="BLEU-HC" inputmode="decimal"></td><td><input name="BLEU-HP" inputmode="decimal"></td></tr>
+          <tr data-c="BLANC"><th class="t-blanc">Blanc</th><td class="col-hc"><input name="BLANC-HC" inputmode="decimal"></td><td><input name="BLANC-HP" inputmode="decimal"></td></tr>
+          <tr data-c="ROUGE"><th class="t-rouge">Rouge</th><td class="col-hc"><input name="ROUGE-HC" inputmode="decimal"></td><td><input name="ROUGE-HP" inputmode="decimal"></td></tr>
         </table>
         <div class="barre-outils">
           <label>Abonnement <input name="abonnement" inputmode="decimal" size="8"> €/mois</label>
@@ -363,6 +364,44 @@
       <div class="entete-carte"><h2>👁️ Messages MQTT</h2><button id="mq-lire" class="secondaire">Actualiser</button></div>
       <p class="note">Derniers messages conservés sur le broker, tels que les voit un abonné.</p>
       <div id="mq-messages"></div>
+    </div>
+  </section>
+
+  <section id="config" class="onglet">
+    <div class="carte">
+      <div class="entete-carte"><h2>⚙️ Configuration</h2><span class="note" id="cf-etat"></span></div>
+      <div id="cf-bienvenue" class="pp-annonce" hidden>👋 <b>Bienvenue dans Linky TIC.</b> Indiquez où lire votre ZLinky : les calculs démarrent dès l'enregistrement.</div>
+      <form id="f-config" class="formulaire">
+        <div class="ligne-cases" style="grid-column:1/-1">
+          <b>Où lire le ZLinky ?</b>
+          <label><input type="radio" name="source" value="mqtt"> Zigbee2MQTT (MQTT), directement</label>
+          <label><input type="radio" name="source" value="ha"> Entités de Home Assistant</label>
+        </div>
+        <label>Option tarifaire du compteur <select name="option_tarifaire"><option value="auto">Lue sur le compteur (automatique)</option><option value="TEMPO">Tempo</option><option value="HC">Heures creuses (HC/HP)</option><option value="BASE">Base</option></select><span class="aide note">À forcer seulement si la TIC ne l'indique pas</span></label>
+        <h3 style="grid-column:1/-1;margin:8px 0 0">Zigbee2MQTT</h3>
+        <label>Broker MQTT <input name="zlinky_mqtt_hote" placeholder="192.168.1.9"><span class="aide note">Celui où Zigbee2MQTT publie le ZLinky</span></label>
+        <label>Port <input name="zlinky_mqtt_port" type="number" min="1" max="65535" value="1883"></label>
+        <label>Topic du ZLinky <input name="zlinky_mqtt_topic" placeholder="zigbee2mqtt/Lixee"><span class="aide note">zigbee2mqtt/ suivi du nom de l'appareil</span></label>
+        <label>Utilisateur <input name="zlinky_mqtt_utilisateur" autocomplete="off"></label>
+        <label>Mot de passe <input name="zlinky_mqtt_mot_de_passe" type="password" autocomplete="new-password"></label>
+        <div class="ligne-cases" style="grid-column:1/-1">
+          <label><input type="checkbox" name="zlinky_mqtt_tls"> TLS</label>
+          <button type="button" class="secondaire" id="cf-tester-mqtt">Tester le broker</button>
+          <span class="note" id="cf-res-mqtt"></span>
+        </div>
+        <h3 style="grid-column:1/-1;margin:8px 0 0">Home Assistant <span class="note">(facultatif avec Zigbee2MQTT)</span></h3>
+        <p class="note" style="grid-column:1/-1;margin:0">Sert au capteur de la carte content-card-linky, aux statistiques Énergie par couleur et aux notifications. Jeton : profil Home Assistant › Sécurité › Jetons d'accès longue durée.</p>
+        <label>Adresse <input name="ha_url" placeholder="http://192.168.1.10:8123"></label>
+        <label>Jeton d'accès longue durée <input name="ha_jeton" type="password" autocomplete="new-password"></label>
+        <div class="ligne-cases" style="grid-column:1/-1">
+          <button type="button" class="secondaire" id="cf-tester-ha">Tester Home Assistant</button>
+          <span class="note" id="cf-res-ha"></span>
+        </div>
+      </form>
+      <div class="barre-outils" style="margin-top:10px">
+        <button id="cf-enregistrer">Enregistrer et redémarrer</button>
+        <span class="note" id="cf-statut"></span>
+      </div>
     </div>
   </section>
 

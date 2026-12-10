@@ -75,7 +75,7 @@ def _puissance(t: datetime, couleur: str, rng: random.Random) -> float:
     return max(120.0, w * rng.gauss(1.0, 0.12))
 
 
-def donnees_demo(fin: datetime, jours: int = 400, graine: int = 62) -> DonneesEdf:
+def donnees_demo(fin: datetime, jours: int = 400, graine: int = 62, option: str = "TEMPO") -> DonneesEdf:
     """Courbe à la demi-heure, index à 0 h et puissance max de chaque jour, jusqu'à `fin` (exclue)."""
     rng = random.Random(graine)
     premier = fin.astimezone(PARIS).date() - timedelta(days=jours)
@@ -92,7 +92,8 @@ def donnees_demo(fin: datetime, jours: int = 400, graine: int = 62) -> DonneesEd
         couleur = couleurs[jour_tempo(t)]
         w = round(_puissance(t, couleur, rng))
         d.courbe[t] = w
-        index[colonne[(couleur, "HC" if est_heure_creuse_tempo(t) else "HP")]] += w * 0.5 / 1000
+        tarif = "HC" if est_heure_creuse_tempo(t) else "HP"
+        index[colonne[(couleur, tarif) if option == "TEMPO" else ("BLEU", "HP" if option == "BASE" else tarif)]] += w * 0.5 / 1000
         j = local.date()
         d.pmax[j] = max(d.pmax.get(j, 0), round(w * rng.uniform(1.15, 1.45), -1))
         t += DEMI_HEURE
@@ -109,8 +110,9 @@ def stge_demo(couleur_jour: str | None, couleur_demain: str | None) -> str:
 class HADemo:
     """Remplace le client Home Assistant : états fictifs du ZLinky, rien n'est lu ni écrit dans HA."""
 
-    def __init__(self, couleurs: dict[date, str]):
+    def __init__(self, couleurs: dict[date, str], option: str = "TEMPO"):
         self.couleurs = couleurs
+        self.option = option
         self.connecte = asyncio.Event()
         self.version = "démo"
 
@@ -129,7 +131,9 @@ class HADemo:
         tarif = "HC" if est_heure_creuse_tempo(maintenant) else "HP"
         e = {"sensor.lixee_site_id": PRM_DEMO, "sensor.lixee_pref": str(PUISSANCE_DEMO),
              "sensor.lixee_status_register": stge_demo(couleur, demain),
-             "sensor.lixee_current_price": f"{tarif} {couleur}", "sensor.lixee_current_tarif": "TEMPO",
+             "sensor.lixee_current_price": f"{tarif} {couleur}" if self.option == "TEMPO" else
+             ("BASE" if self.option == "BASE" else f"HEURES {'CREUSES' if tarif == 'HC' else 'PLEINES'}"),
+             "sensor.lixee_current_tarif": {"TEMPO": "TEMPO", "BASE": "BASE", "HC": "H PLEINE/CREUSE"}[self.option],
              "sensor.lixee_sinsts": "1250"}
         instant = maintenant.isoformat()
         return [{"entity_id": k, "state": v, "last_changed": instant} for k, v in e.items()]
@@ -166,10 +170,12 @@ async def preparer(service, jours: int = 400) -> None:
     await service.lire_etats_initiaux()
     service.noter("Mode démo : génération d'un an de données fictives…")
     fin = datetime.now(UTC).replace(minute=0 if datetime.now(UTC).minute < 30 else 30, second=0, microsecond=0)
-    d = donnees_demo(fin, jours)
+    option = getattr(service.ha, "option", "TEMPO")
+    d = donnees_demo(fin, jours, option=option)
     await service.importer_donnees_edf(d, attendre=True)
+    offre, type_ = {"TEMPO": ("Tempo", "TEMPO"), "BASE": ("Tarif Bleu", "BASE"), "HC": ("Tarif Bleu", "HC_HP")}[option]
     try:
-        await service.appliquer_contrat("EDF", "Tempo", "TEMPO", PUISSANCE_DEMO, remplacer=True)
+        await service.appliquer_contrat("EDF", offre, type_, PUISSANCE_DEMO, remplacer=True)
     except ValueError as e:
         service.noter(f"Mode démo : offre EDF Tempo introuvable dans le catalogue ({e})", "warning")
     premier = min(d.index)
@@ -209,7 +215,8 @@ async def principal_pc() -> None:  # pragma: no cover (lancement manuel)
     cfg.dossier_sauvegardes = os.path.join(tempfile.gettempdir(), "linky_tic_demo_sauvegardes")
     base = await Base.ouvrir(dsn)
     couleurs = calendrier_tempo(date.today() - timedelta(days=420), date.today() + timedelta(days=2))
-    service = Service(cfg, base, HADemo(couleurs))
+    # LINKY_TIC_DEMO_OPTION=BASE ou HC : compteur fictif dans une autre option que Tempo
+    service = Service(cfg, base, HADemo(couleurs, os.environ.get("LINKY_TIC_DEMO_OPTION", "TEMPO").upper()))
     runner = web.AppRunner(application(service))
     await runner.setup()
     port = int(os.environ.get("PORT_WEB", "8099"))

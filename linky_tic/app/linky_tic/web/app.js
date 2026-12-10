@@ -58,7 +58,7 @@ function barresEmpilees(el, jours, { hauteur } = {}) {
     if (!j.total_kwh) s += `<rect x="${x}" y="${H - b - 2}" width="${lb}" height="2" fill="var(--bord)"/>`;
     if (jours.length <= 40 && (jours.length <= 16 || i % 2 === 0)) s += `<text x="${x + lb / 2}" y="${H - 6}" text-anchor="middle">${jourFr(j.jour, { day: "2-digit", month: "2-digit" })}</text>`;
     textes[i] = `<b>${jourFr(j.jour, { weekday: "long", day: "numeric", month: "long" })}</b>${j.couleur ? ` · <span class="t-${j.couleur.toLowerCase()}">${LIB[j.couleur]}</span>` : ""}<br>`
-      + `Total ${nf(j.total_kwh, 2)} kWh · HC ${nf(j.hc_kwh, 2)} · HP ${nf(j.hp_kwh, 2)}<br>Coût ${eur(j.cout)}`
+      + `Total ${nf(j.total_kwh, 2)} kWh${ETAT?.option === "BASE" ? "" : ` · HC ${nf(j.hc_kwh, 2)} · HP ${nf(j.hp_kwh, 2)}`}<br>Coût ${eur(j.cout)}`
       + (j.complet ? "" : "<br><i>journée incomplète</i>");
   });
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${s}</svg>`;
@@ -67,6 +67,15 @@ function barresEmpilees(el, jours, { hauteur } = {}) {
 
 /* ------------------------------------------------------------ en-tête */
 let ETAT = null;
+// Option du compteur → type d'offre du catalogue ; hors Tempo, libellé d'une « série » (couleur, tarif) interne
+const TYPE_OPTION = { TEMPO: "TEMPO", HC: "HC_HP", BASE: "BASE" };
+const horsTempo = () => ETAT && ETAT.option && ETAT.option !== "TEMPO";
+const serie = (c, t) => (!horsTempo() ? `${LIB[c]} ${t}` : ETAT.option === "BASE" ? "Base" : t);
+// Séries affichées : six en Tempo, HC et HP (couleur interne BLEU) en heures creuses, une seule en base
+const COUL_AFF = () => (horsTempo() ? ["BLEU"] : COUL);
+const TARIFS_AFF = () => (horsTempo() && ETAT.option === "BASE" ? ["HP"] : ["HC", "HP"]);
+const SERIES_AFF = () => COUL_AFF().flatMap((c) => TARIFS_AFF().map((t) => [c, t]));
+const libOption = () => ({ TEMPO: "Tempo", HC: "heures creuses", BASE: "base" })[ETAT?.option || "TEMPO"];
 async function chargerEtat() {
   ETAT = await api("api/etat");
   $("#bandeau-demo").hidden = !ETAT.mode_demo;
@@ -74,6 +83,16 @@ async function chargerEtat() {
   if (ETAT.autonome && ETAT.configure === false && !ETAT.mode_demo && !document.getElementById("config").classList.contains("actif")) ouvrir("config");
   $("#prm").textContent = ETAT.prm ? `PRM ${ETAT.prm} · ${nf(ETAT.puissance_souscrite_kva, 0)} kVA` : "";
   const p = (el, lib, c) => { el.className = "pastille " + (c || ""); el.textContent = `${lib} : ${c ? LIB[c] : "non annoncé"}`; };
+  $("#p-jour").hidden = $("#p-demain").hidden = horsTempo();
+  // Légendes des graphiques et titres : sans couleur hors Tempo
+  document.querySelectorAll(".legende i[class^='c-']").forEach((i) => {
+    const [, c, t] = i.className.split("-"), sp = i.parentElement;
+    if (!sp.dataset.lib) sp.dataset.lib = sp.textContent;
+    sp.hidden = horsTempo() && (c !== "bleu" || (ETAT.option === "BASE" && t === "hc"));
+    sp.lastChild.textContent = horsTempo() ? serie(c.toUpperCase(), t.toUpperCase()) : sp.dataset.lib;
+  });
+  $("#titre-repartition").textContent = horsTempo() ? "Répartition HC/HP" : "Répartition HC/HP et par couleur Tempo";
+  $("#titre-repartition").parentElement.hidden = ETAT.option === "BASE";  // une seule série : rien à répartir
   p($("#p-jour"), "Aujourd'hui", ETAT.couleur_jour);
   p($("#p-demain"), "Demain", ETAT.couleur_demain);
   if (ETAT.couleur_demain_source === "rte") {
@@ -95,11 +114,11 @@ async function accueil() {
   const moisCout = jours.filter((j) => j.jour >= iso(new Date()).slice(0, 8) + "01").reduce((s, j) => s + (j.cout || 0), 0);
   $("#tuiles").innerHTML = [
     tuile(hier ? "Hier · " + jourFr(hier.jour, { weekday: "long" }) : "Hier", nf(a.yesterday, 2), "kWh", pts(eur(hier?.cout), evo(a.yesterday_evolution, "vs la veille"))),
-    tuile("HC / HP hier", `${nf(a.yesterday_HC, 1)} / ${nf(a.yesterday_HP, 1)}`, "kWh", hier?.couleur ? `Jour <span class="t-${hier.couleur.toLowerCase()}">${LIB[hier.couleur]}</span>` : ""),
+    ETAT?.option === "BASE" ? "" : tuile("HC / HP hier", `${nf(a.yesterday_HC, 1)} / ${nf(a.yesterday_HP, 1)}`, "kWh", hier?.couleur ? `Jour <span class="t-${hier.couleur.toLowerCase()}">${LIB[hier.couleur]}</span>` : ""),
     tuile("Semaine en cours", nf(a.current_week, 1), "kWh", `${nf(a.last_week, 1)} kWh la semaine dernière`),
     tuile("Mois en cours", nf(a.current_month, 1), "kWh", pts(eur(moisCout), evo(a.current_month_evolution, "sur un an"))),
     tuile("Mois dernier", nf(a.last_month, 0), "kWh", evo(a.monthly_evolution, "sur un an")),
-    tuile(`Année ${new Date().getFullYear()}`, nf(a.current_year, 0), "kWh", `Part HP : ${a.peak_offpeak_percent >= 0 ? nf(a.peak_offpeak_percent, 1) + " %" : "—"}`),
+    tuile(`Année ${new Date().getFullYear()}`, nf(a.current_year, 0), "kWh", ETAT?.option === "BASE" ? "" : `Part HP : ${a.peak_offpeak_percent >= 0 ? nf(a.peak_offpeak_percent, 1) + " %" : "—"}`),
     tuile("Puissance max hier", hier?.pmax_va ? nf(hier.pmax_va / 1000, 2) : "—", "kVA", hier?.pmax_heure ? `à ${heureFr(hier.pmax_heure)}` : ""),
   ].join("");
   barresEmpilees($("#graphe-accueil"), jours);
@@ -273,7 +292,7 @@ function cartesPeriodes(P) {
       <div class="dates">📅 ${jourFr(p.debut, { day: "2-digit", month: "2-digit", year: "numeric" })} → ${jourFr(p.finEff, { day: "2-digit", month: "2-digit", year: "numeric" })}</div>
       <div class="total">${fmtU(cur.s, U ? 2 : 1)}</div>
       ${evo !== null ? `<div class="${evo > 0 ? "hausse" : "baisse"}">${evo > 0 ? "↗ +" : "↘ "}${nf(evo, 1)} % <span class="note">vs même période N-1</span></div>` : `<div class="note">pas de comparaison N-1 (données incomplètes)</div>`}
-      <div class="detail">HC ${fmtU(hc)} · HP ${fmtU(hp)}<br>
+      <div class="detail">${ETAT?.option === "BASE" ? "" : `HC ${fmtU(hc)} · HP ${fmtU(hp)}<br>`}
         ${U ? `Prix moyen : ${kwh ? nf(cur.s / kwh, 4) : "—"} €/kWh` : `Moyenne : ${nf(cur.s / Math.max(1, cur.n), 2)} kWh/jour`}<br>
         ${cur.n} jour${cur.n > 1 ? "s" : ""} de données sur ${attendus}</div></div>`;
   }).join("");
@@ -283,13 +302,13 @@ function dessinerAnalyses(P, U) {
   choix($("#a-rep-choix"), P.map((p) => ({ cle: p.nom, nom: p.nom, c: p.c })), [CONSO.rep], (n) => { CONSO.rep = n[0]; dessinerConso(); });
   const pr = P.find((p) => p.nom === CONSO.rep);
   const hc = somme(pr.debut, pr.finEff, "hc").s, hp = somme(pr.debut, pr.finEff, "hp").s;
-  const lignes = COUL.map((c) => {
-    const jc = CONSO.jours.filter((j) => j.jour >= pr.debut && j.jour <= pr.finEff && j.couleur === c).length;
+  const lignes = COUL_AFF().map((c) => {
+    const jc = CONSO.jours.filter((j) => j.jour >= pr.debut && j.jour <= pr.finEff && (horsTempo() ? j.total_kwh !== null : j.couleur === c)).length;
     const vhc = somme(pr.debut, pr.finEff, `${c}-HC`).s, vhp = somme(pr.debut, pr.finEff, `${c}-HP`).s;
-    return `<tr><td><i class="puce ${c}"></i>${LIB[c]}</td><td>${jc}</td><td>${fmtU(vhc)}</td><td>${fmtU(vhp)}</td><td><b>${fmtU(vhc + vhp)}</b></td><td>${hc + hp ? nf(((vhc + vhp) / (hc + hp)) * 100, 1) + " %" : "—"}</td></tr>`;
+    return `<tr><td>${horsTempo() ? `Option ${libOption()}` : `<i class="puce ${c}"></i>${LIB[c]}`}</td><td>${jc}</td><td>${fmtU(vhc)}</td><td>${fmtU(vhp)}</td><td><b>${fmtU(vhc + vhp)}</b></td><td>${hc + hp ? nf(((vhc + vhp) / (hc + hp)) * 100, 1) + " %" : "—"}</td></tr>`;
   }).join("");
   $("#a-repartition").innerHTML = `<div>${anneau(hc, hp)}<div class="legende" style="justify-content:center"><span><i style="background:var(--hc)"></i>HC ${fmtU(hc)}</span><span><i style="background:var(--hp)"></i>HP ${fmtU(hp)}</span></div></div>
-    <div class="tableau-defile"><table><thead><tr><th>Couleur</th><th>Jours</th><th>HC</th><th>HP</th><th>Total</th><th>Part</th></tr></thead><tbody>${lignes}</tbody></table>
+    <div class="tableau-defile"><table><thead><tr><th>${horsTempo() ? "Option" : "Couleur"}</th><th>Jours</th><th>HC</th><th>HP</th><th>Total</th><th>Part</th></tr></thead><tbody>${lignes}</tbody></table>
     ${U ? "<p class=\"note\">Coût par couleur : kWh de chaque index × prix de la grille en vigueur ce jour-là.</p>" : ""}</div>`;
 
   // 3. Comparaison mensuelle par année civile
@@ -544,12 +563,13 @@ async function contratUI() {
   $("#o-actuel").innerHTML = c
     ? `<span>Offre appliquée : <b>${esc(c.fournisseur)} · ${esc(c.offre)} · ${c.puissance} kVA</b></span><span>le ${new Date(c.applique_le).toLocaleDateString("fr-FR")}</span><span>${c.grilles} grille(s) datée(s)</span>`
     : "<span>Aucune offre du catalogue appliquée : les prix viennent de la saisie manuelle ci-dessous.</span>";
-  const tempo = resume.fournisseurs.filter((f) => f.types.TEMPO);
-  const autres = resume.fournisseurs.filter((f) => !f.types.TEMPO);
+  const typeOk = TYPE_OPTION[ETAT?.option || "TEMPO"], nomType = resume.types?.[typeOk] || typeOk;
+  const tempo = resume.fournisseurs.filter((f) => f.types[typeOk]);
+  const autres = resume.fournisseurs.filter((f) => !f.types[typeOk]);
   const sel = $("#o-fournisseur");
   const choisi = c?.fournisseur || (tempo[0] && tempo[0].nom);
-  sel.innerHTML = `<optgroup label="Avec une offre Tempo">${tempo.map((f) => `<option${f.nom === choisi ? " selected" : ""}>${esc(f.nom)}</option>`).join("")}</optgroup>`
-    + `<optgroup label="Sans offre Tempo">${autres.map((f) => `<option>${esc(f.nom)}</option>`).join("")}</optgroup>`;
+  sel.innerHTML = `<optgroup label="Avec une offre ${esc(nomType)}">${tempo.map((f) => `<option${f.nom === choisi ? " selected" : ""}>${esc(f.nom)}</option>`).join("")}</optgroup>`
+    + `<optgroup label="Sans offre ${esc(nomType)}">${autres.map((f) => `<option>${esc(f.nom)}</option>`).join("")}</optgroup>`;
   await contratOffres(c, etat.puissance_compteur);
   $("#o-abonnements").innerHTML = etat.abonnements.length
     ? `<h3 class="sous-titre">Abonnements appliqués</h3><table><thead><tr><th>À partir du</th><th>Abonnement</th></tr></thead><tbody>${etat.abonnements.map((a) => `<tr><td>${a.debut === "2000-01-01" ? "origine" : dateFr(a.debut)}</td><td>${eur(a.montant)}/mois</td></tr>`).join("")}</tbody></table>`
@@ -564,20 +584,22 @@ async function contratOffres(c, kvaCompteur) {
   const so = $("#o-offre");
   const cle = (o) => `${o.offer_type}|${o.offer_name}`;
   const uniques = [...new Map(offres.map((o) => [cle(o), o])).values()];
-  const tempo = uniques.filter((o) => o.offer_type === "TEMPO"), autres = uniques.filter((o) => o.offer_type !== "TEMPO");
+  // Offres applicables : celles du type de l'option du compteur (Tempo, HC/HP ou Base)
+  const typeOk = TYPE_OPTION[ETAT?.option || "TEMPO"], nomType = CAT.resume?.types[typeOk] || typeOk;
+  const tempo = uniques.filter((o) => o.offer_type === typeOk), autres = uniques.filter((o) => o.offer_type !== typeOk);
   const voulue = c?.offre ? `${c.type || "TEMPO"}|${c.offre}` : null;
-  const opt = (o) => `<option value="${esc(cle(o))}"${cle(o) === voulue ? " selected" : ""}>${esc(o.offer_name)}${o.offer_type !== "TEMPO" ? ` (${CAT.resume?.types[o.offer_type] || o.offer_type})` : ""}</option>`;
-  so.innerHTML = (tempo.length ? `<optgroup label="Offres Tempo (applicables)">${tempo.map(opt).join("")}</optgroup>` : "")
+  const opt = (o) => `<option value="${esc(cle(o))}"${cle(o) === voulue ? " selected" : ""}>${esc(o.offer_name)}${o.offer_type !== typeOk ? ` (${CAT.resume?.types[o.offer_type] || o.offer_type})` : ""}</option>`;
+  so.innerHTML = (tempo.length ? `<optgroup label="Offres ${esc(nomType)} (applicables)">${tempo.map(opt).join("")}</optgroup>` : "")
     + (autres.length ? `<optgroup label="Autres offres (consultation seulement)">${autres.map(opt).join("")}</optgroup>` : "")
     || "<option value=\"\">aucune offre active</option>";
   const { type, offre } = choixOffre();
   const kvas = [...new Set(offres.filter((o) => o.offer_type === type && o.offer_name === offre).flatMap((o) => o.power_variants.map((v) => v.power_kva)))].sort((x, y) => x - y);
   const voulu = c?.puissance || CAT.kva;
   $("#o-puissance").innerHTML = kvas.map((k) => `<option value="${k}"${k === voulu ? " selected" : ""}>${k} kVA${k === CAT.kva ? " (compteur)" : ""}</option>`).join("");
-  const applicable = type === "TEMPO" && kvas.length > 0;
+  const applicable = type === typeOk && kvas.length > 0;
   $("#o-appliquer").disabled = !applicable;
   $("#o-pourquoi").textContent = applicable ? "" : !uniques.length ? `${f} n'a aucune offre active dans le catalogue.`
-    : `Votre compteur est en option Tempo : seules les offres Tempo servent au calcul des coûts.${tempo.length ? "" : ` ${f} n'en a pas dans le catalogue (onglet Offres pour en proposer une).`} Les autres offres sont affichées pour consultation.`;
+    : `Votre compteur est en option ${nomType} : seules les offres ${nomType} servent au calcul des coûts.${tempo.length ? "" : ` ${f} n'en a pas dans le catalogue (onglet Offres pour en proposer une).`} Les autres offres sont affichées pour consultation.`;
   await contratApercu();
 }
 async function contratApercu() {
@@ -771,17 +793,18 @@ async function jours() {
   const tot = (k) => JOURS.reduce((s, j) => s + (j[k] || 0), 0);
   const parCouleur = {};
   JOURS.forEach((j) => { if (j.couleur) parCouleur[j.couleur] = (parCouleur[j.couleur] || 0) + 1; });
-  $("#j-resume").innerHTML = `<span>Total <b>${nf(tot("total_kwh"), 1)} kWh</b></span><span>HC <b>${nf(tot("hc_kwh"), 1)}</b></span><span>HP <b>${nf(tot("hp_kwh"), 1)}</b></span><span>Coût <b>${eur(tot("cout"))}</b></span>`
-    + COUL.map((c) => `<span><i class="puce ${c}"></i>${parCouleur[c] || 0} j ${LIB[c].toLowerCase()}</span>`).join("");
+  $("#j-resume").innerHTML = `<span>Total <b>${nf(tot("total_kwh"), 1)} kWh</b></span>${ETAT?.option === "BASE" ? "" : `<span>HC <b>${nf(tot("hc_kwh"), 1)}</b></span><span>HP <b>${nf(tot("hp_kwh"), 1)}</b></span>`}<span>Coût <b>${eur(tot("cout"))}</b></span>`
+    + (horsTempo() ? "" : COUL.map((c) => `<span><i class="puce ${c}"></i>${parCouleur[c] || 0} j ${LIB[c].toLowerCase()}</span>`).join(""));
   barresEmpilees($("#graphe-jours"), JOURS);
   const cell = (j, c, t) => nf(j.detail?.[c]?.[t], 2);
-  $("#t-jours").innerHTML = `<thead><tr><th>Jour</th><th>Couleur</th><th>Total kWh</th><th>HC</th><th>HP</th>`
-    + COUL.map((c) => `<th class="t-${c.toLowerCase()}">${LIB[c]} HC</th><th class="t-${c.toLowerCase()}">${LIB[c]} HP</th>`).join("")
-    + `<th>Coût HC</th><th>Coût HP</th><th>Coût</th><th>P max kVA</th><th>à</th></tr></thead><tbody>`
-    + JOURS.slice().reverse().map((j) => `<tr><td>${jourFr(j.jour)}${j.complet ? "" : " *"}</td><td>${j.couleur ? `<i class="puce ${j.couleur}"></i>${LIB[j.couleur]}` : "—"}</td>`
-      + `<td>${nf(j.total_kwh, 2)}</td><td>${nf(j.hc_kwh, 2)}</td><td>${nf(j.hp_kwh, 2)}</td>`
-      + COUL.map((c) => `<td>${cell(j, c, "HC")}</td><td>${cell(j, c, "HP")}</td>`).join("")
-      + `<td>${eur(j.cout_hc)}</td><td>${eur(j.cout_hp)}</td><td><b>${eur(j.cout)}</b></td>`
+  const T = !horsTempo(), B = ETAT?.option === "BASE";  // Tempo : couleurs ; base : ni HC ni HP
+  $("#t-jours").innerHTML = `<thead><tr><th>Jour</th>${T ? "<th>Couleur</th>" : ""}<th>Total kWh</th>${B ? "" : "<th>HC</th><th>HP</th>"}`
+    + (T ? COUL.map((c) => `<th class="t-${c.toLowerCase()}">${LIB[c]} HC</th><th class="t-${c.toLowerCase()}">${LIB[c]} HP</th>`).join("") : "")
+    + `${B ? "" : "<th>Coût HC</th><th>Coût HP</th>"}<th>Coût</th><th>P max kVA</th><th>à</th></tr></thead><tbody>`
+    + JOURS.slice().reverse().map((j) => `<tr><td>${jourFr(j.jour)}${j.complet ? "" : " *"}</td>${T ? `<td>${j.couleur ? `<i class="puce ${j.couleur}"></i>${LIB[j.couleur]}` : "—"}</td>` : ""}`
+      + `<td>${nf(j.total_kwh, 2)}</td>${B ? "" : `<td>${nf(j.hc_kwh, 2)}</td><td>${nf(j.hp_kwh, 2)}</td>`}`
+      + (T ? COUL.map((c) => `<td>${cell(j, c, "HC")}</td><td>${cell(j, c, "HP")}</td>`).join("") : "")
+      + `${B ? "" : `<td>${eur(j.cout_hc)}</td><td>${eur(j.cout_hp)}</td>`}<td><b>${eur(j.cout)}</b></td>`
       + `<td class="${j.pmax_depasse ? "depasse" : ""}">${j.pmax_va ? nf(j.pmax_va / 1000, 2) : "—"}</td><td>${heureFr(j.pmax_heure)}</td></tr>`).join("")
     + "</tbody>";
 }
@@ -908,11 +931,17 @@ async function puissance() {
 /* ------------------------------------------------------------ prix */
 async function prix() {
   contratUI().catch((e) => console.error(e));
+  const B = ETAT?.option === "BASE";
+  document.querySelectorAll("#f-prix tr[data-c]").forEach((tr) => { tr.hidden = horsTempo() && tr.dataset.c !== "BLEU"; });
+  document.querySelectorAll("#f-prix .col-hc").forEach((e) => { e.hidden = B; });
+  $("#prix-lib-bleu").textContent = horsTempo() ? (B ? "Base" : "Prix") : "Bleu";
+  $("#prix-lib-bleu").className = horsTempo() ? "" : "t-bleu";
+  $("#prix-lib-hp").textContent = B ? "Prix du kWh" : "Heures pleines";
   const grilles = await api("api/prix");
   $("#l-prix").innerHTML = grilles.length
-    ? `<table><thead><tr><th>À partir du</th>${COUL.map((c) => `<th class="t-${c.toLowerCase()}">${LIB[c]} HC</th><th class="t-${c.toLowerCase()}">${LIB[c]} HP</th>`).join("")}<th>Abonnement</th><th></th></tr></thead><tbody>`
+    ? `<table><thead><tr><th>À partir du</th>${SERIES_AFF().map(([c, t]) => `<th class="t-${c.toLowerCase()}">${serie(c, t)}</th>`).join("")}<th>Abonnement</th><th></th></tr></thead><tbody>`
       + grilles.map((g) => `<tr><td>${g.debut === "2000-01-01" ? "toujours (grille initiale)" : jourFr(g.debut, { day: "numeric", month: "long", year: "numeric" })}</td>`
-        + COUL.map((c) => g.prix ? `<td>${nf(g.prix[c].HC, 4)}</td><td>${nf(g.prix[c].HP, 4)}</td>` : "<td>—</td><td>—</td>").join("")
+        + SERIES_AFF().map(([c, t]) => `<td>${g.prix ? nf(g.prix[c][t], 4) : "—"}</td>`).join("")
         + `<td>${g.abonnement != null ? eur(g.abonnement) + "/mois" : "—"}</td>`
         + `<td><button class="secondaire" data-copier="${g.debut}">Reprendre</button> <button class="danger" data-suppr="${g.debut}">Supprimer</button></td></tr>`).join("") + "</tbody></table>"
     : "<p class=\"note\">Aucune grille : les coûts ne sont pas calculés.</p>";
@@ -945,7 +974,7 @@ $("#f-prix").addEventListener("submit", async (ev) => {
   for (const c of COUL) { corps.prix[c] = {}; for (const t of ["HC", "HP"]) corps.prix[c][t] = f.get(`${c}-${t}`); }
   try {
     const r = await api("api/prix", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps) });
-    const ttc = corps.ht && r.prix ? " Prix TTC retenus : " + COUL.map((c) => `${LIB[c]} ${nf(r.prix[c].HC, 4)} / ${nf(r.prix[c].HP, 4)}`).join(", ") + "." : "";
+    const ttc = corps.ht && r.prix ? " Prix TTC retenus : " + SERIES_AFF().map(([c, t]) => `${serie(c, t)} ${nf(r.prix[c][t], 4)}`).join(", ") + "." : "";
     const abo = corps.ht && r.abonnement != null ? ` Abonnement TTC : ${eur(r.abonnement)}/mois.` : "";
     $("#prix-msg").textContent = "Enregistrée : recalcul des coûts en cours." + ttc + abo;
     prix();
@@ -1064,12 +1093,13 @@ async function config() {
   for (const r of f.querySelectorAll("input[name=source]")) r.checked = r.value === (c.source || "mqtt");
   for (const k of ["zlinky_mqtt_hote", "zlinky_mqtt_port", "zlinky_mqtt_topic", "zlinky_mqtt_utilisateur", "ha_url"]) f[k].value = c[k] ?? "";
   f.zlinky_mqtt_tls.checked = !!c.zlinky_mqtt_tls;
+  f.option_tarifaire.value = c.option_tarifaire || "auto";
   f.zlinky_mqtt_mot_de_passe.value = ""; f.ha_jeton.value = "";
   f.zlinky_mqtt_mot_de_passe.placeholder = c.zlinky_mqtt_mot_de_passe ? "enregistré (inchangé si vide)" : "";
   f.ha_jeton.placeholder = c.ha_jeton ? "enregistré (inchangé si vide)" : "";
 }
 function lireConfig() {
-  const f = $("#f-config"), o = { source: f.querySelector("input[name=source]:checked")?.value, zlinky_mqtt_tls: f.zlinky_mqtt_tls.checked };
+  const f = $("#f-config"), o = { source: f.querySelector("input[name=source]:checked")?.value, zlinky_mqtt_tls: f.zlinky_mqtt_tls.checked, option_tarifaire: f.option_tarifaire.value };
   for (const k of ["zlinky_mqtt_hote", "zlinky_mqtt_port", "zlinky_mqtt_topic", "zlinky_mqtt_utilisateur", "zlinky_mqtt_mot_de_passe", "ha_url", "ha_jeton"]) o[k] = f[k].value.trim();
   return o;
 }
@@ -1104,7 +1134,7 @@ $("#j-csv").onclick = exporterCsv;
 $("#c-jour").onchange = () => courbe();
 $("#c-prec").onclick = () => decalerJour(-1);
 $("#c-suiv").onclick = () => decalerJour(1);
-chargerEtat().catch(() => {});
+const etatPret = chargerEtat().catch(() => {});  // l'option du compteur (Tempo, base, HC) règle les écrans
 setInterval(() => chargerEtat().catch(() => {}), 30000);
 
 /* ------------------------------------------------------------ thème */
@@ -1492,4 +1522,4 @@ $("#mq-lire").onclick = messagesMqtt;
 
 // Onglet initial (lien direct #reseau, #comparatif…) : à la fin du script, une fois toutes les déclarations chargées
 const ongletInitial = location.hash.replace(/^#\/?/, "");  // « #/reseau », ou « #reseau » des anciens liens
-ouvrir(VUES[ongletInitial] ? ongletInitial : "accueil");
+etatPret.then(() => ouvrir(VUES[ongletInitial] ? ongletInitial : "accueil"));

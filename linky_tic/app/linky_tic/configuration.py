@@ -17,7 +17,7 @@ import aiohttp
 from . import source_mqtt as smq
 
 CLES_SOURCE = ("source", "zlinky_mqtt_hote", "zlinky_mqtt_port", "zlinky_mqtt_utilisateur", "zlinky_mqtt_mot_de_passe",
-               "zlinky_mqtt_topic", "zlinky_mqtt_tls", "ha_url", "ha_jeton")
+               "zlinky_mqtt_topic", "zlinky_mqtt_tls", "ha_url", "ha_jeton", "option_tarifaire")
 
 
 def lire(chemin: str) -> dict[str, Any]:
@@ -32,6 +32,7 @@ def public(opts: dict[str, Any]) -> dict[str, Any]:
     out["ha_jeton"] = bool(opts.get("ha_jeton"))
     out["source"] = opts.get("source") or None
     out["zlinky_mqtt_port"] = opts.get("zlinky_mqtt_port") or 1883
+    out["option_tarifaire"] = opts.get("option_tarifaire") or "auto"
     out["zlinky_mqtt_topic"] = opts.get("zlinky_mqtt_topic") or "zigbee2mqtt/Lixee"
     return out
 
@@ -53,6 +54,8 @@ def valider(d: dict[str, Any], anciens: dict[str, Any]) -> dict[str, Any]:
     v["zlinky_mqtt_mot_de_passe"] = d.get("zlinky_mqtt_mot_de_passe") or anciens.get("zlinky_mqtt_mot_de_passe") or ""
     v["zlinky_mqtt_topic"] = str(d.get("zlinky_mqtt_topic") or "zigbee2mqtt/Lixee").strip().rstrip("/")
     v["zlinky_mqtt_tls"] = bool(d.get("zlinky_mqtt_tls"))
+    o = str(d.get("option_tarifaire") or "auto").strip()
+    v["option_tarifaire"] = o.upper() if o.upper() in ("TEMPO", "HC", "BASE") else "auto"
     v["ha_url"] = str(d.get("ha_url") or "").strip().rstrip("/")
     if v["ha_url"] and not v["ha_url"].startswith(("http://", "https://")):
         raise ValueError("Adresse de Home Assistant attendue sous la forme http://192.168.1.10:8123")
