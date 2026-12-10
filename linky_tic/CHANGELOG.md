@@ -1,5 +1,11 @@
 # Journal des modifications
 
+## 0.7.1
+
+- **Prix Tempo dans l'export MQTT** (demande sur le forum HACF) : nouveau topic `prix` avec la grille en vigueur, `BLEU`, `BLANC` et `ROUGE` × `HC` et `HP` en €/kWh TTC, et l'abonnement mensuel. Ces valeurs suivent l'offre choisie dans **Contrat**, que le catalogue des offres tient à jour (ou vos prix saisis).
+  - Découverte Home Assistant : 6 entités **Prix bleu HC** … **Prix rouge HP** (EUR/kWh) et **Abonnement mensuel** ; la première porte toute la grille en attributs.
+  - Lecteur de messages MQTT : catégorie « Prix ».
+
 ## 0.7.0
 
 - **Onglet Configuration hors Home Assistant OS** (conteneur LXC [linky-tic-proxmox](https://github.com/Marlboro62/linky-tic-proxmox)…) : la source du ZLinky (Zigbee2MQTT : broker, port, topic, identifiants, TLS ; ou entités de Home Assistant) et Home Assistant (adresse et jeton longue durée, facultatifs avec Zigbee2MQTT) se règlent dans l'interface.

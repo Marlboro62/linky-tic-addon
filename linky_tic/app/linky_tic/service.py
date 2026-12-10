@@ -30,7 +30,7 @@ from . import signaux as sg
 from . import sauvegarde as sv
 from .catalogue_offres import valider
 from .med_format import construire_attributs
-from .mensuel import ajouter_mois, bilan_mois, bilan_periode, contrat_du
+from .mensuel import abonnement_du, ajouter_mois, bilan_mois, bilan_periode, contrat_du
 from .moteur import DemiHeure, Donnees, Jour, calculer
 from .offres import Catalogue, catalogue_valide
 from .prix import LignePrix
@@ -667,8 +667,16 @@ class Service:
         except Exception:  # noqa: BLE001
             log.debug("mqtt mensuel", exc_info=True)
         try:
+            grille = await self.base.grille()
             tarif = (c["instantane"] or {}).get("tarif_en_cours") or {}
-            c["instantane"]["prix_kwh"] = (await self.base.grille()).prix(auj, tarif.get("couleur"), tarif.get("tarif") or "")
+            c["instantane"]["prix_kwh"] = grille.prix(auj, tarif.get("couleur"), tarif.get("tarif") or "")
+            # Grille en vigueur (offre choisie dans Contrat, tenue à jour par le catalogue) et abonnement du mois
+            if not grille.vide():
+                contrat = contrat_du(await self.base.contrats(), auj)
+                abonnement = abonnement_du(await self.base.abonnements(), auj)
+                c["prix"] = {**grille.actuelle(auj),
+                             "abonnement": abonnement if abonnement is not None else (contrat.abonnement if contrat else None),
+                             "offre": await self.base.lire_etat("contrat")}
         except Exception:  # noqa: BLE001
             log.debug("mqtt prix", exc_info=True)
         try:

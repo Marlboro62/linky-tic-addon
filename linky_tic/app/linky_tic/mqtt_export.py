@@ -7,7 +7,8 @@ Topics, en JSON, sous `<préfixe>/<PRM>/` (par défaut `linky_tic/<PRM>/`) :
 - `consommation/7_jours`      : les 7 derniers jours ;
 - `mensuel`                   : bilan du mois en cours face à la mensualité ;
 - `reseau/<signal>`           : tempo, ejp, pp, ecowatt, carbone, enedis ;
-- `comparatif`                : votre offre, son rang et les 5 offres les moins chères.
+- `comparatif`                : votre offre, son rang et les 5 offres les moins chères ;
+- `prix`                      : grille Tempo en vigueur (BLEU, BLANC, ROUGE × HC, HP) et abonnement mensuel.
 
 Découverte Home Assistant (facultative) : un appareil « Linky TIC » et ses entités, sous
 `<préfixe de découverte>/<composant>/linky_tic_<PRM>/<entité>/config` (toujours conservés, retain).
@@ -110,7 +111,7 @@ def categorie(topic: str, prefixe: str) -> str:
         return "autre"
     t = reste[1]
     return {"consommation": "Consommation", "reseau": "Réseau", "instantane": "Instantané", "mensuel": "Mensualité",
-            "comparatif": "Comparatif", "etat": "État"}.get(t, "Autre")
+            "comparatif": "Comparatif", "etat": "État", "prix": "Prix"}.get(t, "Autre")
 
 
 # ---------------------------------------------------------------------- découverte Home Assistant
@@ -127,6 +128,11 @@ ENTITES: list[tuple] = [
     ("tarif_en_cours", "sensor", "instantane", "Tarif en cours", "ltarf", None, None, None, "mdi:cash-clock", ""),
     # Prix TTC de la couleur et de l'heure en cours : « entité avec le prix actuel » du tableau de bord Énergie
     ("prix_kwh", "sensor", "instantane", "Prix du kWh en cours", "prix_kwh", "EUR/kWh", None, None, "mdi:currency-eur", ""),
+    # Grille Tempo en vigueur (topic « prix ») et abonnement mensuel
+    *[(f"prix_{c.lower()}_{t.lower()}", "sensor", "prix", f"Prix {c.lower()} {t}", f"{c}.{t}", "EUR/kWh", None, None,
+       "mdi:currency-eur", "attr" if (c, t) == ("BLEU", "HC") else "")
+      for c in ("BLEU", "BLANC", "ROUGE") for t in ("HC", "HP")],
+    ("abonnement", "sensor", "prix", "Abonnement mensuel", "abonnement", _EUR, "monetary", None, "mdi:file-document-outline", ""),
     ("offre", "sensor", "instantane", "Offre du compteur", "ngtf", None, None, None, "mdi:file-document-outline", "diag"),
     ("couleur_aujourdhui", "sensor", "instantane", "Couleur Tempo aujourd'hui", "couleur_jour", None, None, None, "mdi:palette", ""),
     ("couleur_demain", "sensor", "instantane", "Couleur Tempo demain", "couleur_demain", None, None, None, "mdi:palette-outline", ""),

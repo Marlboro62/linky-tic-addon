@@ -190,6 +190,15 @@ def test_prix_du_kwh_en_cours(monkeypatch):
     s.instantane["ltarf"] = {"etat": "HP BLANC"}
     c = asyncio.run(s.contenu_mqtt())
     assert c["instantane"]["prix_kwh"] == 0.1921
+    # Topic « prix » : grille en vigueur (la plus récente) ; les couleurs sans prix restent vides
+    assert c["prix"]["BLANC"] == {"HC": 0.1536, "HP": 0.1921} and c["prix"]["ROUGE"] == {"HC": None, "HP": None}
+    t = dict(mq.topics("1", "linky_tic", {"prix": c["prix"]}))
+    assert json.loads(t["linky_tic/1/prix"])["BLANC"]["HP"] == 0.1921 and mq.categorie("linky_tic/1/prix", "linky_tic") == "Prix"
+    d = dict(mq.decouverte("1", mq.ConfigMqtt.depuis({}), "v"))
+    pb = json.loads(d["homeassistant/sensor/linky_tic_1/prix_blanc_hp/config"])
+    assert (pb["name"], pb["state_topic"], pb["unit_of_measurement"]) == ("Prix blanc HP", "linky_tic/1/prix", "EUR/kWh")
+    assert "value_json.BLANC.HP" in pb["value_template"]
+    assert json.loads(d["homeassistant/sensor/linky_tic_1/prix_bleu_hc/config"])["json_attributes_topic"] == "linky_tic/1/prix"
     conf = json.loads(dict(mq.decouverte("1", mq.ConfigMqtt.depuis({}), "v"))["homeassistant/sensor/linky_tic_1/prix_kwh/config"])
     assert (conf["unit_of_measurement"], conf["suggested_display_precision"]) == ("EUR/kWh", 4) and "device_class" not in conf
     assert LignePrix  # (import utilisé)
