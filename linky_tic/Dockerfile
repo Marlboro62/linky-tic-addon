@@ -6,7 +6,7 @@ RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone \
  && mkdir -p /etc/postgresql-common \
  && echo "create_main_cluster = false" > /etc/postgresql-common/createcluster.conf \
  && apt-get update \
- && apt-get install -y --no-install-recommends tzdata postgresql \
+ && apt-get install -y --no-install-recommends tzdata postgresql jq \
  && rm -rf /var/lib/apt/lists/*
 
 COPY app /src

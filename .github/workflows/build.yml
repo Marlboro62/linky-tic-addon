@@ -50,6 +50,6 @@ jobs:
       - name: Vérification de l'image amd64
         run: |
           docker buildx build --load -t linky-tic:test ./linky_tic
-          docker run --rm --entrypoint sh linky-tic:test -c 'python -c "import linky_tic.web, linky_tic.db; print(\"import ok\")" && ls /usr/lib/postgresql && test -x /usr/local/bin/linky-sauvegarde'
+          docker run --rm --entrypoint sh linky-tic:test -c 'python -c "import linky_tic.web, linky_tic.db; print(\"import ok\")" && ls /usr/lib/postgresql && command -v jq && test -x /usr/local/bin/linky-sauvegarde'
       - name: Sauvegarde Home Assistant à chaud (copie, restauration, copie oubliée)
         run: bash .github/scripts/test-sauvegarde.sh linky-tic:test
