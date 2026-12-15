@@ -497,4 +497,4 @@ Version stable en cours : **0.9.5**. Le numéro est le même dans `config.yaml`,
 
 Les retours et suggestions sont les bienvenus dans les [issues](https://github.com/Marlboro62/linky-tic-addon/issues). Si l'add-on vous rend service, un [café](https://www.buymeacoffee.com/Marlboro62) ou un [Ko-fi](https://ko-fi.com/M4M2QL45X) fait toujours plaisir.
 
-Licence : conditions d'utilisation décrites dans [LICENSE](LICENSE) (versions publiées avant le 12/12/2026 : MIT). Linky TIC n'est affilié ni à Enedis, ni à RTE, ni à EDF, ni à LiXee.
+Licence : [GNU AGPL-3.0](LICENSE) (versions publiées avant le 12/12/2026 : MIT). Linky TIC n'est affilié ni à Enedis, ni à RTE, ni à EDF, ni à LiXee.
