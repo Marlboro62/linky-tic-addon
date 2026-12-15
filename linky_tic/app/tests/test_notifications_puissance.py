@@ -173,7 +173,7 @@ def test_decouverte_republiee_seulement_si_elle_change(monkeypatch):
         await s.publier_mqtt()
 
     asyncio.run(scenario())
-    n = len(mq.ENTITES) - 1  # sans index d'injection
+    n = len(mq.ENTITES) - sum("injection" in e[9] for e in mq.ENTITES)  # sans injection
     assert envois == [n, 0, 0, n, n, n]
     # 0, 5, 10, 70, 75 (forcé : contenu frais) et 80 ; la minute 11 réutilise le contenu de la minute 10
     assert len(calculs) == 6

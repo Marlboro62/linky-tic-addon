@@ -96,12 +96,13 @@ En bref :
 | **Jours** | Détail par jour, par couleur et par tarif, exportable en CSV |
 | **Courbe 30 min** | Courbe de charge du Linky (CCASN), avec un export pour le **comparateur d'offres de JC144** |
 | **Puissance max** | Puissance max de chaque jour et son heure, comparée à la puissance souscrite |
+| **☀️ Production** | Si le compteur injecte (panneaux solaires) : production par jour, mois et **année de contrat**, et **revenu du rachat EDF OA** d'après vos tarifs datés |
 | **Contrat** | Choix du fournisseur, de l'offre et de la puissance dans le catalogue, avec tout l'historique des prix et des abonnements, ou saisie manuelle des prix d'une facture (TTC ou HT) |
 | **Comparatif** | Votre consommation réelle chiffrée au prix actuel de **chaque offre du catalogue** (Base, HC/HP, Tempo, EJP, week-end, saisonnières, Flex), abonnement compris, puis classée de la moins chère à la plus chère. **Votre offre est située dans le classement**, avec l'écart sur la période et **par mensualité** |
 | **Offres** | Catalogue collectif des offres, et **mode IA** pour en proposer de nouvelles |
 | **Réseau** | **Tempo** (aujourd'hui, demain, jours restants de la saison), **EJP** (calendrier EDF, jours tirés et restants), **jours PP** (périodes de pointe RTE), **EcoWatt** heure par heure, **intensité carbone** du réseau (éCO2mix, part fossile, plus bas et plus haut sur 24 h, CO₂ de la maison) et **état des services Enedis** |
 | **Exports** | Envoi vers **InfluxDB** (1.8 et 2.x), **VictoriaMetrics** et un **broker MQTT** (toutes les informations en JSON), avec un lecteur des messages publiés |
-| **État** | Compteur, base, **import de l'historique EDF**, **corrections** de la base, **export, restauration et envoi automatique** de la base, capteur publié, journal |
+| **État** | Compteur, base, **import de l'historique EDF ou Enedis**, **corrections** de la base, **export, restauration et envoi automatique** de la base, capteur publié, journal |
 
 L'en-tête affiche la couleur du jour et celle du lendemain, le tarif en cours et la puissance instantanée. Le thème **glossy vert** existe en version sombre et claire : choisissez **Auto** (suit Home Assistant), **Sombre** ou **Clair** en haut à droite.
 
@@ -290,6 +291,20 @@ L'archive « Télécharger mes données » de l'espace client EDF contient :
 
 L'historique se raccorde **sans saut** aux premiers relevés du ZLinky, qui ne sont jamais remplacés. Un nouvel import remplace le précédent. Les fichiers ne quittent pas l'add-on.
 
+### Pas client EDF : fichiers journaliers Enedis
+
+Sur le site d'Enedis (« Mon compte » › Mes données), téléchargez vos données **journalières** : un fichier Excel `.xlsx`, ou un onglet enregistré en CSV (une ligne `jj/mm/aaaa;valeur` par jour), puis déposez-le dans **État › Importer l'historique Enedis**. Valeurs en kWh ou en Wh, consommations ou index cumulés : tout est reconnu.
+
+- La **consommation** est reprise en **option base**. En heures creuses ou en Tempo, un total par jour ne peut pas être réparti entre HC et HP ou entre couleurs : utilisez plutôt l'archive EDF, qui contient la courbe.
+- La **production injectée** (panneaux solaires) est reprise dans toutes les options.
+- Seuls les totaux par jour sont connus : la courbe et la puissance max de ces jours restent vides. L'index est reconstitué à rebours depuis le premier relevé du ZLinky (ou de l'import EDF), jusqu'au premier jour manquant du fichier.
+
+## Production solaire et rachat EDF OA
+
+Si votre compteur publie l'**index d'injection** (EAIT, vente du surplus), l'onglet **☀️ Production** apparaît : énergie injectée par jour (de minuit à minuit), par mois et par **année de contrat** (d'une date anniversaire à la suivante), avec le **revenu** du contrat de rachat. Le tarif d'un contrat OA est révisé chaque année : saisissez la date de mise en service et une ligne par tarif avec sa date d'effet ; chaque jour est payé au tarif en vigueur ce jour-là.
+
+En source `ha`, indiquez l'entité de l'index d'injection dans l'option `entite_eait` ; avec Zigbee2MQTT, elle est lue d'office. L'export MQTT ajoute alors la production (aujourd'hui, hier, mois, année de contrat), le revenu et le **tarif de rachat**, utilisable comme prix de revente dans le tableau de bord Énergie de Home Assistant.
+
 ---
 
 ## Exports
@@ -435,6 +450,8 @@ ZLinky ──► Zigbee2MQTT ou ZHA ──► entités HA ──► API WebSocke
 | `mensuel.py`, `facturation.py` | Bilan mensuel, mensualités, détail de la facture, conversion HT → TTC |
 | `offres.py`, `catalogue_offres.py` | Catalogue des offres, contribution, vérification |
 | `import_edf.py` | Lecture de l'archive EDF et reconstruction des index |
+| `import_enedis.py` | Lecture des fichiers journaliers Enedis (.xlsx, .csv) |
+| `production.py` | Production injectée par jour et revenu du contrat de rachat (EDF OA) |
 | `mqtt_export.py` | Export MQTT : topics, publication, lecture des messages conservés |
 | `exports.py`, `jc144.py` | Line protocol (InfluxDB, VictoriaMetrics), CSV pour JC144 |
 | `signaux.py` | Tempo (saison), EJP (EDF), EcoWatt, intensité carbone (éCO2mix), état des services Enedis |

@@ -151,3 +151,25 @@ def test_requetes_grafana_et_plages_hc_sur_postgres(dsn, monkeypatch):
     assert len(resultats) == len(requetes) >= 10
     assert all(r for r in resultats)  # chaque panneau a au moins une ligne
     assert plages == "22:00-06:00"
+
+
+def test_maxima_journaliers_eait_sur_postgres(dsn):
+    from datetime import datetime
+
+    from linky_tic.tarifs import PARIS
+
+    async def scenario():
+        base = await Base.ouvrir(dsn)
+        try:
+            await base.supprimer_source("test_eait")
+            t = lambda j, h, mi=0: datetime(2026, 6, j, h, mi, tzinfo=PARIS)  # noqa: E731
+            # Minuit pile clôt la veille (relevé journalier importé) ; la journée du 2 monte de 100 à 112
+            await base.ajouter_releves("eait", [(t(2, 0), 100.0), (t(2, 13), 106.0), (t(2, 23, 59), 112.0),
+                                                (t(3, 0), 112.0), (t(3, 12), 118.0)], "test_eait")
+            m = dict(await base.maxima_journaliers("eait"))
+            assert m[date(2026, 6, 1)] == 100.0 and m[date(2026, 6, 2)] == 112.0 and m[date(2026, 6, 3)] == 118.0
+        finally:
+            await base.supprimer_source("test_eait")
+            await base.fermer()
+
+    executer(scenario())

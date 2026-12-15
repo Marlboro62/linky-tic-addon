@@ -1,5 +1,17 @@
 # Journal des modifications
 
+## 0.9.0
+
+- **Import de l'historique Enedis** (demande sur le forum HACF) : pour les non-clients EDF, les données journalières téléchargées sur le site d'Enedis (`.xlsx` lu directement, ou onglet enregistré en CSV) sont importées depuis **État › Importer l'historique Enedis**.
+  - Valeurs en kWh ou en Wh, consommations ou index cumulés, dates Excel : tout est reconnu ; un fichier annoncé « index » mais qui contient des consommations journalières est lu comme tel.
+  - La consommation est reprise en option base ; la production injectée, dans toutes les options. L'index est reconstitué à rebours depuis le premier relevé du ZLinky (ou de l'import EDF), qui n'est jamais remplacé.
+- **Production solaire et rachat EDF OA** (demande sur le forum HACF) : nouvel onglet **☀️ Production**, affiché dès que le compteur publie l'index d'injection (EAIT).
+  - Production par jour, par mois et par année de contrat, graphique des 30 derniers jours.
+  - **Contrat de rachat** : date de mise en service et tarifs datés (révisés chaque année) ; revenu de chaque jour au tarif en vigueur.
+  - Export MQTT et découverte : production aujourd'hui, hier, ce mois et sur l'année de contrat, revenu du mois et de l'année, **tarif de rachat** (prix de revente pour le tableau de bord Énergie).
+  - Calcul à partir des maximums horaires de l'index, faits par PostgreSQL : rapide même avec des milliers de relevés par jour.
+- Démo locale : `LINKY_TIC_DEMO_SOLAIRE=1` ajoute des panneaux solaires fictifs et un contrat de rachat.
+
 ## 0.8.2
 
 - **Tableau de bord** : deux tuiles pour la journée en cours, **Aujourd'hui** (kWh depuis minuit, coût, heure du calcul) et **HC / HP aujourd'hui** (couleur du jour et tarif en cours ; masquée en option base).

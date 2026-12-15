@@ -111,7 +111,7 @@ def categorie(topic: str, prefixe: str) -> str:
         return "autre"
     t = reste[1]
     return {"consommation": "Consommation", "reseau": "Réseau", "instantane": "Instantané", "mensuel": "Mensualité",
-            "comparatif": "Comparatif", "etat": "État", "prix": "Prix"}.get(t, "Autre")
+            "comparatif": "Comparatif", "etat": "État", "prix": "Prix", "production": "Production"}.get(t, "Autre")
 
 
 # ---------------------------------------------------------------------- découverte Home Assistant
@@ -141,6 +141,14 @@ ENTITES: list[tuple] = [
       for i in range(1, 7)],
     ("taux_charge", "sensor", "instantane", "Taux de charge", "taux_charge", "%", None, "measurement", "mdi:gauge", ""),
     ("index_injection", "sensor", "instantane", "Index injection", "eait", _KWH, "energy", "total_increasing", "mdi:solar-power", "injection"),
+    # Production injectée (panneaux solaires) et rachat : seulement si le compteur publie l'index d'injection
+    ("production_aujourdhui", "sensor", "production", "Production injectée aujourd'hui", "aujourdhui", _KWH, "energy", "total_increasing", "mdi:solar-power", "injection attr"),
+    ("production_hier", "sensor", "production", "Production injectée hier", "hier", _KWH, "energy", None, "mdi:solar-power", "injection"),
+    ("production_mois", "sensor", "production", "Production injectée ce mois", "mois", _KWH, "energy", None, "mdi:solar-power", "injection"),
+    ("production_annee", "sensor", "production", "Production injectée (année de contrat)", "annee", _KWH, "energy", None, "mdi:solar-power", "injection"),
+    ("rachat_mois", "sensor", "production", "Revenu de la production ce mois", "revenu_mois", _EUR, "monetary", None, "mdi:cash-plus", "injection"),
+    ("rachat_annee", "sensor", "production", "Revenu de la production (année de contrat)", "revenu_annee", _EUR, "monetary", None, "mdi:cash-plus", "injection"),
+    ("prix_rachat", "sensor", "production", "Tarif de rachat", "prix_rachat", "EUR/kWh", None, None, "mdi:currency-eur", "injection"),
     ("tic_en_ligne", "binary_sensor", "instantane", "TIC en ligne", "tic_en_ligne", None, "connectivity", None, None, "diag"),
     ("tic_derniere", "sensor", "instantane", "Dernière valeur du ZLinky", "tic_derniere", None, "timestamp", None, None, "diag"),
     # Consommation

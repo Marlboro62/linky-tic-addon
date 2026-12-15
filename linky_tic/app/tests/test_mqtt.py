@@ -14,6 +14,9 @@ from linky_tic.config import Config
 
 from .test_service import FausseBase, FauxHA
 
+# Entités réservées aux compteurs qui publient l'index d'injection (production solaire)
+N_INJECTION = sum("injection" in e[9] for e in mq.ENTITES)
+
 
 def test_configuration():
     c = mq.ConfigMqtt.depuis({"hote": " mqtt.local ", "port": "99999", "qos": "5", "prefixe": "/maison/linky/", "intervalle": "0"})
@@ -34,7 +37,7 @@ def test_decouverte_home_assistant():
     assert cfg.decouverte and cfg.prefixe_decouverte == "homeassistant"
     msgs = dict(mq.decouverte("12345678901234", cfg, "0.4.0-beta26"))
     # clés uniques ; sans index d'injection (EAIT), son entité n'est pas publiée
-    assert len(msgs) == len(mq.ENTITES) - 1 and len(mq.ENTITES) == len({e[0] for e in mq.ENTITES})
+    assert len(msgs) == len(mq.ENTITES) - N_INJECTION and len(mq.ENTITES) == len({e[0] for e in mq.ENTITES})
     c = json.loads(msgs["homeassistant/sensor/linky_tic_12345678901234/puissance_apparente/config"])
     assert c["unique_id"] == "linky_tic_12345678901234_puissance_apparente"
     assert c["state_topic"] == "linky_tic/12345678901234/instantane"
@@ -128,6 +131,6 @@ def test_publication_et_lecture_sur_un_broker(boucle_selecteur, monkeypatch):
     assert tempo["aujourdhui"] == "BLANC" and "calendrier" not in tempo  # calendrier non publié (trop gros)
     conf = json.loads(recus["test/ha/sensor/linky_tic_12345678901234/couleur_aujourdhui/config"])
     assert conf["state_topic"] == p + "instantane" and conf["device"]["identifiers"] == ["linky_tic_12345678901234"]
-    assert dernier["entites"] == len(mq.ENTITES) - 1  # pas d'index d'injection
+    assert dernier["entites"] == len(mq.ENTITES) - N_INJECTION  # sans index d'injection ni production
     assert relus and all(m["topic"].startswith(p) for m in relus)
     assert {m["categorie"] for m in relus} <= {"État", "Instantané", "Consommation", "Mensualité", "Réseau", "Comparatif", "Autre"}

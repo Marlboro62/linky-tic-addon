@@ -489,6 +489,30 @@ def application(service: Service) -> web.Application:
         except Exception as e:  # noqa: BLE001 (archive illisible…)
             raise web.HTTPBadRequest(text=f"Fichiers illisibles : {e}") from None
 
+    async def production_vue(req: web.Request) -> web.Response:
+        return repondre(await service.production())
+
+    async def production_contrat(req: web.Request) -> web.Response:
+        try:
+            return repondre(await service.enregistrer_contrat_rachat(await req.json()))
+        except ValueError as e:
+            raise web.HTTPBadRequest(text=str(e)) from None
+
+    async def import_enedis(req: web.Request) -> web.Response:
+        """Fichiers journaliers du site Enedis (.xlsx ou .csv), en multipart."""
+        if service.import_en_cours:
+            raise web.HTTPConflict(text="Un import ou un recalcul est déjà en cours")
+        fichiers: dict[str, bytes] = {}
+        async for partie in await req.multipart():
+            if partie.filename:
+                fichiers[partie.filename] = await partie.read()
+        if not fichiers:
+            raise web.HTTPBadRequest(text="Aucun fichier reçu")
+        try:
+            return repondre(await service.importer_enedis(fichiers))
+        except ValueError as e:
+            raise web.HTTPBadRequest(text=str(e)) from None
+
     # ---------------------------------------------------------------- signaux publics
 
     async def signaux(req: web.Request) -> web.Response:
@@ -686,6 +710,9 @@ def application(service: Service) -> web.Application:
     app.router.add_post("/api/import", reimporter)
     app.router.add_get("/api/mois", mois)
     app.router.add_post("/api/import/edf", import_edf)
+    app.router.add_post("/api/import/enedis", import_enedis)
+    app.router.add_get("/api/production", production_vue)
+    app.router.add_post("/api/production/contrat", production_contrat)
     app.router.add_get("/api/import/edf/controle", import_edf_controle)
     app.router.add_get("/api/comparatif", comparatif)
     app.router.add_get("/api/signaux", signaux)

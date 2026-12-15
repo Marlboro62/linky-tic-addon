@@ -15,11 +15,13 @@ import aiohttp
 from . import __version__
 from .config import AVEC_STATISTIQUES, NUMERIQUES, TEXTES, Config
 from .db import Base
-from .decoupage import bornes_jour, nettoyer
+from .decoupage import bornes_jour, jour_local, nettoyer
 from .ha import ClientHA, ErreurHA
 from .historique import etats_avec_restauration, nombre, releves_historique, releves_statistiques
 from . import exports as exp
 from . import import_edf
+from . import import_enedis
+from . import production as prod
 from . import comparatif as cmp
 from . import mqtt_export as mq
 from . import notifications as nt
@@ -85,6 +87,7 @@ class Service:
         self.rte_couleurs: dict[date, str] = {}
         self.signaux: dict[str, dict[str, Any]] = {}
         self._comparatif_cache: tuple[datetime, dict] | None = None
+        self._production_cache: tuple[datetime, dict] | None = None
         self._contenu_cache: tuple[datetime, dict] | None = None  # partagé par l'export MQTT et les notifications
         self.source_etat: dict[str, Any] = {}  # source Zigbee2MQTT : connexion au broker
         self._option_detectee: str | None = None  # option lue dans NGTF (mémorisée en base)
@@ -460,8 +463,54 @@ class Service:
             asyncio.create_task(suite)
         return rapport
 
-    async def _apres_import_edf(self, premier: date, pmax: dict) -> None:
+    async def importer_enedis(self, fichiers: dict[str, bytes], attendre: bool = False) -> dict:
+        """Fichiers journaliers du site Enedis (.xlsx ou .csv) : consommation et production d'avant le ZLinky.
+
+        Sans heure ni tarif, la consommation n'est reprise qu'en option base (un seul index) ; la production
+        (index d'injection EAIT) l'est dans toutes les options. Les index sont reconstitués à minuit, à rebours depuis
+        le premier relevé du ZLinky (ou de l'import EDF), qui n'est jamais remplacé."""
+        d = import_enedis.lire(fichiers)
+        if not d.consommation and not d.production:
+            raise ValueError("Aucune donnée journalière reconnue : déposez le fichier .xlsx téléchargé sur le site "
+                             "d'Enedis (ou un onglet enregistré en CSV, avec une ligne « jj/mm/aaaa;valeur » par jour)")
+        await self.base.supprimer_source("enedis")  # réimport : les relevés Enedis précédents sont remplacés
+        rapport: dict[str, Any] = {"fichiers": d.fichiers, "avertissements": list(d.avertissements), "option_fichier": d.option}
+        premier_jour = None
+        for genre, energie, grandeur in (("consommation", d.consommation, "easf01"), ("production", d.production, "eait")):
+            if not energie:
+                continue
+            if genre == "consommation" and self.option != "BASE":
+                rapport["avertissements"].append(
+                    "Consommation non reprise : sans heure ni tarif, le fichier journalier d'Enedis ne peut être réparti "
+                    f"entre HC et HP ou entre couleurs (compteur en option {LIBELLES_OPTION[self.option]}). "
+                    "Importez plutôt l'archive EDF, qui contient la courbe à la demi-heure.")
+                continue
+            reel = await self.base.premier_releve(grandeur, sauf_source="enedis")
+            ancre = (jour_local(reel[0]), reel[1]) if reel else None
+            releves, ecartes = import_enedis.releves_depuis_journalier(energie, ancre)
+            points = [(bornes_jour(j)[0], v) for j, v in releves]
+            if reel:  # le relevé réel reste le premier point de son jour : pas de doublon à minuit
+                points = [p for p in points if p[0] < reel[0]]
+            n = await self.base.ajouter_releves(grandeur, points, "enedis")
+            jours = [j for j, _ in releves]
+            rapport[genre] = {"jours_fichier": len(energie), "jours_repris": max(0, len(jours) - 1), "releves": n,
+                              "du": min(jours) if jours else None, "au": max(jours) if jours else None,
+                              "ecartes": ecartes, "raccord": reel[0] if reel else None}
+            if jours:
+                premier_jour = min(premier_jour or jours[0], jours[0])
+        if premier_jour is None:
+            raise ValueError(" ".join(rapport["avertissements"]) or "Aucun jour repris")
+        self.noter(f"Historique Enedis importé ({', '.join(k for k in ('consommation', 'production') if k in rapport)}) ; recalcul en cours")
+        suite = self._apres_import_edf(premier_jour, {}, "Historique Enedis")
+        if attendre:
+            await suite
+        else:
+            asyncio.create_task(suite)
+        return rapport
+
+    async def _apres_import_edf(self, premier: date, pmax: dict, libelle: str = "Historique EDF") -> None:
         self.import_en_cours = True
+        self._production_cache = None  # production injectée importée : bilan à refaire
         try:
             await self.recalculer(premier, aujourd_hui())
             await self.base.completer_pmax(pmax)
@@ -472,9 +521,9 @@ class Service:
                 e["historique_envoye"] = False
             await self.base.ecrire_etat("exports_etat", etats)
             await self.publier()
-            self.noter("Historique EDF : recalcul terminé")
+            self.noter(f"{libelle} : recalcul terminé")
         except Exception as e:  # noqa: BLE001
-            self.noter(f"Historique EDF : échec du recalcul ({e})", "erreur")
+            self.noter(f"{libelle} : échec du recalcul ({e})", "erreur")
             log.exception("import EDF")
         finally:
             self.import_en_cours = False
@@ -720,6 +769,30 @@ class Service:
                 log.debug("services/mqtt", exc_info=True)
         return cfg
 
+    # ------------------------------------------------------------------ production injectée et rachat (EDF OA)
+
+    async def production(self, age_max: timedelta = timedelta(minutes=4)) -> dict[str, Any]:
+        """Production injectée par jour, mois et année de contrat, avec le revenu du contrat de rachat."""
+        if self._production_cache and maintenant() - self._production_cache[0] < age_max:
+            return self._production_cache[1]
+        contrat = prod.ContratRachat.depuis(await self.base.lire_etat("rachat"))
+        maxima = await self.base.maxima_journaliers("eait")
+        if not maxima:
+            res: dict[str, Any] = {"disponible": False, "contrat": contrat.en_dict()}
+        else:
+            jours = prod.energie_depuis_maxima(maxima)
+            res = {"disponible": True, "contrat": contrat.en_dict(), "premier_jour": maxima[0][0],
+                   **prod.bilan(jours, contrat, aujourd_hui())}
+        self._production_cache = (maintenant(), res)
+        return res
+
+    async def enregistrer_contrat_rachat(self, donnees: dict) -> dict:
+        contrat = prod.valider_contrat(donnees)
+        await self.base.ecrire_etat("rachat", contrat.en_dict())
+        self._production_cache = None
+        self.noter(f"Contrat de rachat enregistré ({len(contrat.tarifs)} tarif(s))")
+        return contrat.en_dict()
+
     async def contenu_mqtt(self) -> dict[str, Any]:
         """Toutes les informations publiées, par sous-topic."""
         auj = aujourd_hui()
@@ -777,6 +850,16 @@ class Service:
             if cle == "carbone":
                 d = {k: v for k, v in d.items() if k != "points"}
             c[f"reseau/{cle}"] = {**d, "maj": e.get("maj")}
+        try:
+            p = await self.production()
+            if p.get("disponible"):
+                r = p["resume"]
+                c["production"] = {"aujourdhui": r["aujourdhui"]["kwh"], "hier": r["hier"]["kwh"], "mois": r["mois"]["kwh"],
+                                   "annee": r["annee"]["kwh"], "annee_debut": r["annee"]["debut"],
+                                   "revenu_mois": r["mois"]["euros"], "revenu_annee": r["annee"]["euros"],
+                                   "revenu_hier": r["hier"]["euros"], "prix_rachat": r["prix_actuel"]}
+        except Exception:  # noqa: BLE001
+            log.debug("mqtt production", exc_info=True)
         # Comparatif : recalculé au plus toutes les 6 heures
         if not self._comparatif_cache or maintenant() - self._comparatif_cache[0] > timedelta(hours=6):
             try:

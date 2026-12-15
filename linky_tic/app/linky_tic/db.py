@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import logging
 from collections.abc import Iterable
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from importlib import resources
 from typing import Any
 
@@ -16,6 +16,7 @@ from .facturation import Taux
 from .mensuel import Contrat
 from .moteur import Resultat
 from .prix import Grille, LignePrix
+from .tarifs import PARIS
 
 log = logging.getLogger(__name__)
 
@@ -109,6 +110,22 @@ class Base:
                 grandeur, debut, fin,
             )
         return sorted((r["instant"], r["valeur"]) for r in rows)
+
+    async def maxima_journaliers(self, grandeur: str) -> list[tuple[date, float]]:
+        """Plus haute valeur d'un index pour chaque jour (heure de Paris). Un relevé à minuit pile clôt la veille
+        (index à 0 h = fin du jour précédent), comme les relevés journaliers importés."""
+        # Maximum par heure UTC en SQL (sans dépendre des fuseaux du serveur), puis jour de Paris en Python : le
+        # décalage de Paris étant d'un nombre entier d'heures, une heure UTC tombe toujours dans un seul jour.
+        async with self.pool.acquire() as c:
+            rows = await c.fetch(
+                """SELECT date_trunc('hour', (instant - interval '1 microsecond') AT TIME ZONE 'UTC') AS h, max(valeur) AS v
+                   FROM releve WHERE grandeur = $1 AND valeur > 0 AND valeur <> 'NaN' GROUP BY 1""",
+                grandeur)
+        jours: dict[date, float] = {}
+        for r in rows:
+            j = r["h"].replace(tzinfo=UTC).astimezone(PARIS).date()
+            jours[j] = max(jours.get(j, r["v"]), r["v"])
+        return sorted(jours.items())
 
     async def bornes_releves(self, grandeur: str) -> tuple[datetime | None, datetime | None]:
         async with self.pool.acquire() as c:

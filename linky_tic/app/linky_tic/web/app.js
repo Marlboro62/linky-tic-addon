@@ -80,6 +80,7 @@ async function chargerEtat() {
   ETAT = await api("api/etat");
   $("#bandeau-demo").hidden = !ETAT.mode_demo;
   $("#nav-config").hidden = !ETAT.autonome || ETAT.mode_demo;
+  if (ETAT.eait != null) $("#nav-production").hidden = false;
   if (ETAT.autonome && ETAT.configure === false && !ETAT.mode_demo && !document.getElementById("config").classList.contains("actif")) ouvrir("config");
   $("#prm").textContent = ETAT.prm ? `PRM ${ETAT.prm} · ${nf(ETAT.puissance_souscrite_kva, 0)} kVA` : "";
   const p = (el, lib, c) => { el.className = "pastille " + (c || ""); el.textContent = `${lib} : ${c ? LIB[c] : "non annoncé"}`; };
@@ -949,6 +950,74 @@ async function puissance() {
     + js.slice().reverse().filter((j) => j.pmax_va).map((j) => `<tr><td>${jourFr(j.jour)}</td><td class="${j.pmax_depasse ? "depasse" : ""}">${nf(j.pmax_va, 0)}</td><td>${heureFr(j.pmax_heure)}</td><td>${souscrite ? nf((j.pmax_va / souscrite) * 100, 0) + " %" : "—"}</td></tr>`).join("") + "</tbody>";
 }
 
+/* ------------------------------------------------------------ production injectée et rachat */
+const PROD = { donnees: null };
+async function production() {
+  const p = (PROD.donnees = await api("api/production"));
+  $("#nav-production").hidden = !p.disponible;
+  const r = p.resume || {};
+  const tuile = (l, v, u, s) => `<div class="tuile"><div class="l">${l}</div><div class="v">${v}<small>${u}</small></div><div class="s">${s || ""}</div></div>`;
+  const kwhEur = (x) => [nf(x?.kwh, 2), x?.euros != null ? eur(x.euros) : ""];
+  $("#pr-tuiles").innerHTML = !p.disponible
+    ? "<p class=\"note\">Aucune production relevée : le compteur ne publie pas d'index d'injection (EAIT), ou il n'est pas encore relié (entité <code>entite_eait</code> de la configuration, ou source Zigbee2MQTT).</p>"
+    : [
+      tuile("Aujourd'hui", kwhEur(r.aujourdhui)[0], "kWh", kwhEur(r.aujourdhui)[1]),
+      tuile("Hier", kwhEur(r.hier)[0], "kWh", kwhEur(r.hier)[1]),
+      tuile("Mois en cours", nf(r.mois?.kwh, 1), "kWh", r.mois?.euros != null ? eur(r.mois.euros) : ""),
+      tuile(r.annee?.contrat ? `Année de contrat (depuis le ${dateFr(r.annee.debut)})` : `Année ${new Date().getFullYear()}`, nf(r.annee?.kwh, 0), "kWh",
+        r.annee?.euros != null ? eur(r.annee.euros) + (r.annee.complet_prix ? "" : " (tarif manquant pour certains jours)") : "tarif de rachat à saisir"),
+      tuile("Tarif de rachat", r.prix_actuel != null ? nf(r.prix_actuel, 4) : "—", "€/kWh", r.prix_actuel != null ? "en vigueur aujourd'hui" : "à saisir ci-dessous"),
+    ].join("");
+  // Graphique des 30 derniers jours
+  const el = $("#pr-graphe"), jours = (p.jours || []).slice(-30);
+  const W = el.clientWidth || 800, H = el.clientHeight || 240, g = 34, b = 22;
+  const max = Math.max(1, ...jours.map((j) => j.kwh || 0)) * 1.1;
+  const pas = (W - g) / Math.max(1, jours.length), lb = pas * 0.7, ech = (v) => (v / max) * (H - b - 8);
+  let s = "";
+  for (let k = 0; k <= 4; k++) { const v = (max * k) / 4, y = H - b - ech(v); s += `<line x1="${g}" x2="${W}" y1="${y}" y2="${y}" stroke="var(--bord)"/><text x="${g - 4}" y="${y + 4}" text-anchor="end">${nf(v, 0)}</text>`; }
+  const textes = {};
+  jours.forEach((j, i) => {
+    const h = ech(j.kwh || 0), x = g + i * pas + (pas - lb) / 2;
+    s += `<rect x="${x}" y="${H - b - h}" width="${lb}" height="${h}" rx="1" fill="#f5b800" data-bulle="${i}"/>`;
+    if (jours.length <= 16 || i % 3 === 0) s += `<text x="${x + lb / 2}" y="${H - 6}" text-anchor="middle">${jourFr(j.jour, { day: "2-digit", month: "2-digit" })}</text>`;
+    textes[i] = `<b>${jourFr(j.jour, { weekday: "long", day: "numeric", month: "long" })}</b><br>${nf(j.kwh, 2)} kWh injectés${j.euros != null ? ` · ${eur(j.euros)}` : ""}`;
+  });
+  el.innerHTML = jours.length ? `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${s}</svg>` : "";
+  brancherBulles(el, textes);
+  const ligne = (cells) => `<tr>${cells.map((c) => `<td>${c}</td>`).join("")}</tr>`;
+  const moy = (x) => (x.kwh && x.euros != null ? nf(x.euros / x.kwh, 4) : "—");
+  $("#pr-annees").innerHTML = (p.annees || []).length
+    ? `<table><thead><tr><th>Année de contrat</th><th>kWh injectés</th><th>Revenu</th><th>Tarif au début</th><th>€/kWh moyen</th></tr></thead><tbody>`
+      + p.annees.slice().reverse().map((a) => ligne([`${dateFr(a.debut)} → ${dateFr(a.fin)}`, nf(a.kwh, 1), eur(a.euros), a.prix != null ? nf(a.prix, 4) : "—", moy(a)])).join("") + "</tbody></table>"
+    : "<p class=\"note\">Indiquez la date de mise en service du contrat pour un bilan par année de contrat.</p>";
+  $("#pr-mois").innerHTML = (p.mois || []).length
+    ? `<table><thead><tr><th>Mois</th><th>kWh injectés</th><th>Revenu</th><th>Jours relevés</th></tr></thead><tbody>`
+      + p.mois.slice(-24).reverse().map((m) => ligne([jourFr(m.mois + "-01", { month: "long", year: "numeric" }), nf(m.kwh, 1), eur(m.euros), m.jours])).join("") + "</tbody></table>"
+    : "";
+  // Contrat
+  const f = $("#f-rachat");
+  f.mise_en_service.value = p.contrat?.mise_en_service || "";
+  rachatLignes(p.contrat?.tarifs || []);
+}
+function rachatLignes(tarifs) {
+  const t = tarifs.length ? tarifs : [{ debut: "", prix: "" }];
+  $("#rachat-tarifs").innerHTML = "<tr><th>À partir du</th><th>Tarif (€/kWh)</th><th></th></tr>"
+    + t.map((x) => `<tr><td><input type="date" name="debut" value="${esc(x.debut)}"></td><td><input name="prix" inputmode="decimal" value="${x.prix === "" ? "" : esc(String(x.prix).replace(".", ","))}" placeholder="0,1269"></td>`
+      + `<td><button type="button" class="danger" data-retirer>Retirer</button></td></tr>`).join("");
+  $("#rachat-tarifs").querySelectorAll("[data-retirer]").forEach((b) => (b.onclick = () => { b.closest("tr").remove(); }));
+}
+const tarifsSaisis = () => [...$("#rachat-tarifs").querySelectorAll("tr")].slice(1).map((tr) => ({ debut: tr.querySelector("[name=debut]").value, prix: tr.querySelector("[name=prix]").value }));
+$("#rachat-ajouter").onclick = () => rachatLignes([...tarifsSaisis(), { debut: "", prix: "" }]);
+$("#f-rachat").onsubmit = async (ev) => {
+  ev.preventDefault();
+  try {
+    await api("api/production/contrat", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mise_en_service: ev.target.mise_en_service.value || null, tarifs: tarifsSaisis() }) });
+    $("#rachat-msg").textContent = "Enregistré.";
+    production();
+  } catch (e) { $("#rachat-msg").textContent = e.message; }
+};
+
 /* ------------------------------------------------------------ prix */
 async function prix() {
   contratUI().catch((e) => console.error(e));
@@ -1099,6 +1168,21 @@ $("#edf-importer").onclick = async () => {
     };
   } catch (e) { $("#edf-msg").textContent = e.message; }
 };
+$("#enedis-importer").onclick = async () => {
+  const f = $("#enedis-fichiers").files;
+  if (!f.length) { $("#enedis-msg").textContent = "Choisissez le fichier .xlsx (ou .csv) téléchargé sur le site d'Enedis."; return; }
+  const corps = new FormData();
+  [...f].forEach((x) => corps.append("fichiers", x, x.name));
+  $("#enedis-msg").textContent = "Lecture…";
+  try {
+    const r = await api("api/import/enedis", { method: "POST", body: corps });
+    $("#enedis-msg").textContent = "Importé : recalcul de l'historique en cours.";
+    const bloc = (titre, g) => (g ? `<div><span>${titre}</span><span>${g.du ? `${dateFr(g.du)} → ${dateFr(g.au)}` : "—"} · ${g.jours_repris} jour(s) repris sur ${g.jours_fichier}${g.raccord ? ` · raccord au ${new Date(g.raccord).toLocaleDateString("fr-FR")}` : ""}</span></div>` : "");
+    $("#enedis-rapport").innerHTML = `<div class="grille-infos">${bloc("Consommation", r.consommation)}${bloc("Production injectée", r.production)}
+      <div><span>Fichiers lus</span><span>${r.fichiers.map(esc).join(", ") || "—"}</span></div></div>`
+      + (r.avertissements.length ? `<ul class="note">${r.avertissements.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : "");
+  } catch (e) { $("#enedis-msg").textContent = e.message; }
+};
 $("#e-import").onclick = async () => {
   if (!confirm("Relire tout l'historique de Home Assistant ? Les relevés déjà en base sont conservés.")) return;
   try { await api("api/import", { method: "POST" }); } catch (e) { alert(e.message); }
@@ -1141,7 +1225,7 @@ $("#cf-enregistrer").onclick = async () => {
   if (r.ok) setTimeout(() => location.reload(), 8000);
 };
 
-const VUES = { accueil, conso, mois, offres, comparatif: comparatifVue, reseau: reseauVue, exports: exportsVue, jours, courbe, puissance, prix, etat, config };
+const VUES = { production, accueil, conso, mois, offres, comparatif: comparatifVue, reseau: reseauVue, exports: exportsVue, jours, courbe, puissance, prix, etat, config };
 function ouvrir(nom) {
   document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("actif", b.dataset.onglet === nom));
   document.querySelectorAll(".onglet").forEach((s) => s.classList.toggle("actif", s.id === nom));
@@ -1155,7 +1239,9 @@ $("#j-csv").onclick = exporterCsv;
 $("#c-jour").onchange = () => courbe();
 $("#c-prec").onclick = () => decalerJour(-1);
 $("#c-suiv").onclick = () => decalerJour(1);
-const etatPret = chargerEtat().catch(() => {});  // l'option du compteur (Tempo, base, HC) règle les écrans
+const etatPret = chargerEtat().catch(() => {});
+// Onglet Production : affiché dès qu'une production est relevée (index EAIT en direct ou historique importé)
+api("api/production").then((p) => { if (p.disponible) $("#nav-production").hidden = false; }).catch(() => {});  // l'option du compteur (Tempo, base, HC) règle les écrans
 setInterval(() => chargerEtat().catch(() => {}), 30000);
 
 /* ------------------------------------------------------------ thème */

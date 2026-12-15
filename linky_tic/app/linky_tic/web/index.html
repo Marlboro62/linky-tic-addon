@@ -41,6 +41,7 @@
   <button data-onglet="jours">Jours</button>
   <button data-onglet="courbe">Courbe 30 min</button>
   <button data-onglet="puissance">Puissance max</button>
+  <button data-onglet="production" id="nav-production" hidden>☀️ Production</button>
   <button data-onglet="prix">Contrat</button>
   <button data-onglet="comparatif">Comparatif</button>
   <button data-onglet="offres">Offres</button>
@@ -194,6 +195,26 @@
     </div>
   </section>
 
+  <section id="production" class="onglet">
+    <div class="tuiles" id="pr-tuiles"></div>
+    <div class="carte"><h2>Production injectée, 30 derniers jours</h2><div id="pr-graphe" class="graphe"></div>
+      <p class="note">Énergie envoyée sur le réseau (index d'injection EAIT du compteur), par jour de minuit à minuit.
+        Après une coupure de relevés, l'énergie de la coupure est comptée le jour où les relevés reprennent.</p></div>
+    <div class="carte"><h2>Par année de contrat</h2><div id="pr-annees" class="tableau-defile"></div></div>
+    <div class="carte"><h2>Par mois</h2><div id="pr-mois" class="tableau-defile"></div></div>
+    <div class="carte">
+      <h2>Contrat de rachat (EDF OA)</h2>
+      <p class="note">Le tarif de rachat de votre contrat (« obligation d'achat ») est révisé chaque année à la date
+        anniversaire du contrat : ajoutez une ligne par tarif, avec sa date d'effet, d'après votre facture de rachat ou
+        votre espace EDF OA. Le revenu de chaque jour applique le tarif en vigueur ce jour-là.</p>
+      <form id="f-rachat" class="formulaire">
+        <label>Mise en service du contrat <input type="date" name="mise_en_service"><span class="aide note">Date anniversaire des années de contrat</span></label>
+        <div style="grid-column:1/-1"><table class="grille-saisie" id="rachat-tarifs"></table>
+          <button type="button" class="secondaire" id="rachat-ajouter">Ajouter un tarif</button></div>
+        <div class="barre-outils" style="grid-column:1/-1"><button type="submit">Enregistrer</button> <span class="note" id="rachat-msg"></span></div>
+      </form>
+    </div>
+  </section>
   <section id="puissance" class="onglet">
     <div class="carte" id="pu-analyse"><h2>⚡ Puissance souscrite</h2><p class="note">Calcul…</p></div>
     <div class="carte">
@@ -437,6 +458,20 @@
         <button id="edf-importer">Importer</button> <span class="note" id="edf-msg"></span>
       </div>
       <div id="edf-rapport"></div>
+    </div>
+    <div class="carte">
+      <h2>Importer l'historique Enedis</h2>
+      <p class="note">Vous n'êtes pas client EDF ? Sur le site d'Enedis (« Mon compte » › Mes données), téléchargez vos
+        données <b>journalières</b> : un fichier Excel <code>.xlsx</code> (ou un onglet enregistré en CSV, une ligne
+        <code>jj/mm/aaaa;valeur</code> par jour). Sont repris, d'avant votre ZLinky : la <b>consommation</b> en option base
+        (sans heure ni tarif, elle ne peut pas être répartie entre HC et HP ou entre couleurs) et la <b>production</b>
+        injectée (panneaux solaires), dans toutes les options. Seuls les totaux par jour sont connus : la courbe et la
+        puissance max de ces jours restent vides. Un nouvel import remplace le précédent.</p>
+      <div class="barre-outils">
+        <input type="file" id="enedis-fichiers" accept=".xlsx,.csv" multiple>
+        <button id="enedis-importer">Importer</button> <span class="note" id="enedis-msg"></span>
+      </div>
+      <div id="enedis-rapport"></div>
     </div>
     <div class="carte">
       <h2>🛠️ Corriger la base</h2>

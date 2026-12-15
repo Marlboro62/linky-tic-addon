@@ -183,8 +183,36 @@ async def preparer(service, jours: int = 400) -> None:
     for k, montant in enumerate((95.0, 105.0)):
         await service.base.enregistrer_contrat(Contrat(date(debut.year + k, 11, 1), montant, 0.0))
         await service.base.enregistrer_contrat(Contrat(date(debut.year + k + 1, 10, 1), 0.0, 0.0))
+    if os.environ.get("LINKY_TIC_DEMO_SOLAIRE"):
+        await preparer_solaire(service, min(d.index), fin)
     await service.recalculer_tout()
     service.noter("Mode démo prêt : toutes les données sont fictives")
+
+
+async def preparer_solaire(service, premier: date, fin: datetime, graine: int = 62) -> None:
+    """Panneaux solaires fictifs (3 kWc, vente du surplus) : index d'injection EAIT heure par heure, contrat OA."""
+    import math
+
+    rng = random.Random(graine)
+    t = datetime.combine(premier, time(0), PARIS).astimezone(UTC)
+    index, points, nuages = 1000.0, [], 1.0
+    while t <= fin:
+        local = t.astimezone(PARIS)
+        if local.hour == 0:
+            nuages = rng.uniform(0.15, 1.0)
+        jour_an = local.timetuple().tm_yday
+        duree = 12 + 4 * math.sin(2 * math.pi * (jour_an - 80) / 365)  # 8 h l'hiver, 16 h l'été
+        midi = 13.5
+        x = (local.hour + 0.5 - (midi - duree / 2)) / duree
+        if 0 < x < 1:
+            index += 3.0 * 0.55 * math.sin(math.pi * x) * nuages  # kWh injectés dans l'heure (surplus)
+        points.append((t, round(index, 3)))
+        t += timedelta(hours=1)
+    await service.base.ajouter_releves("eait", points, "demo")
+    debut = date(premier.year, 7, 15) if premier >= date(premier.year, 7, 15) else date(premier.year - 1, 7, 15)
+    await service.enregistrer_contrat_rachat({"mise_en_service": debut.isoformat(), "tarifs": [
+        {"debut": debut.isoformat(), "prix": 0.1300}, {"debut": date(debut.year + 1, 7, 15).isoformat(), "prix": 0.1269},
+        {"debut": date(debut.year + 2, 7, 15).isoformat(), "prix": 0.0400}]})
 
 
 async def principal_pc() -> None:  # pragma: no cover (lancement manuel)
