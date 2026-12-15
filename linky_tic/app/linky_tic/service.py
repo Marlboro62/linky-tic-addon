@@ -18,7 +18,7 @@ from .config import AVEC_STATISTIQUES, NUMERIQUES, TEXTES, Config
 from .db import Base
 from .decoupage import bornes_jour, jour_local, nettoyer
 from .ha import ClientHA, ErreurHA
-from .historique import etats_avec_restauration, nombre, releves_historique, releves_statistiques
+from .historique import etats_avec_restauration, facteur_unite, nombre, releves_historique, releves_statistiques
 from . import exports as exp
 from . import import_edf
 from . import import_enedis
@@ -89,6 +89,7 @@ class Service:
         self.signaux: dict[str, dict[str, Any]] = {}
         self._comparatif_cache: tuple[datetime, dict] | None = None
         self._production_cache: tuple[datetime, dict] | None = None
+        self._facteurs: dict[str, float] = {}  # unité des entités : index en Wh → ×0,001, puissance en kVA → ×1000
         self._contenu_cache: tuple[datetime, dict] | None = None  # partagé par l'export MQTT et les notifications
         self.source_etat: dict[str, Any] = {}  # source Zigbee2MQTT : connexion au broker
         self._option_detectee: str | None = None  # option lue dans NGTF (mémorisée en base)
@@ -226,10 +227,22 @@ class Service:
 
         await smq.ecouter(src, self.sur_valeurs_mqtt, etat)
 
+    def _noter_unite(self, g: str, unite: Any) -> None:
+        f = facteur_unite(g, unite)
+        if self._facteurs.get(g, 1.0) != f:
+            self.noter(f"{g.upper()} publié en {unite} : converti automatiquement")
+        self._facteurs[g] = f
+
+    def num(self, g: str, valeur: Any) -> float | None:
+        """Valeur numérique d'une grandeur, convertie dans l'unité attendue (kWh, VA, W)."""
+        v = nombre(valeur)
+        return None if v is None else v * self._facteurs.get(g, 1.0)
+
     async def lire_etats_initiaux(self) -> None:
         for s in await self.ha.etats():
             g = self._grandeur_de.get(s["entity_id"])
             if g:
+                self._noter_unite(g, (s.get("attributes") or {}).get("unit_of_measurement"))
                 self.instantane[g] = {"etat": s["state"], "instant": s.get("last_changed")}
                 self._noter_tic(s["state"], s.get("last_updated") or s.get("last_changed"))
         await self.charger_option()
@@ -313,7 +326,8 @@ class Service:
             for eid, entrees in res.items():
                 g = ids.get(eid)
                 if g in NUMERIQUES:
-                    total += await self.base.ajouter_releves(g, releves_historique(entrees), "historique")
+                    f = self._facteurs.get(g, 1.0)  # unité actuelle de l'entité (l'historique est lu sans attributs)
+                    total += await self.base.ajouter_releves(g, [(t, v * f) for t, v in releves_historique(entrees)], "historique")
                 elif g in TEXTES:
                     e = etats_avec_restauration(entrees)
                     await self.base.ajouter_textes(g, [(t, v) for t, v, _ in e], "historique")
@@ -333,6 +347,8 @@ class Service:
             return
         etat = nouvel.get("state")
         instant = datetime.fromisoformat(nouvel.get("last_changed") or nouvel.get("last_updated"))
+        if "unit_of_measurement" in (nouvel.get("attributes") or {}):
+            self._noter_unite(g, nouvel["attributes"]["unit_of_measurement"])
         self._noter_tic(etat, nouvel.get("last_updated") or nouvel.get("last_changed"))
         await self._traiter_valeur(g, etat, instant, (d.get("old_state") or {}).get("state"))
 
@@ -358,7 +374,7 @@ class Service:
         if g == "ngtf":
             await self.noter_ngtf(etat)
         if g in NUMERIQUES:
-            v = nombre(etat)
+            v = self.num(g, etat)
             if v is not None:
                 await self.base.ajouter_releves(g, [(instant, v)], "temps_reel")
         elif g in TEXTES and etat not in (None, "unknown", "unavailable"):
@@ -1357,7 +1373,7 @@ class Service:
         return {
             "prm": self.prm,
             "puissance_souscrite_kva": self.puissance_kva,
-            "sinsts_va": nombre(v("sinsts")),
+            "sinsts_va": self.num("sinsts", v("sinsts")),
             "ltarf": v("ltarf"),
             "tarif_en_cours": {"couleur": ltarf[0], "tarif": ltarf[1]} if ltarf else None,
             "ngtf": v("ngtf"),
@@ -1365,12 +1381,12 @@ class Service:
             "couleur_demain": demain,
             "couleur_demain_source": source_demain,
             "stge": s.__dict__ if s else None,
-            "smaxsn_va": nombre(v("smaxsn")),
-            "ccasn_w": nombre(v("ccasn")),
-            "index": {g: nombre(v(g)) for g in self.cfg.correspondance},
-            "east": nombre(v("east")),
-            "eait": nombre(v("eait")),
-            "taux_charge": pu.taux_charge(nombre(v("sinsts")), self.puissance_kva),
+            "smaxsn_va": self.num("smaxsn", v("smaxsn")),
+            "ccasn_w": self.num("ccasn", v("ccasn")),
+            "index": {g: self.num(g, v(g)) for g in self.cfg.correspondance},
+            "east": self.num("east", v("east")),
+            "eait": self.num("eait", v("eait")),
+            "taux_charge": pu.taux_charge(self.num("sinsts", v("sinsts")), self.puissance_kva),
             "capteur": self.nom_capteur,
             "ha_connecte": self.ha.connecte.is_set(),
             "source": self.cfg.source,

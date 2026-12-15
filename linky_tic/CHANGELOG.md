@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 0.9.2
+
+- **Unités des entités converties automatiquement** (signalé sur le forum HACF) : un ZLinky dont les index sont publiés en **Wh** (ou MWh), ou les puissances en **kVA** / **kW**, n'a plus besoin d'être repassé en kWh et VA. L'unité de chaque entité est lue (état initial et chaque nouvel état) et la valeur convertie ; l'historique lu dans Home Assistant prend l'unité actuelle de l'entité, et ses statistiques sont demandées directement en kWh. Avant, des index en Wh étaient pris pour des kWh (valeurs 1 000 fois trop grandes) et un changement d'unité créait un saut énorme sur un seul jour.
+
 ## 0.9.1
 
 - **Couleur Tempo des jours** : l'horloge du compteur est en avance de quelques secondes sur celle de Home Assistant ; la valeur STGE du nouveau jour Tempo, datée de 5 h 59, était rangée la veille et y remplaçait la couleur (un dimanche affiché « Rouge », par exemple). Corrigé :

@@ -59,6 +59,22 @@ def nombre(valeur: Any) -> float | None:
     return None if math.isnan(x) or math.isinf(x) else x
 
 
+# Unité attendue de chaque grandeur numérique : index en kWh, puissances apparentes en VA, puissance active en W.
+# Une entité publiée dans une autre unité (index en Wh, puissance en kVA…) est convertie.
+_ENERGIE = {"wh": 0.001, "kwh": 1.0, "mwh": 1000.0}
+_APPARENTE = {"va": 1.0, "kva": 1000.0}
+_ACTIVE = {"w": 1.0, "kw": 1000.0}
+UNITES = {**{g: _ENERGIE for g in ("easf01", "easf02", "easf03", "easf04", "easf05", "easf06", "east", "eait")},
+          "smaxsn": _APPARENTE, "smaxsn_1": _APPARENTE, "sinsts": _APPARENTE, "ccasn": _ACTIVE}
+
+
+def facteur_unite(grandeur: str, unite: Any) -> float:
+    """Facteur vers l'unité attendue (kWh, VA, W) ; 1 si l'unité est absente ou inconnue."""
+    if not unite:
+        return 1.0
+    return UNITES.get(grandeur, {}).get(str(unite).strip().lower().replace(" ", ""), 1.0)
+
+
 def etats(entrees: Iterable[Mapping[str, Any]]) -> list[tuple[datetime, str]]:
     """Entrées d'historique HA → [(instant UTC, état brut)], triées, sans états inconnus.
 

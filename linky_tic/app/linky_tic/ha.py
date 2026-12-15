@@ -131,6 +131,7 @@ class ClientHA:
             statistic_ids=ids,
             period=periode,
             types=["state", "sum"],
+            units={"energy": "kWh"},  # index publiés en Wh ou MWh : convertis par Home Assistant
         ) or {}
 
     async def importer_statistiques(self, metadonnees: dict, lignes: list[dict]) -> None:
