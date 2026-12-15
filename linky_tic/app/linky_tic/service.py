@@ -79,6 +79,7 @@ class Service:
         self.journal: list[dict[str, str]] = []
         self.import_en_cours = False
         self._verrou_calcul = asyncio.Lock()
+        self._aujourdhui_calcule: datetime | None = None  # dernier recalcul à la demande de la journée en cours
         self._grandeur_de = cfg.grandeur_de()
         self.quotidien_edf: dict = {}
         self.rte_couleurs: dict[date, str] = {}
@@ -381,6 +382,17 @@ class Service:
             await self.recalculer(premier, aujourd_hui())
             await self.publier()
             self.noter("Recalcul terminé")
+
+    async def rafraichir_aujourdhui(self, intervalle: float = 60) -> None:
+        """Journée en cours recalculée à la demande (tableau de bord en direct), au plus une fois par `intervalle`
+        secondes ; rien pendant un import ou un autre calcul (le cycle de 5 minutes s'en charge)."""
+        m = maintenant()
+        if self._aujourdhui_calcule and (m - self._aujourdhui_calcule).total_seconds() < intervalle:
+            return
+        if self.import_en_cours or self._verrou_calcul.locked():
+            return
+        self._aujourdhui_calcule = m
+        await self.recalculer(aujourd_hui(), aujourd_hui())
 
     async def cycle(self) -> None:
         await self.recalculer(aujourd_hui() - timedelta(days=2), aujourd_hui())

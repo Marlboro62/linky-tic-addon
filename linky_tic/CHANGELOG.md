@@ -1,5 +1,11 @@
 # Journal des modifications
 
+## 0.8.2
+
+- **Tableau de bord** : deux tuiles pour la journée en cours, **Aujourd'hui** (kWh depuis minuit, coût, heure du calcul) et **HC / HP aujourd'hui** (couleur du jour et tarif en cours ; masquée en option base).
+- **En direct** : à l'ouverture du tableau de bord, la journée en cours est recalculée (au plus une fois par minute, en plus du cycle de 5 minutes), et les tuiles et le graphique s'actualisent chaque minute tant qu'il est affiché.
+- Tuiles plus compactes : les neuf tiennent sur une ligne sur un écran large, la valeur ne passe plus à la ligne.
+
 ## 0.8.1
 
 - **Puissance max** : la barre d'un pic relevé avant 6 h prend la couleur Tempo de la veille (le jour Tempo va de 6 h à 6 h), et non plus celle du jour qui commence à 6 h (signalé sur le forum HACF). L'infobulle indique la couleur du jour au moment du pic.

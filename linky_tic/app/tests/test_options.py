@@ -109,3 +109,28 @@ def test_service_option_detectee_et_contrat(monkeypatch):
         assert s.option == "HC" and s.serie_statistique("BLEU", "HC") == ("hc", "HC")
 
     asyncio.run(scenario())
+
+
+def test_rafraichir_aujourdhui_au_plus_une_fois_par_minute(monkeypatch):
+    import asyncio
+
+    from linky_tic import service as svc
+    from linky_tic.config import Config
+
+    from .test_service import FausseBase, FauxHA
+
+    async def scenario():
+        s = svc.Service(Config(), FausseBase(), FauxHA())
+        appels = []
+
+        async def recalculer(a, b):
+            appels.append((a, b))
+
+        monkeypatch.setattr(s, "recalculer", recalculer)
+        await s.rafraichir_aujourdhui()
+        await s.rafraichir_aujourdhui()  # moins d'une minute après : rien
+        assert len(appels) == 1 and appels[0][0] == appels[0][1] == svc.aujourd_hui()
+        await s.rafraichir_aujourdhui(intervalle=0)
+        assert len(appels) == 2
+
+    asyncio.run(scenario())

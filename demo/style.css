@@ -45,10 +45,10 @@ main { padding: 16px 24px; max-width: 1920px; margin: 0 auto; }
 .onglet.actif { display: block; }
 .carte { background: var(--vitre); box-shadow: var(--ombre); border: 1px solid var(--bord); border-radius: 16px; padding: 16px; margin-bottom: 16px; }
 h2 { margin: 0 0 12px; font-size: 16px; }
-.tuiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.tuiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 12px; margin-bottom: 16px; }
 .tuile { background: var(--vitre); box-shadow: var(--ombre); border: 1px solid var(--bord); border-radius: 16px; padding: 14px; }
 .tuile .l { color: var(--doux); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
-.tuile .v { font-size: 26px; font-weight: 700; margin: 4px 0; }
+.tuile .v { font-size: clamp(18px, 1.3vw, 26px); font-weight: 700; margin: 4px 0; white-space: nowrap; }
 .tuile .v small { font-size: 14px; font-weight: 400; color: var(--doux); margin-left: 4px; }
 .tuile .s { color: var(--doux); font-size: 12px; }
 .hausse { color: var(--erreur); } .baisse { color: var(--ok); }

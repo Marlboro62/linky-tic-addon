@@ -105,14 +105,22 @@ async function chargerEtat() {
 
 /* ------------------------------------------------------------ tableau de bord */
 async function accueil() {
-  const [med, jours] = await Promise.all([api("api/med"), api(`api/jours?debut=${iso(new Date(Date.now() - 30 * 864e5))}`)]);
+  const [med, jours] = await Promise.all([api("api/med"), api(`api/jours?direct=1&debut=${iso(new Date(Date.now() - 30 * 864e5))}`)]);
   const a = med.attributs;
   const pts = (...l) => l.filter(Boolean).join(" · ");
   const evo = (v, txt) => (v ? `<span class="${v > 0 ? "hausse" : "baisse"}">${v > 0 ? "+" : ""}${nf(v, 1)} %</span> ${txt}` : "");
   const hier = jours.find((j) => j.jour === a.yesterdayDate) || jours.filter((j) => j.complet && j.jour < iso(new Date())).slice(-1)[0];
   const tuile = (l, v, u, s) => `<div class="tuile"><div class="l">${l}</div><div class="v">${v}<small>${u}</small></div><div class="s">${s || ""}</div></div>`;
   const moisCout = jours.filter((j) => j.jour >= iso(new Date()).slice(0, 8) + "01").reduce((s, j) => s + (j.cout || 0), 0);
+  // Journée en cours, recalculée à la demande (au plus une fois par minute)
+  const auj = jours.find((j) => j.jour === iso(new Date()));
+  const tc = ETAT?.tarif_en_cours, B = ETAT?.option === "BASE";
+  const enCours = tc ? `en cours : ${horsTempo() ? tc.tarif : `<span class="t-${tc.couleur.toLowerCase()}">${tc.tarif} ${LIB[tc.couleur]}</span>`}` : "";
   $("#tuiles").innerHTML = [
+    tuile("Aujourd'hui · " + jourFr(iso(new Date()), { weekday: "long" }), nf(auj?.total_kwh, 2), "kWh",
+      pts(eur(auj?.cout), auj?.maj ? `à ${heureFr(auj.maj)}` : "")),
+    B ? "" : tuile("HC / HP aujourd'hui", `${nf(auj?.hc_kwh, 1)} / ${nf(auj?.hp_kwh, 1)}`, "kWh",
+      pts(auj?.couleur && !horsTempo() ? `Jour <span class="t-${auj.couleur.toLowerCase()}">${LIB[auj.couleur]}</span>` : "", enCours)),
     tuile(hier ? "Hier · " + jourFr(hier.jour, { weekday: "long" }) : "Hier", nf(a.yesterday, 2), "kWh", pts(eur(hier?.cout), evo(a.yesterday_evolution, "vs la veille"))),
     ETAT?.option === "BASE" ? "" : tuile("HC / HP hier", `${nf(a.yesterday_HC, 1)} / ${nf(a.yesterday_HP, 1)}`, "kWh", hier?.couleur ? `Jour <span class="t-${hier.couleur.toLowerCase()}">${LIB[hier.couleur]}</span>` : ""),
     tuile("Semaine en cours", nf(a.current_week, 1), "kWh", `${nf(a.last_week, 1)} kWh la semaine dernière`),
@@ -123,6 +131,10 @@ async function accueil() {
   ].join("");
   barresEmpilees($("#graphe-accueil"), jours);
 }
+// Tableau de bord en direct : actualisé chaque minute tant qu'il est affiché (et la page visible)
+setInterval(() => {
+  if (!document.hidden && document.getElementById("accueil")?.classList.contains("actif")) accueil().catch(() => {});
+}, 60000);
 
 /* ------------------------------------------------------------ consommation par année (kWh / €) */
 const PALETTE = ["#6EE52E", "#4488FF", "#e5a344", "#a678e8", "#e05a8a", "#5bc0de", "#c9d05a"];

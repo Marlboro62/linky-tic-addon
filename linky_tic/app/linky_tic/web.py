@@ -182,6 +182,11 @@ def application(service: Service) -> web.Application:
     async def jours(req: web.Request) -> web.Response:
         fin = _date(req, "fin", aujourd_hui())
         debut = _date(req, "debut", fin - timedelta(days=30))
+        if fin >= aujourd_hui() and req.query.get("direct"):
+            try:
+                await service.rafraichir_aujourdhui()
+            except Exception:  # noqa: BLE001 : les jours déjà calculés restent servis
+                log.exception("recalcul de la journée en cours")
         return repondre(await service.base.jours(debut, fin))
 
     async def courbe(req: web.Request) -> web.Response:
