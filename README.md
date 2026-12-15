@@ -1,5 +1,5 @@
 <p align="center">
-  🇫🇷 <strong>Français</strong> · 🇬🇧 <a href="README.en.md">English</a>
+  🇫🇷 <strong>Français</strong> · 🇬🇧 <a href="README.en.md">English</a> · 🇩🇪 <a href="README.de.md">Deutsch</a> · 🇪🇸 <a href="README.es.md">Español</a> · 🇷🇺 <a href="README.ru.md">Русский</a>
 </p>
 
 <p>
