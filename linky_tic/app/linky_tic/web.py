@@ -577,7 +577,7 @@ def application(service: Service) -> web.Application:
 
     # ---------------------------------------------------------------- corrections de la base
 
-    GRANDEURS_CORRIGEABLES = ("easf01", "easf02", "easf03", "easf04", "easf05", "easf06", "east", "smaxsn", "smaxsn_1",
+    GRANDEURS_CORRIGEABLES = ("easf01", "easf02", "easf03", "easf04", "easf05", "easf06", "east", "eait", "smaxsn", "smaxsn_1",
                               "ccasn", "ltarf", "stge", "ngtf")
 
     def _periode(d: dict) -> tuple[str, datetime, datetime]:

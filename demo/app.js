@@ -93,6 +93,12 @@ async function chargerEtat() {
     sp.lastChild.textContent = horsTempo() ? serie(c.toUpperCase(), t.toUpperCase()) : sp.dataset.lib;
   });
   $("#titre-repartition").textContent = horsTempo() ? "Répartition HC/HP" : "Répartition HC/HP et par couleur Tempo";
+  // Corrections : index nommés selon l'option du compteur (EASF01 Base, EASF01 HC / EASF02 HP…)
+  const LIB_TEMPO = { easf01: "Bleu HC", easf02: "Bleu HP", easf03: "Blanc HC", easf04: "Blanc HP", easf05: "Rouge HC", easf06: "Rouge HP" };
+  const LIB_OPT = { BASE: { easf01: "Base" }, HC: { easf01: "HC", easf02: "HP" } }[ETAT.option] || LIB_TEMPO;
+  document.querySelectorAll("select[name=grandeur] option[value^=easf]").forEach((o) => {
+    o.textContent = `${o.value.toUpperCase()} ${LIB_OPT[o.value] || "(non utilisé)"}`;
+  });
   $("#titre-repartition").parentElement.hidden = ETAT.option === "BASE";  // une seule série : rien à répartir
   p($("#p-jour"), "Aujourd'hui", ETAT.couleur_jour);
   p($("#p-demain"), "Demain", ETAT.couleur_demain);

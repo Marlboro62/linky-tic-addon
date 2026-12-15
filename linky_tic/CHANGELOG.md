@@ -1,5 +1,10 @@
 # Journal des modifications
 
+## 0.9.3
+
+- **Corriger la base** : l'index d'injection **EAIT** (production) se corrige comme les autres index (signalé sur le forum HACF) ; la production est recalculée aussitôt. Utile pour retirer d'anciens relevés en Wh, enregistrés avant la conversion automatique de la 0.9.2.
+- Les index de la liste sont nommés selon l'option du compteur : « EASF01 Base », « EASF01 HC » / « EASF02 HP », ou les six postes Tempo.
+
 ## 0.9.2
 
 - **Unités des entités converties automatiquement** (signalé sur le forum HACF) : un ZLinky dont les index sont publiés en **Wh** (ou MWh), ou les puissances en **kVA** / **kW**, n'a plus besoin d'être repassé en kWh et VA. L'unité de chaque entité est lue (état initial et chaque nouvel état) et la valeur convertie ; l'historique lu dans Home Assistant prend l'unité actuelle de l'entité, et ses statistiques sont demandées directement en kWh. Avant, des index en Wh étaient pris pour des kWh (valeurs 1 000 fois trop grandes) et un changement d'unité créait un saut énorme sur un seul jour.

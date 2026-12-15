@@ -1132,6 +1132,7 @@ class Service:
 
     async def supprimer_releves(self, grandeur: str, debut: datetime, fin: datetime) -> int:
         n = await self.base.supprimer_releves(grandeur, debut, fin)
+        self._production_cache = None
         self.noter(f"Correction : {n} relevé(s) {grandeur} supprimé(s) du {debut.astimezone(PARIS):%d/%m/%Y %H:%M} "
                    f"au {fin.astimezone(PARIS):%d/%m/%Y %H:%M}")
         await self._recalculer_corrige(debut.astimezone(PARIS).date(), fin.astimezone(PARIS).date())

@@ -127,3 +127,27 @@ def test_envoi_webdav_avec_rotation():
         finally:
             await serveur.close()
     asyncio.run(scenario())
+
+
+def test_correction_de_l_index_d_injection(monkeypatch):
+    """L'index d'injection (EAIT) se corrige comme les autres : relevés supprimés, production recalculée."""
+    from datetime import datetime
+
+    from aiohttp.test_utils import TestClient, TestServer
+
+    from linky_tic.tarifs import PARIS
+    from linky_tic.web import application
+
+    async def scenario():
+        base = FausseBase()
+        s = svc.Service(Config(), base, FauxHA())
+        await base.ajouter_releves("eait", [(datetime(2026, 6, 1, 12, tzinfo=PARIS), 4_000_000.0),
+                                            (datetime(2026, 6, 2, 12, tzinfo=PARIS), 4_012.0)], "historique")
+        s._production_cache = (datetime(2026, 6, 2, tzinfo=PARIS), {"disponible": True})
+        async with TestClient(TestServer(application(s))) as c:
+            r = await c.post("/api/corrections/supprimer", json={"grandeur": "eait", "debut": "2026-06-01T00:00",
+                                                                 "fin": "2026-06-01T23:59", "confirmer": True})
+            assert r.status == 200 and (await r.json())["supprimes"] == 1
+        assert list(base.r["eait"].values()) == [4_012.0] and s._production_cache is None
+
+    asyncio.run(scenario())
