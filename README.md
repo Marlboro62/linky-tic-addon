@@ -31,7 +31,7 @@
 # Linky TIC
 
 [![Version](https://img.shields.io/badge/version-0.9.5-41BDF5.svg)](linky_tic/CHANGELOG.md)
-[![Licence](https://img.shields.io/github/license/Marlboro62/linky-tic-addon)](LICENSE)
+[![Licence](https://img.shields.io/badge/licence-usage%20personnel-lightgrey.svg)](LICENSE)
 [![CI](https://img.shields.io/github/actions/workflow/status/Marlboro62/linky-tic-addon/build.yml?branch=main&label=CI)](https://github.com/Marlboro62/linky-tic-addon/actions/workflows/build.yml)
 [![Home Assistant OS](https://img.shields.io/badge/Home%20Assistant-add--on-41BDF5.svg)](https://www.home-assistant.io/addons/)
 ![Architectures](https://img.shields.io/badge/arch-amd64%20%7C%20aarch64-blue.svg)
@@ -497,4 +497,4 @@ Version stable en cours : **0.9.5**. Le numéro est le même dans `config.yaml`,
 
 Les retours et suggestions sont les bienvenus dans les [issues](https://github.com/Marlboro62/linky-tic-addon/issues). Si l'add-on vous rend service, un [café](https://www.buymeacoffee.com/Marlboro62) ou un [Ko-fi](https://ko-fi.com/M4M2QL45X) fait toujours plaisir.
 
-Licence : [GNU AGPL-3.0](LICENSE) (versions publiées avant le 12/12/2026 : MIT). Linky TIC n'est affilié ni à Enedis, ni à RTE, ni à EDF, ni à LiXee.
+Licence : propriétaire, tous droits réservés. Usage personnel et non commercial autorisé ; toute autre utilisation (modification, redistribution, reprise du code, usage commercial) demande l'accord écrit de l'auteur. Détails et historique dans [LICENSE](LICENSE). Linky TIC n'est affilié ni à Enedis, ni à RTE, ni à EDF, ni à LiXee.
