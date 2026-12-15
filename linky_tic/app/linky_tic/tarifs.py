@@ -1,7 +1,7 @@
 """Couleurs Tempo, tarifs HC/HP et correspondance des index EASF.
 
-Couleurs : « BLEU », « BLANC », « ROUGE » dans tout l'add-on ; la carte et MyElectricalData
-attendent « BLUE », « WHITE », « RED ».
+Couleurs : « BLEU », « BLANC », « ROUGE » dans tout l'add-on ; la carte content-card-linky-new et le catalogue
+des offres (champs tempo_blue_hc…) emploient « BLUE », « WHITE », « RED ».
 """
 
 from __future__ import annotations
@@ -15,8 +15,8 @@ PARIS = ZoneInfo("Europe/Paris")
 
 COULEURS = ("BLEU", "BLANC", "ROUGE")
 TARIFS = ("HC", "HP")
-COULEUR_MED = {"BLEU": "BLUE", "BLANC": "WHITE", "ROUGE": "RED"}
-COULEUR_DEPUIS_MED = {v: k for k, v in COULEUR_MED.items()}
+COULEUR_EN = {"BLEU": "BLUE", "BLANC": "WHITE", "ROUGE": "RED"}
+COULEUR_DEPUIS_EN = {v: k for k, v in COULEUR_EN.items()}
 
 # Contrat Tempo : ordre des index fournisseur EASF01 à EASF06
 INDEX_TEMPO_DEFAUT: dict[str, tuple[str, str]] = {
@@ -79,8 +79,8 @@ def normaliser_couleur(valeur: str | None) -> str | None:
     v = str(valeur).strip().upper()
     if v in COULEURS:
         return v
-    if v in COULEUR_DEPUIS_MED:
-        return COULEUR_DEPUIS_MED[v]
+    if v in COULEUR_DEPUIS_EN:
+        return COULEUR_DEPUIS_EN[v]
     return None
 
 

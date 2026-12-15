@@ -195,8 +195,8 @@ def application(service: Service) -> web.Application:
         return repondre({"jour": j, "points": await service.base.courbe(d0, d1),
                          "jour_detail": (await service.base.jours(j, j) or [None])[0]})
 
-    async def med(req: web.Request) -> web.Response:
-        e, a = await service.attributs_med()
+    async def capteur_carte(req: web.Request) -> web.Response:
+        e, a = await service.attributs_carte()
         return repondre({"entite": service.nom_capteur, "etat": e, "attributs": a})
 
     async def prix(req: web.Request) -> web.Response:
@@ -703,7 +703,7 @@ def application(service: Service) -> web.Application:
     app.router.add_post("/api/reglages", reglages_enregistrer)
     app.router.add_get("/api/jours", jours)
     app.router.add_get("/api/courbe", courbe)
-    app.router.add_get("/api/med", med)
+    app.router.add_get("/api/capteur", capteur_carte)
     app.router.add_get("/api/prix", prix)
     app.router.add_post("/api/prix", prix_ajouter)
     app.router.add_delete("/api/prix/{debut}", prix_supprimer)

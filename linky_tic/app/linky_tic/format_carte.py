@@ -1,7 +1,6 @@
-"""Attributs du capteur au format de l'export Home Assistant de MyElectricalData new.
+"""Attributs du capteur lu par la carte content-card-linky-new.
 
-Mêmes noms, mêmes unités et mêmes conventions que MyElectricalData (2.22, `_export_linky_card_stats`) :
-la carte content-card-linky-new les lit sans modification.
+Noms, unités et conventions attendus par cette carte, qui les lit sans modification :
 - listes `dailyweek*` : chaînes séparées par des virgules, du plus récent au plus ancien, « -1 » si absent ;
 - `daily` : liste, du plus récent au plus ancien, -1 si absent ;
 - puissance max en kVA (`dailyweek_MP`), heure au format « AAAA-MM-JJTHH:MM:00 » ;
@@ -15,7 +14,7 @@ from datetime import date, timedelta
 from typing import Any
 
 from .moteur import DemiHeure, Jour
-from .tarifs import COULEUR_MED, PARIS, jour_tempo
+from .tarifs import COULEUR_EN, PARIS, jour_tempo
 
 NB_DEMI_HEURES = 48
 
@@ -53,7 +52,7 @@ def dernier_jour_complet(jours: Mapping[date, Jour], aujourd_hui: date) -> date 
 
 
 def courbes(demi_heures: Iterable[DemiHeure], dates: Iterable[date], couleurs: Mapping[date, str | None]) -> list[dict[str, Any]]:
-    """Courbe par demi-heure des jours demandés, comme la version privée de MyElectricalData (carte « horloge ») :
+    """Courbe par demi-heure des jours demandés, pour la carte « horloge » :
     {"date", "tempo", "kw" (48 puissances moyennes), "hc" (part HC 0/1), "eur" (coût)}, du plus ancien au plus récent."""
     voulus = set(dates)
     par_jour: dict[date, dict[int, DemiHeure]] = {}
@@ -79,7 +78,7 @@ def courbes(demi_heures: Iterable[DemiHeure], dates: Iterable[date], couleurs: M
             # Part HC : tarif de l'index qui a monté pendant la demi-heure (plages réelles du compteur)
             hc.append((1 if dh.tarif == "HC" else 0) if dh is not None else (1 if (i < 12 or i >= 44) else 0))
         c = couleurs.get(j)
-        out.append({"date": j.isoformat(), "tempo": COULEUR_MED.get(c) if c else None, "kw": kw, "hc": hc, "eur": eur})
+        out.append({"date": j.isoformat(), "tempo": COULEUR_EN.get(c) if c else None, "kw": kw, "hc": hc, "eur": eur})
     return out
 
 
@@ -155,7 +154,7 @@ def construire_attributs(
             mps.append("-1")
             mp_over.append("-1")
             mp_time.append("-1")
-        tempo.append(COULEUR_MED.get(jr.couleur, "-1") if jr.couleur else "-1")
+        tempo.append(COULEUR_EN.get(jr.couleur, "-1") if jr.couleur else "-1")
         j += timedelta(days=1)
     for lst in (daily, dates, couts, couts_hc, couts_hp, hcs, hps, mps, mp_over, mp_time, tempo):
         lst.reverse()

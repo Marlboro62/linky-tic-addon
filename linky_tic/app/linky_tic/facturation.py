@@ -1,4 +1,4 @@
-"""Détail estimé de la facture : énergie HT, accise, abonnement HT, TVA (comme MyElectricalData).
+"""Détail estimé de la facture : énergie HT, accise, abonnement HT, TVA, comme sur la facture.
 
 Les prix du catalogue sont TTC : les taxes y sont déjà comprises. On les en extrait, jour par jour, avec les
 taux en vigueur ce jour-là :

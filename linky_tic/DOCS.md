@@ -119,7 +119,7 @@ type: custom:content-card-linky-new
 entity: sensor.tic_linky_<PRM>_consumption
 ```
 
-Un capteur MyElectricalData existant n'est pas touché : les deux peuvent coexister le temps de comparer.
+Un capteur existant d'une autre intégration n'est pas touché : les deux peuvent coexister le temps de comparer.
 
 ## Exports et Grafana
 

@@ -19,7 +19,7 @@ configuration:
   nom_capteur: {name: "Nom du capteur publié", description: "Vide : sensor.tic_linky_<PRM>_consumption. Le nom doit contenir « linky_<PRM>_ » pour que la carte affiche le PRM."}
   nb_jours: {name: "Jours publiés", description: "Nombre de jours dans les attributs du capteur (dailyweek…)"}
   puissance_souscrite_kva: {name: "Puissance souscrite (kVA)", description: "Facultatif : remplace la valeur lue dans PREF"}
-  publier_capteur: {name: "Publier le capteur au format MyElectricalData", description: "Capteur lu par la carte content-card-linky-new"}
+  publier_capteur: {name: "Publier le capteur de la carte content-card-linky-new", description: "Capteur lu par la carte content-card-linky-new"}
   publier_statistiques: {name: "Publier les statistiques Énergie", description: "Statistiques linky_tic:conso_* et linky_tic:cout_* pour le tableau de bord Énergie"}
   url_catalogue: {name: "Catalogue des offres", description: "Adresse du catalogue collectif (dépôt public linky-tic-offres), téléchargé une fois par jour. Vide : seulement le catalogue livré avec l'add-on."}
   rte_tempo: {name: "Couleur de demain publiée par RTE", description: "Interroge l'open data public de RTE (services-rte.com, sans compte) pour afficher la couleur Tempo du lendemain dès son annonce, vers 10 h 40. Le compteur ne la reçoit qu'à 20 h : la sienne reste prioritaire dès qu'elle arrive."}

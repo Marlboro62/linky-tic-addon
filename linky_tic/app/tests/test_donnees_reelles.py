@@ -1,5 +1,5 @@
 """Essai sur les relevés réels du ZLinky (statistiques journalières de HA, 1/11 → 8/12/2026, lues par ha-mcp),
-comparés aux données Enedis publiées par MyElectricalData pour le même compteur.
+comparés aux données Enedis du même compteur.
 
 Chaque valeur est l'index à la fin du jour (dernier relevé avant minuit). L'écart toléré avec Enedis
 (0,2 kWh) couvre le quart d'heure entre ce relevé et minuit.
@@ -11,7 +11,7 @@ import pytest
 
 from linky_tic.decoupage import nettoyer
 from linky_tic.historique import releves_statistiques
-from linky_tic.med_format import construire_attributs
+from linky_tic.format_carte import construire_attributs
 from linky_tic.moteur import Donnees, calculer
 from linky_tic.prix import Grille, LignePrix
 from linky_tic.tarifs import INDEX_TEMPO_DEFAUT, PARIS
@@ -40,7 +40,7 @@ FIN_DE_JOUR = {
     "easf06": [*r(484.244, 25), *r(489.823, 4), *r(494.984, 7), 500.558, 501.409],
 }
 
-# MyElectricalData (Enedis), du 7/12 au 7/11/2026, du plus récent au plus ancien
+# Données Enedis, du 7/12 au 7/11/2026, du plus récent au plus ancien
 MED_DAILY = [11.07, 12.44, 11.66, 11.26, 10.19, 10.58, 15.3, 14.71, 18.18, 13.24, 10.18, 10.2, 10.45, 12.27, 10.7,
              10.64, 14.31, 13, 10.77, 11.3, 10.05, 16.63, 14.04, 9.59, 12.29, 14.2, 11.85, 13.92, 13.39, 9.92, 10.93]
 MED_HC = [-1, -1, -1, 5.01, 5.13, 5.5, 8.82, 9.55, 11.16, 8.1, 4.01, 4.62, 4.76, 5.71, 4.09, 4.74, 8.1, 6.55, 4.78,
@@ -48,7 +48,7 @@ MED_HC = [-1, -1, -1, 5.01, 5.13, 5.5, 8.82, 9.55, 11.16, 8.1, 4.01, 4.62, 4.76,
 MED_HP = [-1, -1, -1, 6.25, 5.07, 5.08, 6.49, 5.16, 7.02, 5.15, 6.16, 5.58, 5.69, 6.57, 6.61, 5.89, 6.2, 6.46, 6.0,
           5.63, 5.61, 6.38, 6.38, 6.56, 6.39, 7.22, 7.51, 6.08, 6.04, 6.53, 6.59]
 MED_TEMPO = "RED,BLUE,WHITE,WHITE,WHITE,WHITE,WHITE,RED,BLUE,WHITE,WHITE,RED,WHITE,WHITE,WHITE,BLUE,BLUE,BLUE,BLUE,BLUE,BLUE,BLUE,BLUE,BLUE,BLUE,BLUE,BLUE,BLUE,BLUE,BLUE,BLUE".split(",")
-# Prix des entités sensor.myelectricaldata_tempo_price_* de ce Home Assistant
+# Prix Tempo de la grille EDF en vigueur
 PRIX = {("BLEU", "HC"): 0.1356, ("BLEU", "HP"): 0.1654, ("BLANC", "HC"): 0.1536, ("BLANC", "HP"): 0.1921,
         ("ROUGE", "HC"): 0.1615, ("ROUGE", "HP"): 0.7295}
 MED_COUT = [None, None, None, 1.97, 1.76, 1.82, 2.65, 5.23, 2.83, 2.23, 1.83, 4.8, 1.82, 2.14, 1.83, 1.62, 2.12,
@@ -90,7 +90,7 @@ def test_couleurs_tempo_deduites_des_index(resultat):
         assert nom[resultat.jours[j].couleur] == attendu, j
 
 
-def test_couts_comme_myelectricaldata(resultat):
+def test_couts_comme_enedis(resultat):
     for i, attendu in enumerate(MED_COUT):
         if attendu is None:
             continue

@@ -92,7 +92,7 @@ def test_demi_heures_et_heures():
 def test_plages_hc_du_compteur_et_non_horaires_fixes():
     """Plages saisonnières (réforme des heures creuses) : HC de 2 h à 6 h et de 13 h à 17 h. Le tarif de chaque
     demi-heure suit l'index qui a monté, pas les horaires Tempo 22 h - 6 h."""
-    from linky_tic.med_format import courbes
+    from linky_tic.format_carte import courbes
     from linky_tic.tarifs import PARIS
 
     def hc_ete(t):

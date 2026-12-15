@@ -205,7 +205,7 @@ class FauxHA:
     async def etats(self):
         e = {"sensor.lixee_site_id": "12345678901234", "sensor.lixee_pref": "6", "sensor.lixee_status_register": "833AD401",
              "sensor.lixee_current_price": "HP ROUGE", "sensor.lixee_sinsts": "416"}
-        e.update({f"sensor.myelectricaldata_tempo_price_{c}_{t}": p for c, t, p in [
+        e.update({f"sensor.prix_tempo_{c}_{t}": p for c, t, p in [
             ("blue", "hc", "0.1356"), ("blue", "hp", "0.1654"), ("white", "hc", "0.1536"), ("white", "hp", "0.1921"),
             ("red", "hc", "0.1615"), ("red", "hp", "0.7295")]})
         return [{"entity_id": k, "state": v} for k, v in e.items()]

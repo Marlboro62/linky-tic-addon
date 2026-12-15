@@ -1,5 +1,10 @@
 # Journal des modifications
 
+## 0.9.4
+
+- Textes, documentation et catalogue livré réécrits ; catalogue des offres à jour (grilles Enercoop « FlexiWatt Nuit & Week-end » en `HC_NUIT_WEEKEND`). Aucun changement de fonctionnement.
+- Le capteur de la carte content-card-linky-new est servi par la route `api/capteur` de l'interface.
+
 ## 0.9.3
 
 - **Corriger la base** : l'index d'injection **EAIT** (production) se corrige comme les autres index (signalé sur le forum HACF) ; la production est recalculée aussitôt. Utile pour retirer d'anciens relevés en Wh, enregistrés avant la conversion automatique de la 0.9.2.
@@ -223,19 +228,19 @@ Autres changements de cette version :
 
 - **README complet** : présentation et avantages, prérequis (Zigbee2MQTT ou ZHA), installation, options, premiers pas, prix et factures, couleurs Tempo, historique EDF, exports InfluxDB, VictoriaMetrics, Grafana et JC144, sauvegardes, limites, développement.
 - **Documentation de l'add-on** (onglet Documentation) mise à jour : couleur de demain par RTE, thème, saisie des prix HT d'une facture, détail de la facture, options `url_catalogue`, `rte_tempo`, `grafana_password` et `debug`.
-- Description de l'add-on sans référence à MyElectricalData.
+- Description de l'add-on réécrite.
 
 ## 0.4.0-beta16
 
 - **Couleur de demain lue directement chez RTE**, sans dépendre d'une autre intégration : l'add-on interroge l'open data public de RTE (`tempoLight`, la source de la page « Calendrier Tempo » de services-rte.com, sans compte ni clé), toutes les 15 min de 10 h à minuit tant que la couleur n'est pas publiée, sinon toutes les heures. Option « Couleur de demain publiée par RTE » (activée par défaut).
-- L'option « Couleur de demain annoncée par RTE » de la beta15 (entité MyElectricalData) est retirée.
-- **Plus aucune dépendance à MyElectricalData** : l'option « Préfixe des entités de prix Tempo », qui préremplissait la grille au premier démarrage avec `sensor.myelectricaldata_tempo_price_*`, est retirée. Au premier démarrage, le journal invite à choisir son offre dans Contrat → Mon offre.
+- L'option « Couleur de demain annoncée par RTE » de la beta15 (entité d'une autre intégration) est retirée.
+- **Plus aucune dépendance à une autre intégration** : l'option « Préfixe des entités de prix Tempo », qui préremplissait la grille au premier démarrage avec des entités de prix externes, est retirée. Au premier démarrage, le journal invite à choisir son offre dans Contrat → Mon offre.
 - Entre minuit et 6 h, « demain » désigne bien le jour Tempo qui commence à 6 h.
-- **Nouveau thème « glossy vert »**, sombre et clair, à la place du thème bleu repris de MyElectricalData : cartes vitrées à reflet vert, boutons verts brillants, heures creuses en vert et heures pleines en ambre. Choix en haut à droite : **Auto** (suit le mode sombre ou clair de Home Assistant), **Sombre** ou **Clair**, mémorisé dans le navigateur.
+- **Nouveau thème « glossy vert »**, sombre et clair, à la place de l'ancien thème bleu : cartes vitrées à reflet vert, boutons verts brillants, heures creuses en vert et heures pleines en ambre. Choix en haut à droite : **Auto** (suit le mode sombre ou clair de Home Assistant), **Sombre** ou **Clair**, mémorisé dans le navigateur.
 
 ## 0.4.0-beta15
 
-- **Couleur de demain dès l'annonce de RTE** : le compteur ne reçoit la couleur du lendemain d'Enedis qu'à 20 h (et parfois pas du tout). La nouvelle option « Couleur de demain annoncée par RTE » (par défaut `sensor.myelectricaldata_tempo_tomorrow`) la fournit dès 10 h 40 environ, affichée « Blanc (annonce RTE) ». Celle du compteur reste prioritaire dès qu'elle arrive. L'annonce n'est retenue que si l'entité a été mise à jour le jour même, et de 6 h à minuit.
+- **Couleur de demain dès l'annonce de RTE** : le compteur ne reçoit la couleur du lendemain d'Enedis qu'à 20 h (et parfois pas du tout). La nouvelle option « Couleur de demain annoncée par RTE » (une entité de couleur Tempo du lendemain) la fournit dès 10 h 40 environ, affichée « Blanc (annonce RTE) ». Celle du compteur reste prioritaire dès qu'elle arrive. L'annonce n'est retenue que si l'entité a été mise à jour le jour même, et de 6 h à minuit.
 
 ## 0.4.0-beta14
 
@@ -262,7 +267,7 @@ Autres changements de cette version :
 
 ## 0.4.0-beta11
 
-- **Détail estimé de la facture** (page Par mois), comme MyElectricalData : énergie HT (fourniture et acheminement), accise sur l'électricité, abonnement HT (CTA comprise) et TVA, avec leur part et le total TTC. Les montants portent sur la période de facturation choisie, de son jour de début à hier. Les prix étant TTC, ces taxes sont déjà comprises dans le total.
+- **Détail estimé de la facture** (page Par mois), comme sur la facture : énergie HT (fourniture et acheminement), accise sur l'électricité, abonnement HT (CTA comprise) et TVA, avec leur part et le total TTC. Les montants portent sur la période de facturation choisie, de son jour de début à hier. Les prix étant TTC, ces taxes sont déjà comprises dans le total.
 - **Taux de taxes datés** (table `taux_taxes`, migration 005) : accise en c€/kWh HT, TVA sur la consommation et sur l'abonnement, réglables dans la page Par mois. Par défaut, les valeurs des grilles EDF au 15 septembre 2026 : accise 3,062 c€/kWh HT, TVA 20 %.
 
 ## 0.4.0-beta10
@@ -272,7 +277,7 @@ Autres changements de cette version :
 
 ## 0.4.0-beta9
 
-Reprise de MyElectricalData/myelectricaldata_new#256 :
+Correction du catalogue :
 - **Catalogue** : les deux grilles Enercoop « FlexiWatt Nuit & Week-end » (26/02/2026 et 01/08/2026) passent du type `HC_HP` à `HC_NUIT_WEEKEND`, avec des prix de week-end égaux au prix HC. Avant, le week-end était compté en heures pleines, alors que cette offre le facture entièrement en heures creuses.
 - **Vérification** : un avertissement signale un type incohérent avec le nom de l'offre : nom qui évoque le week-end sans type week-end, ou option Flex rangée en SEASONAL. Dans le mode IA, une telle offre est décochée par défaut.
 
@@ -292,7 +297,7 @@ Reprise de MyElectricalData/myelectricaldata_new#256 :
 
 ## 0.4.0-beta6
 
-- **Type d'offre FLEX** (option Flex d'EDF) : la catégorie de chaque jour (Normal, Sobriété, Bonus) est fixée au jour le jour, comme Tempo, avec six prix (`flex_<normal|sobriete|bonus>_<hc|hp>`). MyElectricalData range cette offre en SEASONAL (saison basse et saison haute), ce qui ne reflète pas son fonctionnement et ne laisse pas de place aux jours Bonus. Le type est reconnu par la vérification et affiché dans l'onglet Offres. Le prompt du mode IA demande de l'utiliser et réserve SEASONAL aux vraies saisons du calendrier. Une offre FLEX se consulte, mais ne s'applique pas encore au calcul des coûts : il faudra d'abord des relevés de la TIC d'un compteur en option Flex.
+- **Type d'offre FLEX** (option Flex d'EDF) : la catégorie de chaque jour (Normal, Sobriété, Bonus) est fixée au jour le jour, comme Tempo, avec six prix (`flex_<normal|sobriete|bonus>_<hc|hp>`). La ranger en SEASONAL (saison basse et saison haute) ne refléterait pas son fonctionnement et ne laisserait pas de place aux jours Bonus. Le type est reconnu par la vérification et affiché dans l'onglet Offres. Le prompt du mode IA demande de l'utiliser et réserve SEASONAL aux vraies saisons du calendrier. Une offre FLEX se consulte, mais ne s'applique pas encore au calcul des coûts : il faudra d'abord des relevés de la TIC d'un compteur en option Flex.
 - Catalogue livré avec l'add-on mis à jour : 211 grilles, avec la contribution n° 1 (EJP et trois offres Vert Électrique d'EDF).
 
 ## 0.4.0-beta5
@@ -321,11 +326,11 @@ Contributions au catalogue : constat sur une vraie réponse d'IA (Manus, offres 
 ## 0.4.0-beta1
 
 Choix du fournisseur et de l'offre, et contributions au catalogue collectif.
-- **Catalogue des offres** : 15 fournisseurs et 207 grilles, avec l'historique. Il est amorcé depuis le catalogue public de MyElectricalData et publié sur le dépôt public [linky-tic-offres](https://github.com/Marlboro62/linky-tic-offres). Il est livré avec l'add-on et téléchargé une fois par jour (option `url_catalogue`).
+- **Catalogue des offres** : 15 fournisseurs et 207 grilles, avec l'historique. Il est publié sur le dépôt public [linky-tic-offres](https://github.com/Marlboro62/linky-tic-offres). Il est livré avec l'add-on et téléchargé une fois par jour (option `url_catalogue`).
 - **Onglet Contrat, « Mon offre »** : choix du fournisseur, de l'offre et de la puissance (celle du compteur par défaut). L'add-on applique les prix et l'abonnement de chaque période, historique compris, puis recalcule tous les coûts. Pour une offre renommée (Tarif Bleu → Tempo chez EDF), les grilles précédentes sont reprises. Le compteur étant en Tempo, seules les offres Tempo s'appliquent.
 - **Abonnement daté** (table `abonnement`) : la page Par mois prend celui de l'offre, sinon celui saisi avec la mensualité.
 - **Onglet Offres** : consultation du catalogue par fournisseur et par type, grilles terminées comprises.
-- **Mode IA** : prompt au format MyElectricalData, avec les offres déjà connues. Le JSON collé est vérifié (types, champs, prix plausibles, HC plus cher que HP) et comparé au catalogue. On peut ensuite :
+- **Mode IA** : prompt au format du catalogue, avec les offres déjà connues. Le JSON collé est vérifié (types, champs, prix plausibles, HC plus cher que HP) et comparé au catalogue. On peut ensuite :
   - **Appliquer chez moi** : ajout immédiat au catalogue local, annulable ;
   - **Proposer au catalogue commun** : issue préremplie sur le dépôt public, validée par un modérateur.
 
@@ -341,7 +346,7 @@ Nouvelle page **Par mois** : le bilan de chaque mois de la période de facturati
 
 ## 0.2.0
 
-Nouvelle page **Consommation**, en kWh ou en euros (bascule en haut de page), dans l'esprit de la page Consommation de MyElectricalData :
+Nouvelle page **Consommation**, en kWh ou en euros (bascule en haut de page) :
 - une carte par année, ou par période à partir d'une date choisie (par exemple le 13/10 pour une facture du 13 octobre au 12 octobre), avec l'évolution par rapport à la même période N-1, HC/HP, moyenne par jour ou prix moyen du kWh ;
 - répartition HC/HP et par couleur Tempo de la période choisie (jours, HC, HP, total, part) ;
 - comparaison mensuelle par année civile (barres) et évolution mensuelle par période (courbes) ;
@@ -368,6 +373,6 @@ Première version.
 - Import de l'historique de Home Assistant au premier démarrage (statistiques des index, historique détaillé), puis rattrapage à chaque redémarrage.
 - Base PostgreSQL intégrée dans `/data`, jamais purgée.
 - Jours HC/HP par couleur Tempo, couleurs Tempo (STGE, LTARF, index), coûts avec grille de prix datée, puissance max avec son heure, courbe 30 min (CCASN).
-- Capteur au format MyElectricalData pour la carte content-card-linky-new.
+- Capteur pour la carte content-card-linky-new.
 - Statistiques externes pour le tableau de bord Énergie.
 - Interface web en français par ingress.

@@ -3,7 +3,7 @@ from datetime import UTC, date, datetime, timedelta
 import pytest
 
 from linky_tic.historique import etats, etats_avec_restauration, fusionner, instant, releves_historique, releves_statistiques
-from linky_tic.med_format import construire_attributs, evolution, meme_jour_an_dernier
+from linky_tic.format_carte import construire_attributs, evolution, meme_jour_an_dernier
 from linky_tic.moteur import DemiHeure, Jour
 
 from .outils import paris
@@ -33,7 +33,7 @@ def jours_test():
 
 
 def lire_liste(v):
-    """Lecture de la carte (MED.list) : '-1' → None."""
+    """Lecture par la carte : '-1' → None."""
     raw = v if isinstance(v, list) else str(v).split(",")
     return [None if str(x).strip() in ("", "-1") else str(x) for x in raw]
 

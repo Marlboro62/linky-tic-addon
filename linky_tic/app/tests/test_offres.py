@@ -1,4 +1,4 @@
-"""Catalogue des offres dans l'add-on (catalogue livré : amorcé depuis MyElectricalData le 8/12/2026)."""
+"""Catalogue des offres dans l'add-on (catalogue livré : saisie initiale du 8/12/2026)."""
 
 import json
 from pathlib import Path
@@ -111,7 +111,7 @@ def test_json_reel_de_manus(tmp_path):
 
 
 def test_type_incoherent_decoche(tmp_path):
-    """MyElectricalData #256 : « FlexiWatt Nuit & Week-end » proposée en HC_HP, week-end compté en heures pleines."""
+    """« FlexiWatt Nuit & Week-end » proposée en HC_HP : week-end compté en heures pleines."""
     c = Catalogue(tmp_path / "absent.json")
     contribution = {"provider_name": "Enercoop", "offers": [{
         "offer_name": "FlexiWatt Nuit & Week-end", "offer_type": "HC_HP", "valid_from": "2027-02-01", "valid_until": None,

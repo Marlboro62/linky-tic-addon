@@ -6,7 +6,7 @@ borne est interpolée entre le relevé d'avant et celui d'après (le ZLinky publ
 quart d'heure) : la consommation de 23 h 55 reste sur la bonne journée.
 
 Toutes les dates-heures sont « aware » ; les jours sont ceux de Paris (minuit à minuit), comme les
-données quotidiennes d'Enedis et de MyElectricalData.
+données quotidiennes d'Enedis.
 """
 
 from __future__ import annotations

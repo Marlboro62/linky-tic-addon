@@ -112,8 +112,8 @@ async function chargerEtat() {
 
 /* ------------------------------------------------------------ tableau de bord */
 async function accueil() {
-  const [med, jours] = await Promise.all([api("api/med"), api(`api/jours?direct=1&debut=${iso(new Date(Date.now() - 30 * 864e5))}`)]);
-  const a = med.attributs;
+  const [capteur, jours] = await Promise.all([api("api/capteur"), api(`api/jours?direct=1&debut=${iso(new Date(Date.now() - 30 * 864e5))}`)]);
+  const a = capteur.attributs;
   const pts = (...l) => l.filter(Boolean).join(" · ");
   const evo = (v, txt) => (v ? `<span class="${v > 0 ? "hausse" : "baisse"}">${v > 0 ? "+" : ""}${nf(v, 1)} %</span> ${txt}` : "");
   const hier = jours.find((j) => j.jour === a.yesterdayDate) || jours.filter((j) => j.complet && j.jour < iso(new Date())).slice(-1)[0];
@@ -1139,10 +1139,10 @@ async function etat() {
     ligne("Home Assistant", e.ha_connecte ? "connecté" : "déconnecté"), ligne("Version", e.version),
   ].join("");
   try {
-    const m = await api("api/med");
+    const m = await api("api/capteur");
     const a = { ...m.attributs };
     delete a.curves;
-    $("#e-capteur").innerHTML = `<p><code>${esc(m.entite)}</code> = <b>${m.etat} kWh</b> (format MyElectricalData, lu par content-card-linky-new)</p><pre>${esc(JSON.stringify(a, null, 1))}</pre>`;
+    $("#e-capteur").innerHTML = `<p><code>${esc(m.entite)}</code> = <b>${m.etat} kWh</b> (lu par la carte content-card-linky-new)</p><pre>${esc(JSON.stringify(a, null, 1))}</pre>`;
   } catch (err) { $("#e-capteur").textContent = err.message; }
   webdavUI().catch((err) => console.error(err));
   $("#e-journal").innerHTML = (e.journal || []).map((l) => `<div class="${l.niveau}">${new Date(l.instant).toLocaleString("fr-FR")} · ${esc(l.message)}</div>`).join("");

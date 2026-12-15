@@ -32,13 +32,13 @@ from . import rte
 from . import signaux as sg
 from . import sauvegarde as sv
 from .catalogue_offres import valider
-from .med_format import construire_attributs
+from .format_carte import construire_attributs
 from .mensuel import abonnement_du, ajouter_mois, bilan_mois, bilan_periode, contrat_du
 from .moteur import DemiHeure, Donnees, Jour, calculer
 from .offres import Catalogue, catalogue_valide
 from .prix import LignePrix
 from .stge import couleur_demain, decoder_stge
-from .tarifs import (COULEUR_MED, COULEURS, INDEX_PAR_OPTION, INDEX_TEMPO_DEFAUT, PARIS, TARIFS, jour_tempo, lire_ltarf,
+from .tarifs import (COULEUR_EN, COULEURS, INDEX_PAR_OPTION, INDEX_TEMPO_DEFAUT, PARIS, TARIFS, jour_tempo, lire_ltarf,
                      option_depuis_ngtf, pres_du_changement_de_jour)
 
 log = logging.getLogger(__name__)
@@ -685,7 +685,7 @@ class Service:
             for c in COULEURS:
                 for t in TARIFS:
                     if type_ == "TEMPO":
-                        p = g[f"tempo_{COULEUR_MED[c].lower()}_{t.lower()}"]
+                        p = g[f"tempo_{COULEUR_EN[c].lower()}_{t.lower()}"]
                     elif type_ == "HC_HP":  # hors Tempo, la grille est la même pour toutes les « couleurs »
                         p = g["hc_price"] if t == "HC" else g["hp_price"]
                     else:
@@ -748,7 +748,7 @@ class Service:
         grille = None
         type_grille = {"TEMPO": "TEMPO", "HC": "HC_HP", "BASE": "BASE"}[self.option]
         if len(prix_actuels) == 6:
-            grille = {f"tempo_{COULEUR_MED[c].lower()}_{t.lower()}": prix_actuels[(c, t)] for c, t in prix_actuels}
+            grille = {f"tempo_{COULEUR_EN[c].lower()}_{t.lower()}": prix_actuels[(c, t)] for c, t in prix_actuels}
             # Hors Tempo, la grille est la même pour toutes les « couleurs » : colonne Bleu
             grille.update(base_price=prix_actuels[("BLEU", "HP")], hc_price=prix_actuels[("BLEU", "HC")],
                           hp_price=prix_actuels[("BLEU", "HP")])
@@ -1293,7 +1293,7 @@ class Service:
             )
         return out
 
-    async def attributs_med(self) -> tuple[float, dict[str, Any]]:
+    async def attributs_carte(self) -> tuple[float, dict[str, Any]]:
         auj = aujourd_hui()
         jours = await self.jours_modele(date(auj.year - 2, 1, 1), auj)
         d0, _ = bornes_jour(auj - timedelta(days=9))
@@ -1311,7 +1311,7 @@ class Service:
         if not self.ha.connecte.is_set():  # source Zigbee2MQTT sans Home Assistant : rien à publier ici
             return
         if self.cfg.publier_capteur and self.prm:
-            etat, attributs = await self.attributs_med()
+            etat, attributs = await self.attributs_carte()
             try:
                 await self.ha.ecrire_etat(self.nom_capteur, etat, attributs)
             except ErreurHA as e:

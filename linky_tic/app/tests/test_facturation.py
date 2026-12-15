@@ -1,4 +1,4 @@
-"""Détail estimé de la facture : on retrouve exactement la capture de MyElectricalData (8/12/2026)."""
+"""Détail estimé de la facture : on retrouve exactement une facture de référence (8/12/2026)."""
 
 from datetime import date, timedelta
 
@@ -7,8 +7,8 @@ import pytest
 from linky_tic.facturation import TAUX_DEFAUT, Taux, detail, taux_du
 
 
-def test_chiffres_de_la_capture_myelectricaldata():
-    # Capture MED : 4 111 kWh, accise 3,085 c€ HT → 126,82 € ; énergie HT 474,76 € ; abonnement HT 158,00 € (TTC 189,60 €) ;
+def test_chiffres_de_la_facture_de_reference():
+    # Facture de référence : 4 111 kWh, accise 3,085 c€ HT → 126,82 € ; énergie HT 474,76 € ; abonnement HT 158,00 € (TTC 189,60 €) ;
     # TVA 120,32 € + 31,60 € ; total 911,50 €. Une période de 31 jours suffit à reproduire ces montants.
     conso_ttc = (474.76 + 126.82) * 1.2
     jours = [{"jour": date(2026, 1, 1) + timedelta(days=i), "total_kwh": 4111 / 31, "cout": conso_ttc / 31} for i in range(31)]
