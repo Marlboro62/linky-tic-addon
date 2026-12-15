@@ -1,5 +1,7 @@
 # Journal des modifications
 
+🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
+
 ## 0.9.5
 
 - **Correction** : les options `grafana_password`, `admin_password` et `mode_demo` étaient ignorées, car `jq`, qui les lit au démarrage, manquait dans l'image. L'accès PostgreSQL pour Grafana (`grafana_ro`), l'accès complet (`linky_admin`) et le mode démo fonctionnent de nouveau. Le journal affiche « Accès Grafana activé » quand le mot de passe est pris en compte.

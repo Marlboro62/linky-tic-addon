@@ -1,5 +1,5 @@
 <p align="center">
-  🇫🇷 <a href="README.md">Français</a> · 🇬🇧 <strong>English</strong> · 🇩🇪 <a href="README.de.md">Deutsch</a> · 🇪🇸 <a href="README.es.md">Español</a> · 🇷🇺 <a href="README.ru.md">Русский</a>
+  🇫🇷 <a href="README.md">Français</a> · 🇬🇧 <strong>English</strong> · 🇩🇪 <a href="README.de.md">Deutsch</a> · 🇪🇸 <a href="README.es.md">Español</a> · 🇷🇺 <a href="README.ru.md">Русский</a> · 🇸🇦 <a href="README.ar.md">العربية</a>
 </p>
 
 <p>
@@ -34,7 +34,7 @@
 
 # Linky TIC
 
-[![Version](https://img.shields.io/badge/version-0.9.5-41BDF5.svg)](linky_tic/CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.9.5-41BDF5.svg)](linky_tic/CHANGELOG.en.md)
 [![License](https://img.shields.io/badge/license-personal%20use-lightgrey.svg)](LICENSE)
 [![CI](https://img.shields.io/github/actions/workflow/status/Marlboro62/linky-tic-addon/build.yml?branch=main&label=CI)](https://github.com/Marlboro62/linky-tic-addon/actions/workflows/build.yml)
 [![Home Assistant OS](https://img.shields.io/badge/Home%20Assistant-add--on-41BDF5.svg)](https://www.home-assistant.io/addons/)
@@ -495,7 +495,7 @@ cd ..\..
 
 ### Versions
 
-Current stable version: **0.9.5**. The number is the same in `config.yaml`, `__init__.py`, `pyproject.toml` (PEP 440 form) and `CHANGELOG.md`. Details of each version, betas included, are in [linky_tic/CHANGELOG.md](linky_tic/CHANGELOG.md) (in French).
+Current stable version: **0.9.5**. The number is the same in `config.yaml`, `__init__.py`, `pyproject.toml` (PEP 440 form) and `CHANGELOG.md`. Details of each version, betas included, are in [linky_tic/CHANGELOG.md](linky_tic/CHANGELOG.en.md).
 
 ---
 
@@ -503,4 +503,4 @@ Current stable version: **0.9.5**. The number is the same in `config.yaml`, `__i
 
 Feedback and suggestions are welcome in the [issues](https://github.com/Marlboro62/linky-tic-addon/issues). If the add-on helps you, a [coffee](https://www.buymeacoffee.com/Marlboro62) or a [Ko-fi](https://ko-fi.com/M4M2QL45X) is always appreciated.
 
-License: proprietary, all rights reserved. Personal, non-commercial use is allowed; any other use (modification, redistribution, reuse of the code, commercial use) requires the author's written permission. Details and history in [LICENSE](LICENSE) (in French). Linky TIC is not affiliated with Enedis, RTE, EDF or LiXee.
+License: proprietary, all rights reserved. Personal, non-commercial use is allowed; any other use (modification, redistribution, reuse of the code, commercial use) requires the author's written permission. Details and history in [LICENSE](LICENSE). Linky TIC is not affiliated with Enedis, RTE, EDF or LiXee.

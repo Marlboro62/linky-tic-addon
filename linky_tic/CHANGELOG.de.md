@@ -1,0 +1,385 @@
+# Änderungsprotokoll
+
+🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
+
+## 0.9.5
+
+- **Korrektur**: Die Optionen `grafana_password`, `admin_password` und `mode_demo` wurden ignoriert, weil `jq`, das sie beim Start liest, im Image fehlte. PostgreSQL-Zugang für Grafana (`grafana_ro`), Vollzugriff (`linky_admin`) und Demo-Modus funktionieren wieder. Das Protokoll zeigt „Accès Grafana activé“, wenn das Passwort übernommen wurde.
+- Der Build prüft jetzt, ob `jq` im Image vorhanden ist.
+
+## 0.9.4
+
+- Texte, Dokumentation und mitgelieferter Katalog überarbeitet; Tarifkatalog aktualisiert (Enercoop-Raster „FlexiWatt Nuit & Week-end“ als `HC_NUIT_WEEKEND`). Keine Funktionsänderung.
+- Der Sensor der Karte content-card-linky-new wird über die Route `api/capteur` der Oberfläche bereitgestellt.
+
+## 0.9.3
+
+- **Datenbank korrigieren**: Das Einspeisezählwerk **EAIT** (Erzeugung) lässt sich wie die anderen Zählwerke korrigieren (im HACF-Forum gemeldet); die Erzeugung wird sofort neu berechnet. Nützlich, um alte Messwerte in Wh zu entfernen, die vor der automatischen Umrechnung von 0.9.2 gespeichert wurden.
+- Die Zählwerke in der Liste sind nach der Zähleroption benannt: „EASF01 Base“, „EASF01 HC“ / „EASF02 HP“ oder die sechs Tempo-Zählwerke.
+
+## 0.9.2
+
+- **Einheiten der Entitäten automatisch umgerechnet** (im HACF-Forum gemeldet): Ein ZLinky, der seine Zählwerke in **Wh** (oder MWh) oder seine Leistung in **kVA** / **kW** veröffentlicht, muss nicht mehr auf kWh und VA umgestellt werden. Die Einheit jeder Entität wird gelesen (Anfangszustand und jeder neue Zustand) und der Wert umgerechnet; der aus Home Assistant gelesene Verlauf übernimmt die aktuelle Einheit der Entität, und ihre Statistiken werden direkt in kWh abgefragt. Vorher wurden Zählwerke in Wh als kWh behandelt (1.000-mal zu große Werte), und ein Einheitenwechsel erzeugte einen riesigen Sprung an einem einzigen Tag.
+
+## 0.9.1
+
+- **Tempo-Farbe der Tage**: Die Uhr des Zählers geht einige Sekunden vor der von Home Assistant; der STGE-Wert des neuen Tempo-Tages mit Zeitstempel 5:59 Uhr wurde dem Vortag zugeordnet und ersetzte dort die Farbe (ein Sonntag z. B. als „Rot“ angezeigt). Behoben:
+  - ein zwischen 5:50 und 6:10 Uhr gelesener Wert legt die Farbe nicht mehr fest;
+  - jeder Tag erhält die **am häufigsten gelesene** Farbe des Zählers (Farbe des Tages, sonst am Vortag angekündigt, sonst LTARF): ein alter, von Home Assistant erneut veröffentlichter Wert (nachts, bei Rückkehr des ZLinky) setzt sich nicht mehr durch. Diese Abstimmung wird bei jedem Zyklus für die letzten Tage wiederholt.
+  - Beim ersten Start werden die vom Zähler gelesenen Farben **einmal über den gesamten Verlauf neu berechnet**, dann die Tage neu berechnet. Manuelle Korrekturen haben weiter Vorrang. Die Kosten waren nicht betroffen (sie stammen aus den Zählwerken).
+
+## 0.9.0
+
+- **Import des Enedis-Verlaufs** (Wunsch aus dem HACF-Forum): Für Nicht-EDF-Kunden werden die auf der Enedis-Website heruntergeladenen Tagesdaten (`.xlsx` direkt gelesen oder als CSV gespeichertes Blatt) über **État › Importer l'historique Enedis** importiert.
+  - Werte in kWh oder Wh, Verbrauch oder kumulierte Zählerstände, Excel-Datumswerte: alles wird erkannt; eine als „index“ angekündigte Datei mit Tagesverbräuchen wird als solche gelesen.
+  - Der Verbrauch wird bei Option Base übernommen, die eingespeiste Erzeugung bei allen Optionen. Der Zählerstand wird rückwärts ab dem ersten ZLinky-Messwert (oder EDF-Import) rekonstruiert, der nie ersetzt wird.
+- **Solarerzeugung und EDF-OA-Vergütung** (Wunsch aus dem HACF-Forum): neuer Reiter **☀️ Production**, angezeigt, sobald der Zähler das Einspeisezählwerk (EAIT) veröffentlicht.
+  - Erzeugung pro Tag, Monat und Vertragsjahr, Diagramm der letzten 30 Tage.
+  - **Abnahmevertrag**: Inbetriebnahmedatum und datierte Tarife (jährlich angepasst); Einnahmen jedes Tages zum geltenden Tarif.
+  - MQTT-Export und Discovery: Erzeugung heute, gestern, im Monat und im Vertragsjahr, Einnahmen des Monats und des Jahres, **Vergütungstarif** (Rückspeisepreis für das Energie-Dashboard).
+  - Berechnung aus den stündlichen Maxima des Zählwerks durch PostgreSQL: schnell, auch bei Tausenden Messwerten pro Tag.
+- Lokale Demo: `LINKY_TIC_DEMO_SOLAIRE=1` fügt fiktive Solarmodule und einen Abnahmevertrag hinzu.
+
+## 0.8.2
+
+- **Dashboard**: zwei Kacheln für den laufenden Tag, **Aujourd'hui** (kWh seit Mitternacht, Kosten, Berechnungszeit) und **HC / HP aujourd'hui** (Farbe des Tages und aktueller Tarif; bei Option Base ausgeblendet).
+- **Live**: Beim Öffnen des Dashboards wird der laufende Tag neu berechnet (höchstens einmal pro Minute, zusätzlich zum 5-Minuten-Zyklus), und Kacheln und Diagramm werden jede Minute aktualisiert, solange es angezeigt wird.
+- Kompaktere Kacheln: alle neun passen auf einem breiten Bildschirm in eine Zeile, der Wert bricht nicht mehr um.
+
+## 0.8.1
+
+- **Höchstleistung**: Der Balken einer vor 6 Uhr gemessenen Spitze erhält die Tempo-Farbe des Vortags (der Tempo-Tag geht von 6 bis 6 Uhr), nicht mehr die des um 6 Uhr beginnenden Tages (im HACF-Forum gemeldet). Der Tooltip zeigt die Farbe des Tages zum Zeitpunkt der Spitze.
+
+## 0.8.0
+
+- **Optionen Base und Nebenzeiten (HC/HP)**: Linky TIC ist nicht mehr auf Zähler mit Tempo-Option beschränkt (Wunsch aus dem HACF-Forum).
+  - Die Option wird **am Zähler gelesen** (NGTF: `BASE`, `H PLEINE/CREUSE`, `TEMPO`) oder über die neue Option `option_tarifaire` erzwungen (auch im Reiter Configuration außerhalb von Home Assistant OS). Ein Optionswechsel startet die Berechnung des Verlaufs neu.
+  - Gelesene Zählwerke je Option: EASF01 bei Base; EASF01 (HC) und EASF02 (HP) bei Nebenzeiten; alle sechs bei Tempo.
+  - Außerhalb von Tempo keine Tagesfarbe: die Bildschirme zeigen **Base** oder **HC** und **HP**, ohne Spalten oder Legenden Blau / Weiß / Rot; die Farbpunkte in der Kopfzeile sind ausgeblendet.
+  - **Vertrag**: Die Katalogtarife **Base** oder **HC/HP** gelten je nach Option (inkl. Rasterhistorie); die manuelle Eingabe verlangt einen Preis (Base) oder zwei (HC und HP).
+  - **Vergleich**: Das von Hand eingegebene Raster wird in der Option des Zählers bewertet.
+  - **Energie-Statistiken**: `linky_tic:conso_base` / `cout_base` oder `conso_hc`, `conso_hp`… außerhalb von Tempo.
+  - **MQTT-Export und Discovery**: Entitäten **Index Base**, **Index HC** / **Index HP**, **Prix Base** oder **Prix HC** / **Prix HP**; Weiß- und Rotpreise sowie die Farbe von gestern werden außerhalb von Tempo nicht mehr veröffentlicht.
+  - Import der EDF-Dateien außerhalb von Tempo: die Kurve wird übernommen (Nebenzeiten 22 bis 6 Uhr).
+- Lokale Demo: `LINKY_TIC_DEMO_OPTION=BASE` oder `HC` für einen fiktiven Zähler mit anderer Option.
+- Oberfläche: Ein per Direktlink geöffneter Reiter wartet auf den Zustand von Linky TIC (Zähleroption), bevor er angezeigt wird.
+
+## 0.7.1
+
+- **Tempo-Preise im MQTT-Export** (Wunsch aus dem HACF-Forum): neues Topic `prix` mit dem geltenden Raster, `BLEU`, `BLANC` und `ROUGE` × `HC` und `HP` in €/kWh brutto, sowie dem monatlichen Grundpreis. Diese Werte folgen dem unter **Contrat** gewählten Tarif, den der Tarifkatalog aktuell hält (oder deinen eingegebenen Preisen).
+  - Home-Assistant-Discovery: 6 Entitäten **Prix bleu HC** … **Prix rouge HP** (EUR/kWh) und **Abonnement mensuel**; die erste trägt das ganze Raster als Attribute.
+  - MQTT-Nachrichtenbetrachter: Kategorie „Prix“.
+
+## 0.7.0
+
+- **Reiter Configuration außerhalb von Home Assistant OS** (LXC-Container [linky-tic-proxmox](https://github.com/Marlboro62/linky-tic-proxmox)…): ZLinky-Quelle (Zigbee2MQTT: Broker, Port, Topic, Zugangsdaten, TLS; oder Home-Assistant-Entitäten) und Home Assistant (Adresse und langlebiges Token, optional mit Zigbee2MQTT) werden in der Oberfläche eingestellt.
+  - Beim ersten Öffnen öffnet sich der Reiter automatisch: solange nichts eingestellt ist, wartet Linky TIC, ohne sich zu verbinden.
+  - Schaltflächen **Tester le broker** (wartet auf eine ZLinky-Nachricht im Topic) und **Tester Home Assistant**.
+  - **Enregistrer et redémarrer** schreibt die Einstellungen in die Optionsdatei und startet Linky TIC neu (systemd); Geheimnisse werden nie an die Oberfläche zurückgegeben.
+- Außerhalb von Home Assistant OS ist das Kästchen „Broker de Home Assistant“ des MQTT-Exports deaktiviert (kein Supervisor).
+- Im Add-on ändert sich nichts: die Einstellungen bleiben im Konfigurationsreiter von Home Assistant, und der Reiter der Oberfläche erscheint nicht.
+
+## 0.6.0
+
+- **Quelle Zigbee2MQTT** (Option `source: mqtt`): Der ZLinky wird **direkt aus dem Zigbee2MQTT-Topic** gelesen (standardmäßig `zigbee2mqtt/Lixee`, Broker und Zugangsdaten in den Optionen), ohne Umweg über Home Assistant. Nützlich, wenn Zigbee2MQTT auf einem anderen Server läuft, und für die Installation im LXC-Container ([linky-tic-proxmox](https://github.com/Marlboro62/linky-tic-proxmox)).
+  - Übernommene Schlüssel des LiXee-Konverters: Zählwerke `current_tier1…6_summ_delivered` (EASF01 bis 06), `current_summ_delivered` (EAST), `current_price` (LTARF), `current_tarif` (NGTF), `status_register` (STGE), `apparent_power` (SINSTS), `active_power` (CCASN), `active_power_max` und `drawn_v_a_max_n1` (SMAXSN), `available_power` (PREF), `site_id` (PRM).
+  - Nur geänderte Werte werden gespeichert (Zigbee2MQTT veröffentlicht die ganze Nachricht erneut).
+  - Home Assistant wird **optional**: ohne Token kommen die Entitäten über den MQTT-Export mit Discovery; mit Home Assistant bleiben Sensor, Energie-Statistiken und Benachrichtigungen verfügbar.
+  - Reiter Status: verwendete Quelle und Brokerzustand. Automatische Wiederverbindung zum Broker.
+- Die Standardquelle bleibt `ha`: für eine bestehende Installation ändert sich nichts.
+
+## 0.5.1
+
+- **Demo-Modus**: Die TIC wird nach 15 Minuten nicht mehr als „offline“ angezeigt. Der fiktive ZLinky sendet nicht fortlaufend; er gilt jetzt immer als online (Reiter Status, MQTT-Entität „TIC en ligne“, Warnung „ZLinky muet“).
+- **Online-Demo** auf GitHub Pages: https://marlboro62.github.io/linky-tic-addon/demo/ (eingefrorener Schnappschuss, Aktionen deaktiviert).
+
+## 0.5.0
+
+Erste stabile und öffentliche Version. Sie umfasst die gesamte Arbeit der Betas 0.4.0-beta1 bis beta33 (Details unten):
+- Tagesverbrauch, Neben-/Hauptzeit je Tempo-Farbe, Kosten mit datierten Rastern, Höchstleistung und 30-Min-Kurve, **allein aus der TIC** des ZLinky, mit dem Verlauf vor dem ZLinky (EDF-Archiv);
+- Abschläge, Saldo und geschätzte Nachzahlung, Rechnungsaufschlüsselung, **Vergleich aller Tarife** des gemeinsamen Katalogs;
+- **Reiter Netz**: Tempo und Saisonende, EJP, PP-Tage, EcoWatt, CO₂-Intensität, Enedis-Dienste, ohne Konto;
+- Home-Assistant-**Benachrichtigungen**, **Analyse der Vertragsleistung**, **MQTT-Export** mit Home-Assistant-Discovery (rund sechzig Entitäten, darunter der aktuelle kWh-Preis), InfluxDB und VictoriaMetrics, **Grafana**-Dashboard;
+- Home-Assistant-Sicherung **im laufenden Betrieb**, Watchdog, Export und Wiederherstellung der Datenbank, WebDAV-Upload, **Demo-Modus**.
+
+Weitere Änderungen dieser Version:
+- **Demo-Modus**: Die Tempo-Karte des Reiters Netz wird aus dem fiktiven Kalender berechnet.
+- **Behoben**: Das direkte Öffnen oder Neuladen der Seite auf dem Reiter Vergleich zeigte „Cannot access 'CP' before initialization“; der Anfangsreiter wird jetzt geöffnet, wenn das ganze Skript geladen ist.
+- **Behoben**: Beim Öffnen auf einem Reiter (Link `#etat`…) scrollte der Browser zum gleichnamigen Abschnitt. Reiter-Links haben jetzt die Form `#/etat`; alte werden weiter erkannt.
+- Öffentliches Repository: Installation ohne Token, Schaltfläche „Repository hinzufügen“, Demo-Bildschirmfotos im README, MIT-Lizenz.
+
+## 0.4.0-beta33
+
+- **Ende der Tempo-Saison** (Reiter Netz, Tempo-Karte): verbleibende rote Tage im Verhältnis zu den Werktagen, auf die sie noch fallen können (Montag bis Freitag, ohne Feiertage, bis 31. März), also der Anteil der kommenden Werktage, die rot sein werden, und die durchschnittliche Zahl pro Woche; gleiche Berechnung für weiße Tage (ohne Sonntage, bis 31. August). MQTT-Entität „Jours ouvrés à venir en rouge“ (%).
+- **Datenbankgröße** (Reiter Status): Gesamtgröße, größte Tabellen und in 30 Tagen hinzugefügte Messwerte. Rohmesswerte werden nicht reduziert: sie dienen der Neuberechnung des gesamten Verlaufs, wenn sich ein Preisraster ändert, und belegen nur einige Dutzend MB.
+
+## 0.4.0-beta32
+
+- **Aktueller kWh-Preis** (MQTT, €/kWh brutto): Preis der aktuellen Farbe und Stunde nach deinem Raster. Im Energie-Dashboard als „Entität mit aktuellem Preis“ wählbar, um auch den Verbrauch jedes erfassten Geräts zu bewerten.
+- **MQTT-Discovery nur bei Änderung erneut gesendet** (oder bei Brokerwechsel), mindestens einmal pro Stunde; mit „Publier maintenant“ immer gesendet. Weniger Verkehr, besonders über eine Mosquitto-Bridge.
+- **Gemeinsame Berechnung**: MQTT-Export und Benachrichtigungen nutzen denselben Inhalt, einmal pro 5-Minuten-Zyklus berechnet.
+- **Abschlagswarnung**: erst ab 7 Datentagen im Monat (am Monatsanfang blähte ein einziger roter Tag die Schätzung auf).
+
+## 0.4.0-beta31
+
+- **Reiter Netz neu geordnet**: Übersichtsbanner „Heute / Morgen“ oben (Tempo, EJP, PP-Tag, EcoWatt, CO₂); geordnetes Raster: Tempo, EJP und EcoWatt, dann PP-Tage in doppelter Breite (Regeln rechts) neben der CO₂-Intensität, dann der Status der Enedis-Dienste über die volle Breite. Keine großen Lücken mehr zwischen den Karten; 2 Spalten, dann 1 auf schmaleren Bildschirmen.
+- **EcoWatt**: Tage in chronologischer Reihenfolge, ab heute.
+
+## 0.4.0-beta30
+
+- **EJP-Tage** (MQTT): „Oui“ / „Non“ statt „Activé“ / „Désactivé“ (Sensoren statt binärer Sensoren; die alten werden automatisch aus Home Assistant entfernt). Unbekannter Wert, solange der EDF-Kalender nicht gelesen ist.
+- **Abschlagsstatus** (MQTT): „Économie“, „Normal“ oder „Dépassement“ statt des Rohwerts.
+
+## 0.4.0-beta29
+
+- **Home-Assistant-Benachrichtigungen** (Reiter Status): morgen roter (oder weißer) Tempo-Tag, morgen PP- oder EJP-Tag, EcoWatt orange oder rot, Abschlag überschritten, Leistung nahe am Limit (Tagesmaximum, einstellbare Schwelle), stummer ZLinky. Jede Warnung wird nur einmal gesendet; Dienst nach Wahl: dauerhafte Benachrichtigung oder `notify.*` (Mobil-App). Schaltfläche „Envoyer un test“.
+- **Vertragsleistung** (Reiter Leistung): Jahresmaximum, 95. Perzentil, Tage über 90 % und 100 %, Empfehlung (beibehalten, senken, eine Stufe erhöhen) und jährliche Grundpreisdifferenz laut Katalog deines Tarifs.
+- **MQTT**: Auslastung, Abschlagssaldo und geschätzte Nachzahlung (nach dem Periodenbeginn des Reiters Verbrauch, jetzt auch vom Add-on gespeichert), Empfehlung und Tage nahe der Vertragsleistung, Jahreshöchstleistung. Bei Tempo heißen die Zählwerke „Index HC Bleu“… und sind aktiviert; Einspeisezählwerk (EAIT) wird veröffentlicht, falls vorhanden.
+- **Vergleich**: Nebenzeiten des Verteilnetzbetreibers **am Zähler gelesen** (Verteilnetz-Zählwerk im STGE, letzte 30 Tage), standardmäßig verwendet und neben der Eingabe angeboten.
+- **Grafana**: fertiges Dashboard zum Importieren (`grafana/linky-tic.json`), Abfragen in den Tests gegen das echte Schema geprüft.
+- **Reiter Status**: Auslastung, Einspeisezählwerk (EAIT), falls vorhanden, und erklärte „pointe mobile“-Bits des STGE: bei Tempo meldet der Zähler dort die Farbe des Tages (PM0 blau, PM1 weiß, PM2 rot) und als Vorankündigung die von morgen.
+
+## 0.4.0-beta28
+
+- **Home-Assistant-Sicherung im laufenden Betrieb**: Das Add-on stoppt während der Sicherungen nicht mehr. Unmittelbar davor wird die Datenbank per `pg_dump` nach `/data/sauvegarde_ha` kopiert (konsistente Kopie), und die PostgreSQL-Dateien werden von der Sicherung ausgeschlossen. Nach einer Wiederherstellung wird die Datenbank beim Start aus dieser Kopie neu erstellt. Eine auf einem laufenden System zurückgebliebene Kopie wird einfach gelöscht, ohne die Datenbank zu berühren.
+- **Watchdog**: Route `/api/sante` (Oberfläche und Datenbank); der Supervisor startet das Add-on neu, wenn es nicht mehr antwortet.
+- **TIC online**: Das Add-on verfolgt den zuletzt vom ZLinky empfangenen Wert. Offline, wenn seit 15 Minuten nichts kam oder der ZLinky in Home Assistant nicht verfügbar ist: Reiter Status sowie MQTT-Entitäten „TIC en ligne“ und „Dernière valeur du ZLinky“ (Diagnose).
+- **CI**: Syntax der Oberfläche (JavaScript) und der Shell-Skripte geprüft, und vollständiger Test der Sicherung im laufenden Betrieb im Image (Kopie, Wiederherstellung, vergessene Kopie).
+
+## 0.4.0-beta27
+
+- **EcoWatt ohne Konto: Prognose T bis T+3**, gelesen wie auf RTEs Website monecowatt.fr (öffentliche Signaldatei), statt nur der vergangenen Tage von ODRÉ, die am Vortag enden.
+  - Gleiche Auswertung wie die Website: Tagesstufe und stündliche Zeitfenster; eine alte Datei wird verschoben, und Tage ohne veröffentlichtes Signal gelten als „keine Warnung“ (im Reiter Netz als „par défaut“ angezeigt).
+  - Vergangene Tage bleiben die von ODRÉ; ohne monecowatt.fr zurück zu ODRÉ allein. Der RTE-API-Schlüssel hat Vorrang, wenn er eingegeben ist.
+  - Entitäten „EcoWatt aujourd'hui“ und „EcoWatt demain“: CO₂-arme Erzeugung, keine Warnung, angespanntes oder sehr angespanntes Stromsystem.
+
+## 0.4.0-beta26
+
+- **Home-Assistant-MQTT-Discovery** (MQTT-Karte, standardmäßig aktiviert): Home Assistant legt aus den Exportnachrichten das Gerät „Linky TIC“ mit rund fünfzig Entitäten an: Leistung, Tempo-Farben, Zählwerke, Verbrauch und Kosten (Tag, Vortag, Woche, Monat, Jahr), geschätzte Monatsrechnung und Differenz zum Abschlag, verbleibende Tempo-, EJP- und PP-Tage, EcoWatt, CO₂-Intensität, Enedis-APIs, Rang des Tarifs und mögliche Ersparnis, Version und letzte Veröffentlichung.
+  - Konfigurationen unter `homeassistant/<komponente>/linky_tic_<PRM>/<entität>/config` (einstellbares Präfix), immer gespeichert; das Deaktivieren des Kästchens löscht sie.
+  - Verfügbarkeit über das Topic `etat`. Die Zählwerke EASF01 bis EASF06 sind standardmäßig deaktiviert.
+  - Neue Felder in den Nachrichten: `aujourdhui` und `demain` für PP-Tage und EcoWatt, `economie` im Vergleich.
+  - Bei einem externen Broker zeigt die Karte die Zeilen für die `bridge.conf` einer Mosquitto-Bridge.
+
+## 0.4.0-beta25
+
+- **Energie-Statistiken**: Für Kostenstatistiken (€) wird das Metadatum `unit_class` jetzt ausdrücklich mit dem Wert `null` gesendet. Es fehlte, was in Home Assistant bei jedem Import die Warnung „recorder/import_statistics called without specifying unit_class in metadata“ auslöste (über 1.200-mal); ab HA 2026.11 wären diese Importe abgelehnt worden.
+
+## 0.4.0-beta24
+
+- **MQTT-Export** (Reiter Exports): alle Daten werden als JSON veröffentlicht, als gespeicherte Nachrichten, unter `linky_tic/<PRM>/`.
+  - **Inhalt**: Status, Momentanwerte, Verbrauch (heute, gestern, Woche, Monat, Jahr, letzte 7 Tage), Monatsbilanz, Netzsignale (Tempo, EJP, PP-Tage, EcoWatt, CO₂, Enedis) und Tarifvergleich.
+  - **Broker**: standardmäßig der von Home Assistant (Mosquitto), mit vom Supervisor gelieferten Zugangsdaten (`services: mqtt:want`), oder jeder beliebige Broker (Host, Port, Zugangsdaten, TLS).
+  - **Einstellungen**: Präfix, QoS, retain und Intervall.
+  - **Schaltflächen** Verbindung testen und Jetzt veröffentlichen. Die Karte **Messages MQTT** liest den Broker zurück und zeigt die Nachrichten nach Kategorie.
+  - Die letzte Nachricht geht mit QoS 1 und Bestätigung raus: keine QoS-0-Nachricht geht beim Trennen verloren.
+- Kontrollkästchen der Formulare an ihrem Text ausgerichtet (MQTT, WebDAV).
+- Die PC-Demo läuft unter Windows mit MQTT-Export („selector“-Schleife); die Befehle `pg_dump` und `psql` laufen in einem eigenen Thread.
+
+## 0.4.0-beta23
+
+- **PP-Tage (Spitzenzeiten)** im Reiter Netz: PP-Signale des Kapazitätsmechanismus, gelesen über die öffentliche RTE-API (services-rte.fr, ohne Konto).
+  - **Heute, morgen und übermorgen**: PP-Tag, nicht PP, Veröffentlichung ausstehend oder außerhalb des Zeitraums.
+  - **Banner „nächste Ankündigung“**: ein PP-Tag wird T-2 mittags oder T-1 um 9:30 Uhr angekündigt, ein Nicht-PP-Tag am Vortag um 19 Uhr.
+  - **Zähler**: gemeldete Tage von 22 und verbleibende, davon 6 vor dem 31. Dezember.
+  - **Saisondaten** (1. November → 31. März) und Datum der letzten RTE-Veröffentlichung.
+  - **Regeln im Klartext**: nur Werktage; nie Wochenenden, Feiertage, 24. und 31. Dezember; Ankündigung ab T-3, wenn EcoWatt orange oder rot ist; ein PP-Tag wird nie annulliert.
+
+## 0.4.0-beta22
+
+- **Reiter Netz**: fünf Karten, direkt aus öffentlichen Quellen gelesen, ohne Konto und ohne Home-Assistant-Integration.
+  - **Tempo** (RTE): heute, morgen, verbrauchte und verbleibende Tage der Saison.
+  - **EJP** (EDF): heute, morgen, ausgelöste und verbleibende Tage, letzte EJP-Tage.
+  - **EcoWatt** (RTE): stündliches Signal. Vergangene Tage kommen aus den Open Data; die Prognose der nächsten 4 Tage erfordert einen optionalen RTE-Schlüssel (Option `rte_ecowatt_cle`).
+  - **CO₂-Intensität** (RTE éCO2mix): gCO₂eq/kWh, fossiler Anteil, 24-h-Minimum und -Maximum, Stundenkurve, CO₂ des Haushalts am Tag.
+  - **Status der Enedis-Dienste** (DataHub): die Data-Connect-Produktions-APIs.
+- **Vergleich**: EJP-Tarife werden anhand der **echten EJP-Tage** des EDF-Kalenders bewertet und nicht mehr mit ≈ markiert.
+- Optionen `signaux` und `rte_ecowatt_cle`.
+
+## 0.4.0-beta21
+
+- **Breitere Oberfläche**: die Seite nutzt bis zu 1.920 px Breite (statt 1.280 px), wie die Navigationsleiste. Die Vergleichstabelle passt vollständig auf einen breiten Bildschirm, und lange Tarifnamen brechen um.
+- **Vergleich**: In der Kachel „La moins chère“ steht die Differenz in einer eigenen Zeile („… über den Zeitraum, also … pro Monat“). Das doppelte „· ·“ ist verschwunden.
+
+## 0.4.0-beta20
+
+- **Verbrauch je Jahr und je Vertragszeitraum, zusammen**: die Karten je Kalenderjahr (1. Januar → 31. Dezember) bleiben, und eine zweite Kartenreihe folgt dem **Vertragsdatum** („Début du contrat“, z. B. 13.10.). Jeder Zeitraum beginnt an diesem Datum neu, wie Rechnungen und Abschlagsplan. Beide Reihen werden mit demselben Vorjahreszeitraum verglichen, in kWh oder €. Die Analysen der Seite (Aufteilung, Monatsvergleiche) und die Monatsseite folgen dem Vertragszeitraum.
+
+## 0.4.0-beta19
+
+- **Tarifvergleich** (neuer Reiter): dein tatsächlicher Verbrauch im Zeitraum (standardmäßig letzte 12 Monate), Halbstunde für Halbstunde, zum aktuellen Preis jedes Katalogtarifs für deine Leistung bewertet, Grundpreis inklusive.
+  - **Rangliste** vom günstigsten zum teuersten. **Dein Tarif** (Katalog oder eingegebenes Raster) ist an seinem Rang hervorgehoben.
+  - **Differenz** zu deinem Tarif über den Zeitraum und **pro Abschlag**. Das Dashboard nennt auch den geschätzten Abschlag mit dem günstigsten Tarif.
+  - **Alle Tariftypen** werden bewertet: Base, HC/HP, Tempo, EJP, Base Week-end, HC Week-end, HC Nuit & Week-end, saisonal, Flex.
+  - **Filter nach Tariftyp**.
+  - Einstellbare **Nebenzeiten** der HC/HP-Tarife (Zeitfenster deines Anschlusspunkts).
+  - **Näherungen** mit ≈ markiert: EJP-, Flex- und Spitzentage den roten Tempo-Tagen gleichgesetzt.
+
+## 0.4.0-beta18
+
+- **Demo-Modus**: ein Jahr fiktiver, glaubwürdiger Daten (Tempo-Kalender jeder Saison, elektrisch beheizter Haushalt mit 9 kVA, EDF-Tempo-Tarif, Abschläge), durch dieselbe Engine wie der EDF-Import verarbeitet.
+  - Im Add-on: Option `mode_demo` mit separater Datenbank `linky_tic_demo`. In Home Assistant wird nichts gelesen oder geschrieben, und ein Banner „Mode démo“ wird angezeigt.
+  - Auf einem PC: `python -m linky_tic.demo` mit portablem PostgreSQL in einem temporären Ordner, unter http://localhost:8099.
+- **Datenbank korrigieren** (Reiter Status):
+  - die Tempo-Farbe eines Tages erzwingen, mit Vorrang vor dem Zähler und umkehrbar;
+  - die Messwerte eines Zeitraums anzeigen und löschen;
+  - einen Zeitraum neu berechnen.
+  Jede Korrektur wird protokolliert und von einer Neuberechnung gefolgt.
+- **Vollzugriff** auf die Datenbank: Option `admin_password` (Benutzer `linky_admin`, Lesen und Schreiben, Port 5432) für pgAdmin oder DBeaver.
+- **Datenbank sichern** (Reiter Status):
+  - Herunterladen eines Exports `linky_tic_….sql.gz` (`pg_dump`);
+  - Wiederherstellung aus dieser Datei, ganz oder gar nicht, nach einer Kopie der aktuellen Datenbank;
+  - automatischer Upload per **WebDAV** (Synology, Nextcloud, ownCloud…), mit einstellbarer Häufigkeit und Rotation der Kopien.
+
+## 0.4.0-beta17
+
+- **Vollständiges README**: Vorstellung und Vorteile, Voraussetzungen (Zigbee2MQTT oder ZHA), Installation, Optionen, erste Schritte, Preise und Rechnungen, Tempo-Farben, EDF-Verlauf, Exporte InfluxDB, VictoriaMetrics, Grafana und JC144, Sicherungen, Einschränkungen, Entwicklung.
+- **Add-on-Dokumentation** (Reiter Dokumentation) aktualisiert: Farbe von morgen über RTE, Design, Eingabe der Nettopreise einer Rechnung, Rechnungsaufschlüsselung, Optionen `url_catalogue`, `rte_tempo`, `grafana_password` und `debug`.
+- Beschreibung des Add-ons neu geschrieben.
+
+## 0.4.0-beta16
+
+- **Farbe von morgen direkt bei RTE gelesen**, ohne Abhängigkeit von einer anderen Integration: das Add-on fragt die öffentlichen Open Data von RTE ab (`tempoLight`, Quelle der Seite „Calendrier Tempo“ auf services-rte.com, ohne Konto oder Schlüssel), alle 15 Min. von 10 Uhr bis Mitternacht, solange die Farbe nicht veröffentlicht ist, sonst stündlich. Option „Von RTE veröffentlichte Farbe von morgen“ (standardmäßig aktiviert).
+- Die Option „Von RTE angekündigte Farbe von morgen“ aus beta15 (Entität einer anderen Integration) entfällt.
+- **Keine Abhängigkeit mehr von einer anderen Integration**: die Option „Präfix der Tempo-Preisentitäten“, die das Raster beim ersten Start mit externen Preisentitäten vorbefüllte, entfällt. Beim ersten Start lädt das Protokoll ein, den Tarif unter Contrat → Mon offre zu wählen.
+- Zwischen Mitternacht und 6 Uhr bezeichnet „morgen“ korrekt den um 6 Uhr beginnenden Tempo-Tag.
+- **Neues Design „glänzend grün“**, dunkel und hell, statt des alten blauen: Glaskarten mit grünem Schimmer, glänzende grüne Schaltflächen, Nebenzeiten grün und Hauptzeiten bernsteinfarben. Auswahl oben rechts: **Auto** (folgt dem dunklen oder hellen Modus von Home Assistant), **Sombre** oder **Clair**, im Browser gespeichert.
+
+## 0.4.0-beta15
+
+- **Farbe von morgen ab der Ankündigung durch RTE**: der Zähler erhält die Farbe des Folgetags von Enedis erst um 20 Uhr (manchmal gar nicht). Die neue Option „Von RTE angekündigte Farbe von morgen“ (eine Entität mit der Tempo-Farbe von morgen) liefert sie ab etwa 10:40 Uhr, angezeigt als „Blanc (annonce RTE)“. Die Farbe des Zählers hat Vorrang, sobald sie eintrifft. Die Ankündigung wird nur verwendet, wenn die Entität am selben Tag aktualisiert wurde, und von 6 Uhr bis Mitternacht.
+
+## 0.4.0-beta14
+
+- **Eingabe der Preise einer Rechnung** (Reiter Vertrag, „Saisie manuelle d'une grille“):
+  - jedes datierte Raster kann die sechs kWh-Preise, den **monatlichen Grundpreis** oder beides enthalten (z. B. nur eine Grundpreisänderung);
+  - **Nettopreise wie auf der Rechnung**: das Add-on schlägt die zum Startdatum geltende Stromsteuer und MwSt. sowie die monatliche CTA auf den Grundpreis auf. Es zeigt die verwendeten Bruttopreise;
+  - die Rasterliste zeigt den Grundpreis jedes Rasters; „Reprendre“ übernimmt es, „Supprimer“ entfernt das Raster und seinen Grundpreis.
+- **Grundpreis tagesanteilig**, wenn er sich im Monat ändert (Monatlich, Abrechnungsdetail).
+- **Historische Steuersätze** vorbefüllt: Stromsteuer von 0,1 c€/kWh (2022) bis 3,085 c€/kWh (Februar 2026) und 5,5 % MwSt. auf den Grundpreis bis 31. Juli 2025. Aus Nettopreisen berechnete Kosten und die Steueraufschlüsselung stimmen über den gesamten Verlauf.
+
+## 0.4.0-beta13
+
+- **Symbol und Logo** des Add-ons (`icon.png`, `logo.png`), im Store und auf der Add-on-Seite unter HAOS angezeigt.
+
+## 0.4.0-beta12
+
+- **Import des EDF-Verlaufs** (Reiter Status): das Archiv „Télécharger mes données“ aus dem EDF-Kundenbereich (`mes-donnees-elec-….zip`) unverändert oder seine CSV-Dateien ablegen. Es enthält bis zu 3 Jahre Verlauf aus der Zeit vor dem ZLinky.
+  - **Kurve**: die Enedis-Halbstundenkurve rekonstruiert die Tempo-Zählwerke Halbstunde für Halbstunde. Die Farbe jedes Tages stammt aus den EDF-Zählerständen, die Nebenzeiten sind die von Tempo (22 – 6 Uhr).
+  - **Vor der Kurve** (EDF liefert nur 2 Jahre) ein Messwert pro Tag aus den EDF-Zählerständen, auf die kWh genau.
+  - **Tage ohne Kurve**: mit den EDF-Zählerständen ergänzt.
+  - **Lückenloser Anschluss** an den ersten ZLinky-Messwert, dessen Daten nie ersetzt werden. Ein neuer Import ersetzt den vorherigen.
+  - **Nach dem Import** wird alles neu berechnet (Tage, Kosten, 30-Min-Kurve, EDF-Höchstleistung), und Energie-Statistiken und Exporte starten von vorn.
+  - **Bericht** und Kontrolle mit `ma-conso-quotidienne` (auf die kWh gerundet). Bei einem echten 3-Jahres-Archiv: mittlere Abweichung 0,33 kWh pro Tag, und die Summe 2025 ist identisch mit der von EDF.
+
+## 0.4.0-beta11
+
+- **Geschätzte Rechnungsaufschlüsselung** (Monatsseite), wie auf der Rechnung: Energie netto (Lieferung und Netz), Stromsteuer, Grundpreis netto (inkl. CTA) und MwSt., mit ihrem Anteil und der Bruttosumme. Die Beträge gelten für den gewählten Abrechnungszeitraum, von seinem ersten Tag bis gestern. Da die Preise brutto sind, sind diese Steuern bereits in der Summe enthalten.
+- **Datierte Steuersätze** (Tabelle `taux_taxes`, Migration 005): Stromsteuer in c€/kWh netto, MwSt. auf Verbrauch und Grundpreis, auf der Monatsseite einstellbar. Standardmäßig die Werte der EDF-Raster vom 15. September 2026: Stromsteuer 3,062 c€/kWh netto, MwSt. 20 %.
+
+## 0.4.0-beta10
+
+- **Export für den Tarifvergleicher von JC144** ([EDF_Simulateur_Prix](https://github.com/JC144/EDF_Simulateur_Prix)): Reiter 30-Min-Kurve, Schaltfläche „Télécharger le CSV“, für einen frei wählbaren Zeitraum. Die Datei `conso-courbe-30min_<PRM>_<start>-<ende>.csv` übernimmt genau das Format seines Enedis-Exportskripts: Ortszeit am Ende der Halbstunde, mittlere Leistung in W. Der Simulator erkennt sie an ihrem Namen, ohne Einstellung.
+  - **Nur vollständige Tage**, immer 48 Zeilen, da der Simulator die Schrittweite aus der Punktzahl des Tages ableitet. Bei Zeitumstellungen sind nicht existierende Halbstunden 0 W, doppelt existierende werden zusammengelegt: die Energie des Tages bleibt erhalten.
+
+## 0.4.0-beta9
+
+Korrektur des Katalogs:
+- **Katalog**: die beiden Enercoop-Raster „FlexiWatt Nuit & Week-end“ (26.02.2026 und 01.08.2026) wechseln vom Typ `HC_HP` zu `HC_NUIT_WEEKEND`, mit Wochenendpreisen gleich dem HC-Preis. Vorher wurde das Wochenende als Hauptzeit gezählt, obwohl dieser Tarif es vollständig als Nebenzeit abrechnet.
+- **Prüfung**: eine Warnung meldet einen Typ, der nicht zum Tarifnamen passt: ein Name, der Wochenende nahelegt, ohne Wochenendtyp, oder eine Flex-Option als SEASONAL eingeordnet. Im KI-Modus ist ein solcher Tarif standardmäßig abgewählt.
+
+## 0.4.0-beta8
+
+- **Reiter Exports**: Senden an **InfluxDB** (1.8: Datenbank und Benutzer; 2.x: Organisation, Bucket und Token) und an **VictoriaMetrics** (Label `db`, optionale Basic Auth), im Format „line protocol“.
+  - **Daten nach Wahl**: Tage (kWh je Farbe und Tarif, Kosten, Höchstleistung), Stunden (je Farbe und Tarif) und 30-Min-Kurve. Messungen: `linky_tic_jour`, `linky_tic_heure`, `linky_tic_courbe`.
+  - **Automatischer Versand** im gewählten Intervall (mindestens 15 Min.): beim ersten Mal der gesamte Verlauf, dann bei jedem Durchlauf die letzten 3 Tage.
+  - **Schaltflächen**: Verbindung testen, jetzt exportieren, alles erneut senden, vorhandene Metriken anzeigen.
+  - **Geheimnisse**: Passwörter und Token werden nie an die Oberfläche zurückgegeben.
+- **Schreibgeschützter Grafana-Zugang** zu PostgreSQL: Option `grafana_password` (Benutzer `grafana_ro`, Datenbank `linky_tic`, Port 5432 unter Netzwerk einzutragen). Die interne Tabelle `etat`, die die Geheimnisse der Exporte enthält, bleibt gesperrt.
+- **Port 8100**: direkter Zugriff auf die Oberfläche am Ingress vorbei, ohne Passwort. Standardmäßig deaktiviert (Abschnitt Netzwerk).
+
+## 0.4.0-beta7
+
+- **Neben- und Hauptzeiten laut Zähler**: Tarif (HC oder HP) und Farbe jeder Halbstunde stammen aus dem tatsächlich gestiegenen Zählwerk, nicht mehr aus den Tempo-Zeiten (22 – 6 Uhr). Die 30-Min-Kurve, ihr grauer Hintergrund und das Sensorattribut `curves` folgen damit den von Enedis im Linky programmierten Zeitfenstern, einschließlich der saisonalen Fenster der Nebenzeitreform. Die Tempo-Zeiten dienen nur noch als Rückfall für eine Halbstunde ohne gemessenen Verbrauch. Die täglichen HC/HP-kWh und Kosten kamen schon aus den Zählwerken: sie ändern sich nicht.
+
+## 0.4.0-beta6
+
+- **Tariftyp FLEX** (EDF-Option Flex): die Kategorie jedes Tages (Normal, Sparsamkeit, Bonus) wird wie bei Tempo tageweise festgelegt, mit sechs Preisen (`flex_<normal|sobriete|bonus>_<hc|hp>`). Eine Einordnung als SEASONAL (Neben- und Hauptsaison) würde die Funktionsweise nicht abbilden und keinen Platz für Bonustage lassen. Der Typ wird von der Prüfung erkannt und im Reiter Tarife angezeigt. Der Prompt des KI-Modus verlangt ihn und reserviert SEASONAL für echte Kalendersaisons. Ein FLEX-Tarif ist einsehbar, wird aber noch nicht in der Kostenberechnung angewendet: dafür braucht es zuerst TIC-Messwerte eines Zählers mit Flex-Option.
+- Mitgelieferter Katalog aktualisiert: 211 Raster, mit Beitrag Nr. 1 (EJP und drei EDF-Tarife Vert Électrique).
+
+## 0.4.0-beta5
+
+- **Mon offre** (Reiter Vertrag): alle aktiven Tarife des Anbieters werden in zwei Gruppen aufgeführt. „Offres Tempo“ sind anwendbar; „Autres offres“ sind nur einsehbar. Für jeden Tarif lassen sich Leistung wählen und Preise und Historie ansehen. Vorher erschienen nur Tempo-Tarife: bei Anbietern ohne Tempo enthielt die Liste nur „aucune offre Tempo“, und die Leistung blieb leer.
+- Die Schaltfläche „Appliquer cette offre“ ist ausgegraut, wenn der Tarif nicht für einen Tempo-Zähler gilt, mit Erklärung darunter. Die Leistung des Zählers bleibt beim Anbieterwechsel vorausgewählt.
+
+## 0.4.0-beta4
+
+- **Quelle jedes Rasters**: die Quelle eines Beitrags (Links zu den offiziellen Rastern, Erhebungsdatum) wird von jedem hinzugefügten Raster getragen. Sie ersetzt nicht mehr die Quelle der gesamten Anbieterdatei, die bis dahin die Angabe zu ihren anderen Rastern behielt. Der Reiter Tarife zeigt sie unter jedem Tarif, mit anklickbaren Links.
+
+## 0.4.0-beta3
+
+Beiträge zum Katalog nach einem ersten echten Test (Issue Nr. 1 des Repositorys linky-tic-offres):
+- **Ein Kontrollkästchen pro Tarif** im Prüfbericht. „Appliquer chez moi“ und „Proposer au catalogue commun“ übernehmen nur angehakte Tarife; ihre Schaltflächen zeigen die übernommene Anzahl. Standardmäßig sind bereits bekannte und verdächtige Tarife abgewählt und mit ⚠️ markiert (isolierter Preis bei einer Leistung, ignorierte Felder, HC/HP vertauscht, sinkender Grundpreis). Kein manuelles Bearbeiten des JSON mehr nötig, um einen Tarif auszuschließen.
+- **Gruppierte Warnungen**: dieselbe Meldung für mehrere Leistungen eines Tarifs passt in eine Zeile, z. B. „Zen Estival, 3, 6, 9 … 36 kVA (9 Leistungen): ignorierte Felder …“. Auch der Bericht des öffentlichen Repositorys tut das und zeigt jetzt die Spalte „Reprises de la grille existante“.
+
+## 0.4.0-beta2
+
+Beiträge zum Katalog: Erkenntnisse aus einer echten KI-Antwort (Manus, EDF-Tarife).
+- **Ein Beitrag entfernt nie mehr eine Leistung.** Ein Raster mit weniger Leistungen als das bestehende, etwa nur 3 und 6 kVA, weil die anderen für Neukunden „auslaufen“, behält die fehlenden Leistungen mit ihren aktuellen Preisen. Vorher löschte die Zusammenführung sie, obwohl Bestandskunden sie noch bezahlen. Die Prüfung nennt diese Leistungen, und die Tabelle zeigt eine Spalte „Reprises de la grille existante“.
+- **Verschärfte Prüfung**: sie meldet einen isolierten Preis bei einer einzigen Leistung, wenn die anderen denselben Wert teilen (wahrscheinlicher Übertragungsfehler), und einen Grundpreis, der bei steigender Leistung sinkt.
+- **„Déjà connue“**: ein Raster mit denselben Leistungen und Preisen wird als solches erkannt, auch wenn die KI eine „warning“ hinzugefügt hat.
+- **Prompt des KI-Modus**: er stellt klar, nie eine noch bezahlte Leistung zu entfernen und kein Feld für einen Tarif zu erfinden, der mehr Preise hat, als sein Typ vorsieht („super creuses“-Stunden).
+
+## 0.4.0-beta1
+
+Wahl von Anbieter und Tarif sowie Beiträge zum gemeinsamen Katalog.
+- **Tarifkatalog**: 15 Anbieter und 207 Raster mit Historie. Er wird im öffentlichen Repository [linky-tic-offres](https://github.com/Marlboro62/linky-tic-offres) veröffentlicht, mit dem Add-on ausgeliefert und einmal täglich heruntergeladen (Option `url_catalogue`).
+- **Reiter Vertrag, „Mon offre“**: Wahl von Anbieter, Tarif und Leistung (standardmäßig die des Zählers). Das Add-on wendet Preise und Grundpreis jedes Zeitraums an, Historie inklusive, und berechnet alle Kosten neu. Bei einem umbenannten Tarif (Tarif Bleu → Tempo bei EDF) werden die früheren Raster übernommen. Da der Zähler auf Tempo steht, gelten nur Tempo-Tarife.
+- **Datierter Grundpreis** (Tabelle `abonnement`): die Monatsseite nimmt den des Tarifs, sonst den mit dem Abschlag eingegebenen.
+- **Reiter Tarife**: Katalog nach Anbieter und Typ durchsuchen, beendete Raster inklusive.
+- **KI-Modus**: Prompt im Katalogformat, mit den bereits bekannten Tarifen. Das eingefügte JSON wird geprüft (Typen, Felder, plausible Preise, HC teurer als HP) und mit dem Katalog verglichen. Danach kann man:
+  - **Appliquer chez moi**: sofortige Aufnahme in den lokalen Katalog, rückgängig machbar;
+  - **Proposer au catalogue commun**: vorausgefülltes Issue im öffentlichen Repository, von einem Moderator freigegeben.
+
+## 0.3.0
+
+Neue Seite **Monatlich**: die Bilanz jedes Monats des Abrechnungszeitraums im Vergleich zum vom Anbieter eingezogenen Abschlag.
+- Abschlag und monatlicher Bruttogrundpreis werden auf der Seite eingegeben, mit dem ersten betroffenen Monat (neuer Abschlagsplan: neue Zeile). Sie werden in der Datenbank gespeichert (Tabelle `mensualite`).
+- Für jeden Monat: Datentage, kWh (HC/HP), blaue/weiße/rote Tage, Verbrauchskosten, Grundpreis, Summe, Abschlag, Differenz, laufender Saldo.
+- Status: **Économie** (Summe mindestens 5 % unter dem Abschlag), **Normal**, **Dépassement** (mehr als 5 % darüber).
+- Ein unvollständiger oder der laufende Monat wird anteilig aus den bekannten Tagen geschätzt.
+- Saldo bis heute und geschätzte Nachzahlung am Periodenende (kommende Monate zu den Durchschnittskosten der bekannten Monate).
+- Der Zeitraum folgt dem „Periodenbeginn“ der Seite Verbrauch (z. B. 13.10.).
+
+## 0.2.0
+
+Neue Seite **Verbrauch**, in kWh oder Euro (Umschalter oben auf der Seite):
+- eine Karte pro Jahr oder pro Zeitraum ab einem gewählten Datum (z. B. 13.10. für eine Rechnung vom 13. Oktober bis 12. Oktober), mit der Veränderung zum gleichen Vorjahreszeitraum, HC/HP, Tagesdurchschnitt oder durchschnittlichem kWh-Preis;
+- Aufteilung HC/HP und nach Tempo-Farbe für den gewählten Zeitraum (Tage, HC, HP, Summe, Anteil);
+- Monatsvergleich je Kalenderjahr (Balken) und Monatsverlauf je Zeitraum (Linien);
+- HC/HP pro Monat über gleitende 12 Monate oder die vorherigen 12 Monate;
+- Spitzen der Höchstleistung pro Jahr, mit der Vertragsleistung.
+
+Diagramme: gerundete Skalenstriche.
+
+## 0.1.2
+
+- Tempo-Farben: ein STGE- oder LTARF-Wert, der bei der Rückkehr des ZLinky (nach „unavailable“ oder „unknown“) erneut veröffentlicht wird, legt die Farbe des Tages nicht mehr fest. Laut ZLinky-Dokumentation sind STGE, LTARF und SMAXSN-1 schreibgeschützt (nicht meldbar): Home Assistant kann dann einen Wert vom Vortag erneut veröffentlichen.
+
+## 0.1.1
+
+- Höchstleistung: aus SMAXSN berechnet. Der ZLinky veröffentlicht SMAXSN-1 nicht erneut, das mehrere Tage eingefroren bleiben kann (4160 VA vom 6. bis 8. Dezember, obwohl das Maximum am 6. bei 5790 VA lag); es dient nur noch als Rückfall für einen Tag ohne SMAXSN-Messwert, und nur wenn es sich geändert hat.
+- Beim Start wird die in 0.1.0 berechnete Höchstleistung gelöscht und alle Tage neu berechnet (vollständiger Import neu gestartet, ohne Duplikate).
+- Dashboard: kein einzelnes „·“ mehr am Zeilenende, wenn die Jahresveränderung unbekannt ist.
+
+## 0.1.0
+
+Erste Version.
+
+- Lesen der Entitäten des LiXee ZLinky (ZHA) über die WebSocket-API von Home Assistant, in Echtzeit.
+- Import des Home-Assistant-Verlaufs beim ersten Start (Zählerstatistiken, detaillierter Verlauf), dann Nachholen bei jedem Neustart.
+- Integrierte PostgreSQL-Datenbank in `/data`, nie bereinigt.
+- HC/HP-Tage je Tempo-Farbe, Tempo-Farben (STGE, LTARF, Zählwerke), Kosten mit datiertem Preisraster, Höchstleistung mit Uhrzeit, 30-Min-Kurve (CCASN).
+- Sensor für die Karte content-card-linky-new.
+- Externe Statistiken für das Energie-Dashboard.
+- Weboberfläche auf Französisch über Ingress.
