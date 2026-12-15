@@ -914,12 +914,21 @@ async function puissance() {
     s += `<line x1="${g}" x2="${W}" y1="${y}" y2="${y}" stroke="var(--bord)"/><text x="${g - 4}" y="${y + 4}" text-anchor="end">${nf(v / 1000, 1)}</text>`;
   }
   const textes = {};
+  // Couleur Tempo à l'heure du pic : avant 6 h, c'est encore le jour Tempo de la veille
+  const parJour = Object.fromEntries(js.map((j) => [j.jour, j]));
+  const couleurPic = (j) => {
+    if (!j.pmax_heure) return j.couleur;
+    const h = +new Date(j.pmax_heure).toLocaleString("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", hour12: false }).slice(0, 2);
+    if (h >= 6) return j.couleur;
+    const veille = new Date(j.jour + "T12:00:00Z"); veille.setUTCDate(veille.getUTCDate() - 1);
+    return parJour[veille.toISOString().slice(0, 10)]?.couleur ?? null;
+  };
   js.forEach((j, i) => {
     if (!j.pmax_va) return;
-    const h = ech(j.pmax_va), x = g + i * pas + (pas - lb) / 2;
-    s += `<rect x="${x}" y="${H - b - h}" width="${lb}" height="${h}" rx="1" fill="${j.pmax_depasse ? "var(--erreur)" : j.couleur ? VAR(j.couleur, "HP") : "var(--accent)"}" data-bulle="${i}"/>`;
+    const h = ech(j.pmax_va), x = g + i * pas + (pas - lb) / 2, c = couleurPic(j);
+    s += `<rect x="${x}" y="${H - b - h}" width="${lb}" height="${h}" rx="1" fill="${j.pmax_depasse ? "var(--erreur)" : c ? VAR(c, "HP") : "var(--accent)"}" data-bulle="${i}"/>`;
     if (i % 5 === 0) s += `<text x="${x + lb / 2}" y="${H - 6}" text-anchor="middle">${jourFr(j.jour, { day: "2-digit", month: "2-digit" })}</text>`;
-    textes[i] = `<b>${jourFr(j.jour, { weekday: "long", day: "numeric", month: "long" })}</b><br>${nf(j.pmax_va, 0)} VA à ${heureFr(j.pmax_heure)}`;
+    textes[i] = `<b>${jourFr(j.jour, { weekday: "long", day: "numeric", month: "long" })}</b><br>${nf(j.pmax_va, 0)} VA à ${heureFr(j.pmax_heure)}${c ? ` · jour <span class="t-${c.toLowerCase()}">${LIB[c]}</span>` : ""}`;
   });
   if (souscrite) { const y = H - b - ech(souscrite); s += `<line x1="${g}" x2="${W}" y1="${y}" y2="${y}" stroke="var(--erreur)" stroke-dasharray="5 4"/><text x="${W - 4}" y="${y - 4}" text-anchor="end">${nf(souscrite / 1000, 0)} kVA souscrits</text>`; }
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${s}</svg>`;

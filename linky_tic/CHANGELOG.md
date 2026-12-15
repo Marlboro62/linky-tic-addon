@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 0.8.1
+
+- **Puissance max** : la barre d'un pic relevé avant 6 h prend la couleur Tempo de la veille (le jour Tempo va de 6 h à 6 h), et non plus celle du jour qui commence à 6 h (signalé sur le forum HACF). L'infobulle indique la couleur du jour au moment du pic.
+
 ## 0.8.0
 
 - **Options base et heures creuses (HC/HP)** : Linky TIC n'est plus réservé aux compteurs en option Tempo (demande sur le forum HACF).
