@@ -1,3 +1,7 @@
+<p align="center">
+  🇫🇷 <strong>Français</strong> · 🇬🇧 <a href="README.en.md">English</a>
+</p>
+
 <p>
   ☕ <strong>Si cet add-on vous est utile, vous pouvez soutenir le projet :</strong>
 </p>
