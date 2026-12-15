@@ -53,6 +53,14 @@ def option_depuis_ngtf(ngtf: str | None) -> str | None:
     return None
 
 
+def pres_du_changement_de_jour(instant: datetime, marge_minutes: int = 10) -> bool:
+    """Instant à moins de `marge_minutes` de 6 h (heure de Paris) : l'horloge du compteur et celle de Home Assistant
+    ne sont pas synchronisées, une valeur datée de 5 h 59 peut déjà donner la couleur du jour Tempo suivant."""
+    local = instant.astimezone(PARIS)
+    minutes = local.hour * 60 + local.minute - 6 * 60
+    return -marge_minutes <= minutes < marge_minutes
+
+
 # Le jour Tempo commence à 6 h (heure de Paris)
 HEURE_DEBUT_JOUR_TEMPO = 6
 

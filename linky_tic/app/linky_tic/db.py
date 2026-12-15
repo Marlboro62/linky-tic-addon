@@ -190,6 +190,30 @@ class Base:
                 jour, couleur, source,
             )
 
+    async def textes(self, grandeur: str, depuis: datetime | None = None) -> list[tuple[datetime, str]]:
+        async with self.pool.acquire() as c:
+            rows = await c.fetch("SELECT instant, valeur FROM releve_texte WHERE grandeur = $1 AND ($2::timestamptz IS NULL "
+                                 "OR instant >= $2) ORDER BY instant", grandeur, depuis)
+        return [(r["instant"], r["valeur"]) for r in rows]
+
+    async def remplacer_couleurs_relevees(self, couleurs: dict[date, tuple[str, str]]) -> None:
+        """Couleurs lues sur le compteur (sources stge et ltarf) entièrement remplacées ; les corrections manuelles
+        restent prioritaires, et une couleur du compteur reste prioritaire sur l'import EDF."""
+        async with self.pool.acquire() as c:
+            async with c.transaction():
+                if couleurs:  # seulement sur les jours recalculés
+                    await c.execute("DELETE FROM couleur_tempo WHERE source IN ('stge', 'ltarf') AND jour BETWEEN $1 AND $2",
+                                    min(couleurs), max(couleurs))
+                await c.executemany(
+                    """
+                    INSERT INTO couleur_tempo (jour, couleur, source) VALUES ($1, $2, $3)
+                    ON CONFLICT (jour) DO UPDATE SET couleur = EXCLUDED.couleur, source = EXCLUDED.source, maj = now()
+                    WHERE (CASE couleur_tempo.source WHEN 'manuel' THEN 4 WHEN 'stge' THEN 3 WHEN 'ltarf' THEN 2 ELSE 1 END)
+                       <= (CASE EXCLUDED.source WHEN 'manuel' THEN 4 WHEN 'stge' THEN 3 WHEN 'ltarf' THEN 2 ELSE 1 END)
+                    """,
+                    [(j, c_, s) for j, (c_, s) in couleurs.items()],
+                )
+
     async def couleurs(self, debut: date, fin: date) -> dict[date, tuple[str, str]]:
         async with self.pool.acquire() as c:
             rows = await c.fetch("SELECT jour, couleur, source FROM couleur_tempo WHERE jour BETWEEN $1 AND $2", debut, fin)

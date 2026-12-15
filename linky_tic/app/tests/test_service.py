@@ -86,6 +86,17 @@ class FausseBase:
     async def couleurs(self, a, b):
         return {k: v for k, v in self.c.items() if a <= k <= b}
 
+    async def textes(self, g, depuis=None):
+        return sorted((t, v) for t, v in self.t.get(g, {}).items() if depuis is None or t >= depuis)
+
+    async def remplacer_couleurs_relevees(self, couleurs):
+        if not couleurs:
+            return
+        a, b = min(couleurs), max(couleurs)
+        self.c = {k: v for k, v in self.c.items() if not (v[1] in ("stge", "ltarf") and a <= k <= b)}
+        for j, (couleur, source) in couleurs.items():
+            await self.noter_couleur(j, couleur, source)
+
     async def oublier_couleur_manuelle(self, j):
         if self.c.get(j, (None, None))[1] == "manuel":
             del self.c[j]

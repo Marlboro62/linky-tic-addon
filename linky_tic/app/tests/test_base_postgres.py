@@ -173,3 +173,29 @@ def test_maxima_journaliers_eait_sur_postgres(dsn):
             await base.fermer()
 
     executer(scenario())
+
+
+def test_couleurs_relevees_remplacees_sur_postgres(dsn):
+    from datetime import datetime
+
+    from linky_tic.tarifs import PARIS
+
+    async def scenario():
+        base = await Base.ouvrir(dsn)
+        try:
+            j1, j2, j3 = date(2030, 1, 6), date(2030, 1, 7), date(2030, 1, 8)
+            await base.noter_couleur(j1, "ROUGE", "stge")
+            await base.noter_couleur(j2, "BLANC", "manuel")
+            await base.noter_couleur(j3, "BLEU", "edf")
+            await base.ajouter_textes("stge", [(datetime(2030, 1, 6, 12, tzinfo=PARIS), "013AC401")], "test")
+            assert (await base.textes("stge"))[-1][1] == "013AC401"
+            await base.remplacer_couleurs_relevees({j1: ("BLEU", "stge"), j2: ("ROUGE", "stge"), j3: ("BLANC", "stge")})
+            c = await base.couleurs(j1, j3)
+            assert c[j1] == ("BLEU", "stge") and c[j2] == ("BLANC", "manuel") and c[j3] == ("BLANC", "stge")
+        finally:
+            async with base.pool.acquire() as cx:
+                await cx.execute("DELETE FROM couleur_tempo WHERE jour >= '2030-01-01'")
+                await cx.execute("DELETE FROM releve_texte WHERE source = 'test'")
+            await base.fermer()
+
+    executer(scenario())

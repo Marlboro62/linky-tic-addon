@@ -1,5 +1,12 @@
 # Journal des modifications
 
+## 0.9.1
+
+- **Couleur Tempo des jours** : l'horloge du compteur est en avance de quelques secondes sur celle de Home Assistant ; la valeur STGE du nouveau jour Tempo, datée de 5 h 59, était rangée la veille et y remplaçait la couleur (un dimanche affiché « Rouge », par exemple). Corrigé :
+  - une valeur lue entre 5 h 50 et 6 h 10 ne fixe plus la couleur ;
+  - chaque jour prend la couleur **la plus souvent lue** sur le compteur (couleur du jour, sinon annoncée la veille, sinon LTARF) : une ancienne valeur republiée par Home Assistant (la nuit, au retour du ZLinky) ne l'emporte plus. Ce vote est refait à chaque cycle sur les derniers jours.
+  - Au premier démarrage, les couleurs lues sur le compteur sont **recalculées une fois sur tout l'historique**, puis les jours recalculés. Les corrections manuelles restent prioritaires. Les coûts n'étaient pas touchés (ils viennent des index).
+
 ## 0.9.0
 
 - **Import de l'historique Enedis** (demande sur le forum HACF) : pour les non-clients EDF, les données journalières téléchargées sur le site d'Enedis (`.xlsx` lu directement, ou onglet enregistré en CSV) sont importées depuis **État › Importer l'historique Enedis**.

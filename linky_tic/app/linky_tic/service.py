@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from collections import Counter, defaultdict
 import json
 import os
 import logging
@@ -38,7 +39,7 @@ from .offres import Catalogue, catalogue_valide
 from .prix import LignePrix
 from .stge import couleur_demain, decoder_stge
 from .tarifs import (COULEUR_MED, COULEURS, INDEX_PAR_OPTION, INDEX_TEMPO_DEFAUT, PARIS, TARIFS, jour_tempo, lire_ltarf,
-                     option_depuis_ngtf)
+                     option_depuis_ngtf, pres_du_changement_de_jour)
 
 log = logging.getLogger(__name__)
 
@@ -144,11 +145,64 @@ class Service:
 
     # ------------------------------------------------------------------ démarrage
 
+    async def reconstruire_couleurs(self, depuis: date | None = None) -> int:
+        """Couleurs du compteur recalculées depuis tous les STGE et LTARF enregistrés : pour chaque jour Tempo, la
+        couleur la plus souvent lue (couleur du jour, sinon couleur annoncée la veille, sinon LTARF), hors des
+        minutes autour de 6 h. Une valeur isolée (périmée, ou lue juste au changement de jour) ne l'emporte plus.
+        Retour : nombre de jours dont la couleur change."""
+        jour: dict[date, Counter] = defaultdict(Counter)
+        veille: dict[date, Counter] = defaultdict(Counter)
+        ltarf: dict[date, Counter] = defaultdict(Counter)
+        a_partir = bornes_jour(depuis - timedelta(days=1))[0] if depuis else None
+        for instant, v in await self.base.textes("stge", a_partir):
+            if pres_du_changement_de_jour(instant):
+                continue
+            s = decoder_stge(v)
+            if not s:
+                continue
+            jt = jour_tempo(instant)
+            if s.couleur_jour:
+                jour[jt][s.couleur_jour] += 1
+            if s.couleur_demain:
+                veille[jt + timedelta(days=1)][s.couleur_demain] += 1
+        for instant, v in await self.base.textes("ltarf", a_partir):
+            ct = lire_ltarf(v)
+            if ct and not pres_du_changement_de_jour(instant):
+                ltarf[jour_tempo(instant)][ct[0]] += 1
+        nouvelles: dict[date, tuple[str, str]] = {}
+        for j in set(jour) | set(veille) | set(ltarf):
+            if depuis and j < depuis:
+                continue
+            votes, source = (jour[j], "stge") if jour[j] else (veille[j], "stge") if veille[j] else (ltarf[j], "ltarf")
+            nouvelles[j] = (votes.most_common(1)[0][0], source)
+        if not nouvelles:
+            return 0
+        avant = await self.base.couleurs(min(nouvelles), max(nouvelles))
+        await self.base.remplacer_couleurs_relevees(nouvelles)
+        apres = await self.base.couleurs(min(nouvelles), max(nouvelles))
+        return sum(1 for j in apres if (avant.get(j) or (None,))[0] != apres[j][0])
+
+    async def reparer_couleurs_une_fois(self) -> None:
+        """0.9.1 : couleurs fausses au changement de jour (valeur de 5 h 59 rangée la veille) corrigées une fois."""
+        if await self.base.lire_etat("couleurs_reconstruites"):
+            return
+        try:
+            n = await self.reconstruire_couleurs()
+        except Exception as e:  # noqa: BLE001
+            self.noter(f"Recalcul des couleurs Tempo impossible : {e}", "warning")
+            log.exception("couleurs")
+            return
+        await self.base.ecrire_etat("couleurs_reconstruites", maintenant().isoformat())
+        if n:
+            self.noter(f"Couleurs Tempo relues sur le compteur : {n} jour(s) corrigé(s), recalcul de l'historique")
+            asyncio.create_task(self.recalculer_tout())
+
     async def demarrer(self) -> None:
         self.catalogue.appliquer_locales(await self.base.lire_etat("contributions_locales", []) or [])
         await self.lire_etats_initiaux()
         await self.initialiser_grille()
         await self.importer()
+        await self.reparer_couleurs_une_fois()
         await self.ha.abonner_etats(self.sur_changement)
         self.noter("Suivi en temps réel des entités du ZLinky démarré")
 
@@ -157,6 +211,7 @@ class Service:
         self.catalogue.appliquer_locales(await self.base.lire_etat("contributions_locales", []) or [])
         await self.charger_option()
         await self.initialiser_grille()
+        await self.reparer_couleurs_une_fois()
         src = self.cfg.source_mqtt
         if not src.hote:
             self.noter("Source MQTT : indiquez le broker de Zigbee2MQTT (option zlinky_mqtt_hote)", "erreur")
@@ -334,6 +389,8 @@ class Service:
         return self.derniere_tic is not None and maintenant() - self.derniere_tic <= silence
 
     async def _couleurs_depuis_texte(self, g: str, instant: datetime, valeur: str) -> None:
+        if pres_du_changement_de_jour(instant):
+            return  # 5 h 50 – 6 h 10 : le compteur a peut-être déjà basculé sur le jour Tempo suivant
         jt = jour_tempo(instant)
         if g == "stge":
             s = decoder_stge(valeur)
@@ -398,6 +455,10 @@ class Service:
         await self.recalculer(aujourd_hui(), aujourd_hui())
 
     async def cycle(self) -> None:
+        try:  # couleurs des derniers jours : vote majoritaire, une valeur périmée isolée ne l'emporte pas
+            await self.reconstruire_couleurs(aujourd_hui() - timedelta(days=2))
+        except Exception:  # noqa: BLE001
+            log.debug("couleurs", exc_info=True)
         await self.recalculer(aujourd_hui() - timedelta(days=2), aujourd_hui())
         await self.publier()
 
