@@ -1,5 +1,10 @@
 # Journal des modifications
 
+## 0.9.5
+
+- **Correction** : les options `grafana_password`, `admin_password` et `mode_demo` étaient ignorées, car `jq`, qui les lit au démarrage, manquait dans l'image. L'accès PostgreSQL pour Grafana (`grafana_ro`), l'accès complet (`linky_admin`) et le mode démo fonctionnent de nouveau. Le journal affiche « Accès Grafana activé » quand le mot de passe est pris en compte.
+- La construction vérifie désormais la présence de `jq` dans l'image.
+
 ## 0.9.4
 
 - Textes, documentation et catalogue livré réécrits ; catalogue des offres à jour (grilles Enercoop « FlexiWatt Nuit & Week-end » en `HC_NUIT_WEEKEND`). Aucun changement de fonctionnement.
