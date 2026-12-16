@@ -135,7 +135,7 @@
   ..\..\.venv\Scripts\python -m pip install -e ".[dev]"
   ..\..\.venv\Scripts\python -m linky_tic.demo
   ```
-  Затем откройте http://localhost:8099. Портативный PostgreSQL (`pgserver`) запускается во временной папке, которая удаляется при выходе (Ctrl+C). Генерация года данных занимает меньше минуты. Свой PostgreSQL: `LINKY_TIC_DEMO_DSN=postgresql://…`. Другой порт: `PORT_WEB`.
+  Затем откройте http://localhost:8099. Портативный PostgreSQL (`pgserver`) запускается во временной папке, которая удаляется при выходе (Ctrl+C). Генерация года данных занимает меньше минуты. Свой PostgreSQL: `LINKY_TIC_DEMO_DSN=postgresql://…`. Другой порт: `PORT_WEB`. Вымышленные солнечные панели (вкладка «Производство»): `LINKY_TIC_DEMO_SOLAIRE=1`.
 
 ---
 
@@ -449,18 +449,23 @@ ZLinky ──► Zigbee2MQTT или ZHA ──► сущности HA ──► 
 |---|---|
 | `stge.py`, `tarifs.py` | Декодирование STGE и LTARF, день Tempo, цвет завтрашнего дня |
 | `decoupage.py`, `moteur.py` | Показания → получасы, часы, дни; цвета, расходы, максимальная мощность |
-| `med_format.py` | Атрибуты сенсора в формате карточки |
+| `format_carte.py` | Атрибуты сенсора в формате карточки |
 | `historique.py`, `ha.py` | Клиент Home Assistant, чтение истории и статистики |
+| `source_mqtt.py` | Чтение ZLinky напрямую из Zigbee2MQTT (опция `source: mqtt`), без Home Assistant |
+| `config.py`, `configuration.py` | Опции дополнения; мастер настройки вне Home Assistant OS (контейнер LXC…) |
 | `service.py` | Импорт, реальное время, периодический расчёт, публикация, экспорт, RTE |
 | `rte.py` | Цвета Tempo из открытых данных RTE |
 | `mensuel.py`, `facturation.py` | Месячный итог, платежи, разбивка счёта, пересчёт без НДС → с НДС |
 | `offres.py`, `catalogue_offres.py` | Каталог тарифов, предложения, проверка |
+| `prix.py` | Датированные тарифные сетки: цена, действующая в каждый день |
 | `import_edf.py` | Чтение архива EDF и восстановление регистров |
 | `import_enedis.py` | Чтение суточных файлов Enedis (.xlsx, .csv) |
 | `production.py` | Суточная отданная выработка и доход по договору выкупа (EDF OA) |
 | `mqtt_export.py` | Экспорт MQTT: топики, публикация, чтение сохраняемых сообщений |
 | `exports.py`, `jc144.py` | Line protocol (InfluxDB, VictoriaMetrics), CSV для JC144 |
 | `signaux.py` | Tempo (сезон), EJP (EDF), EcoWatt, углеродоёмкость (éCO2mix), состояние сервисов Enedis |
+| `puissance.py` | Подписанная мощность: дни близко к пределу, совет (оставить, снизить или поднять на ступень) |
+| `notifications.py` | Уведомления Home Assistant, каждое оповещение отправляется один раз |
 | `comparatif.py` | Сравнение: разбивка потребления, цены по типам тарифов, рейтинг и разницы |
 | `sauvegarde.py` | Экспорт (`pg_dump`), восстановление (`psql`), выгрузка по WebDAV с ротацией |
 | `demo.py` | Демо-режим: вымышленные календарь Tempo и кривая, имитация клиента Home Assistant, демо на ПК |
@@ -480,7 +485,7 @@ py -3.12 -m venv ..\..\.venv
 - **Реальные данные**: настоящие регистры ZLinky за ноябрь и декабрь 2026 года в сравнении с данными Enedis, с расхождением меньше 0,2 кВт·ч и 5 центов в день.
 - **Настоящая база**: `test_base_postgres.py` запускает портативный PostgreSQL (`pgserver`) или использует `LINKY_TIC_TEST_DSN`.
 
-CI (`.github/workflows/build.yml`) запускает тесты, затем собирает образ для amd64 и aarch64. В `main` она публикует на ghcr.io образы новой версии из `config.yaml` (`ghcr.io/marlboro62/amd64-linky-tic` и `aarch64-linky-tic`); уже опубликованная версия никогда не перезаписывается.
+CI (`.github/workflows/build.yml`) запускает тесты, затем собирает образ для amd64 и aarch64. В `main` она публикует на ghcr.io образы новой версии из `config.yaml` (`ghcr.io/marlboro62/amd64-linky-tic` и `aarch64-linky-tic`); уже опубликованная версия никогда не перезаписывается. Она также проверяет профиль AppArmor (`linky_tic/apparmor.txt`): тест горячего резервного копирования повторяется в ограниченном контейнере, и любой отказ проваливает CI.
 
 ### Онлайн-демо
 
@@ -488,6 +493,7 @@ CI (`.github/workflows/build.yml`) запускает тесты, затем с�
 
 ```powershell
 cd linky_tic\app
+$env:LINKY_TIC_DEMO_SOLAIRE = "1"   # с вымышленной солнечной генерацией
 ..\..\.venv\Scripts\python -m linky_tic.demo > demo.log 2>&1   # в другом терминале, оставить открытым
 cd ..\..
 .venv\Scripts\python .github\scripts\demo_en_ligne.py --journal linky_tic\app\demo.log --onglets

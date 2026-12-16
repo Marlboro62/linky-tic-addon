@@ -147,7 +147,7 @@ py -3.12 -m venv ..\..\.venv
 
 <div dir="rtl">
 
-ثم افتح http://localhost:8099. يبدأ PostgreSQL محمول (`pgserver`) في مجلد مؤقت يُحذف عند الإيقاف (Ctrl+C). يستغرق توليد سنة البيانات أقل من دقيقة. لاستخدام PostgreSQL الخاص بك: `LINKY_TIC_DEMO_DSN=postgresql://…`. لتغيير المنفذ: `PORT_WEB`.
+ثم افتح http://localhost:8099. يبدأ PostgreSQL محمول (`pgserver`) في مجلد مؤقت يُحذف عند الإيقاف (Ctrl+C). يستغرق توليد سنة البيانات أقل من دقيقة. لاستخدام PostgreSQL الخاص بك: `LINKY_TIC_DEMO_DSN=postgresql://…`. لتغيير المنفذ: `PORT_WEB`. لإضافة ألواح شمسية وهمية (تبويب الإنتاج): `LINKY_TIC_DEMO_SOLAIRE=1`.
 
 ---
 
@@ -482,18 +482,23 @@ ZLinky ──► Zigbee2MQTT or ZHA ──► HA entities ──► WebSocket AP
 |---|---|
 | `stge.py`, `tarifs.py` | فك ترميز STGE وLTARF، ويوم Tempo، ولون الغد |
 | `decoupage.py`, `moteur.py` | القراءات ← أنصاف ساعات، وساعات، وأيام؛ والألوان، والتكاليف، والقدرة القصوى |
-| `med_format.py` | سمات المستشعر بصيغة البطاقة |
+| `format_carte.py` | سمات المستشعر بصيغة البطاقة |
 | `historique.py`, `ha.py` | عميل Home Assistant، وقراءة السجل والإحصاءات |
+| `source_mqtt.py` | قراءة ZLinky مباشرة من Zigbee2MQTT (الخيار `source: mqtt`) دون المرور عبر Home Assistant |
+| `config.py`, `configuration.py` | خيارات الإضافة، ومساعد الإعداد خارج Home Assistant OS (حاوية LXC…) |
 | `service.py` | الاستيراد، والوقت الفعلي، والحساب الدوري، والنشر، والتصدير، وRTE |
 | `rte.py` | ألوان Tempo من البيانات المفتوحة لـ RTE |
 | `mensuel.py`, `facturation.py` | الحصيلة الشهرية، والأقساط، وتفصيل الفاتورة، والتحويل من دون ضريبة إلى شامل الضريبة |
 | `offres.py`, `catalogue_offres.py` | كتالوج العروض، والمساهمة، والتحقق |
+| `prix.py` | جداول أسعار مؤرخة: السعر الساري في كل يوم |
 | `import_edf.py` | قراءة أرشيف EDF وإعادة بناء السجلات |
 | `import_enedis.py` | قراءة ملفات Enedis اليومية (.xlsx و.csv) |
 | `production.py` | الإنتاج المضخوخ اليومي ودخل عقد إعادة الشراء (EDF OA) |
 | `mqtt_export.py` | تصدير MQTT: المواضيع، والنشر، وقراءة الرسائل المحفوظة |
 | `exports.py`, `jc144.py` | Line protocol (InfluxDB وVictoriaMetrics)، وملف CSV لـ JC144 |
 | `signaux.py` | Tempo (الموسم)، وEJP (EDF)، وEcoWatt، والكثافة الكربونية (éCO2mix)، وحالة خدمات Enedis |
+| `puissance.py` | القدرة المشترك بها: الأيام القريبة من الحد، ونصيحة (الإبقاء أو الخفض أو الرفع درجة) |
+| `notifications.py` | إشعارات Home Assistant، ويُرسل كل تنبيه مرة واحدة فقط |
 | `comparatif.py` | المقارنة: توزيع الاستهلاك، والأسعار حسب نوع العرض، والترتيب والفروق |
 | `sauvegarde.py` | التصدير (`pg_dump`)، والاستعادة (`psql`)، والإرسال عبر WebDAV مع التدوير |
 | `demo.py` | الوضع التجريبي: تقويم Tempo ومنحنى وهميان، وعميل Home Assistant محاكى، وعرض على الحاسوب |
@@ -517,7 +522,7 @@ py -3.12 -m venv ..\..\.venv
 - **بيانات حقيقية**: سجلات ZLinky الحقيقية لشهري نوفمبر وديسمبر 2026، مقارنةً ببيانات Enedis، بفرق أقل من 0.2 كيلوواط ساعة و5 سنتات يوميًا.
 - **قاعدة حقيقية**: يشغّل `test_base_postgres.py` قاعدة PostgreSQL محمولة (`pgserver`)، أو يستخدم `LINKY_TIC_TEST_DSN`.
 
-يشغّل التكامل المستمر (`.github/workflows/build.yml`) الاختبارات، ثم يبني الصورة لـ amd64 وaarch64. وعلى الفرع `main` ينشر على ghcr.io صور كل إصدار جديد من `config.yaml` (`ghcr.io/marlboro62/amd64-linky-tic` و`aarch64-linky-tic`)، ولا يُستبدل أبدًا إصدار منشور سابقًا.
+يشغّل التكامل المستمر (`.github/workflows/build.yml`) الاختبارات، ثم يبني الصورة لـ amd64 وaarch64. وعلى الفرع `main` ينشر على ghcr.io صور كل إصدار جديد من `config.yaml` (`ghcr.io/marlboro62/amd64-linky-tic` و`aarch64-linky-tic`)، ولا يُستبدل أبدًا إصدار منشور سابقًا. ويختبر أيضًا ملف AppArmor (`linky_tic/apparmor.txt`): يُعاد اختبار النسخ الاحتياطي أثناء التشغيل والحاوية مقيّدة، وأي رفض يُفشل التكامل المستمر.
 
 ### العرض التجريبي عبر الإنترنت
 
@@ -527,6 +532,7 @@ py -3.12 -m venv ..\..\.venv
 
 ```powershell
 cd linky_tic\app
+$env:LINKY_TIC_DEMO_SOLAIRE = "1"   # with the fictitious solar production
 ..\..\.venv\Scripts\python -m linky_tic.demo > demo.log 2>&1   # in another terminal, left open
 cd ..\..
 .venv\Scripts\python .github\scripts\demo_en_ligne.py --journal linky_tic\app\demo.log --onglets

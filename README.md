@@ -133,7 +133,7 @@ Pour essayer ou montrer Linky TIC sans ZLinky, sur **un an de données fictives*
   ..\..\.venv\Scripts\python -m pip install -e ".[dev]"
   ..\..\.venv\Scripts\python -m linky_tic.demo
   ```
-  Ouvrez ensuite http://localhost:8099. Un PostgreSQL portable (`pgserver`) démarre dans un dossier temporaire, supprimé à l'arrêt (Ctrl+C). Il faut moins d'une minute pour générer l'année de données. Pour utiliser votre propre PostgreSQL : `LINKY_TIC_DEMO_DSN=postgresql://…`. Pour changer le port : `PORT_WEB`.
+  Ouvrez ensuite http://localhost:8099. Un PostgreSQL portable (`pgserver`) démarre dans un dossier temporaire, supprimé à l'arrêt (Ctrl+C). Il faut moins d'une minute pour générer l'année de données. Pour utiliser votre propre PostgreSQL : `LINKY_TIC_DEMO_DSN=postgresql://…`. Pour changer le port : `PORT_WEB`. Pour ajouter des panneaux solaires fictifs (onglet Production) : `LINKY_TIC_DEMO_SOLAIRE=1`.
 
 ---
 
@@ -447,18 +447,23 @@ ZLinky ──► Zigbee2MQTT ou ZHA ──► entités HA ──► API WebSocke
 |---|---|
 | `stge.py`, `tarifs.py` | Décodage de STGE et LTARF, jour Tempo, couleur de demain |
 | `decoupage.py`, `moteur.py` | Relevés → demi-heures, heures, jours ; couleurs, coûts, puissance max |
-| `med_format.py` | Attributs du capteur au format de la carte |
+| `format_carte.py` | Attributs du capteur au format de la carte |
 | `historique.py`, `ha.py` | Client Home Assistant, lecture de l'historique et des statistiques |
+| `source_mqtt.py` | Lecture directe du ZLinky dans Zigbee2MQTT (option `source: mqtt`), sans passer par Home Assistant |
+| `config.py`, `configuration.py` | Options de l'add-on ; assistant de configuration hors Home Assistant OS (conteneur LXC…) |
 | `service.py` | Import, temps réel, calcul périodique, publication, exports, RTE |
 | `rte.py` | Couleurs Tempo de l'open data RTE |
 | `mensuel.py`, `facturation.py` | Bilan mensuel, mensualités, détail de la facture, conversion HT → TTC |
 | `offres.py`, `catalogue_offres.py` | Catalogue des offres, contribution, vérification |
+| `prix.py` | Grilles de prix datées : prix en vigueur chaque jour |
 | `import_edf.py` | Lecture de l'archive EDF et reconstruction des index |
 | `import_enedis.py` | Lecture des fichiers journaliers Enedis (.xlsx, .csv) |
 | `production.py` | Production injectée par jour et revenu du contrat de rachat (EDF OA) |
 | `mqtt_export.py` | Export MQTT : topics, publication, lecture des messages conservés |
 | `exports.py`, `jc144.py` | Line protocol (InfluxDB, VictoriaMetrics), CSV pour JC144 |
 | `signaux.py` | Tempo (saison), EJP (EDF), EcoWatt, intensité carbone (éCO2mix), état des services Enedis |
+| `puissance.py` | Puissance souscrite : jours proches du seuil, conseil (garder, baisser ou monter d'un cran) |
+| `notifications.py` | Notifications Home Assistant, chaque alerte envoyée une seule fois |
 | `comparatif.py` | Comparatif : ventilation de la consommation, prix par type d'offre, classement et écarts |
 | `sauvegarde.py` | Export (`pg_dump`), restauration (`psql`), envoi WebDAV avec rotation |
 | `demo.py` | Mode démo : calendrier Tempo et courbe fictifs, client Home Assistant simulé, démo sur PC |
@@ -478,7 +483,7 @@ py -3.12 -m venv ..\..\.venv
 - **Données réelles** : les index réels du ZLinky de novembre et décembre 2026, comparés aux données Enedis, avec moins de 0,2 kWh et 5 centimes d'écart par jour.
 - **Base réelle** : `test_base_postgres.py` démarre un PostgreSQL portable (`pgserver`), ou utilise `LINKY_TIC_TEST_DSN`.
 
-La CI (`.github/workflows/build.yml`) lance les tests, puis construit l'image pour amd64 et aarch64. Sur `main`, elle publie sur ghcr.io les images d'une nouvelle version de `config.yaml` (`ghcr.io/marlboro62/amd64-linky-tic` et `aarch64-linky-tic`) ; une version déjà publiée n'est jamais écrasée.
+La CI (`.github/workflows/build.yml`) lance les tests, puis construit l'image pour amd64 et aarch64. Sur `main`, elle publie sur ghcr.io les images d'une nouvelle version de `config.yaml` (`ghcr.io/marlboro62/amd64-linky-tic` et `aarch64-linky-tic`) ; une version déjà publiée n'est jamais écrasée. Elle essaie aussi le profil AppArmor (`linky_tic/apparmor.txt`) : l'essai de la sauvegarde à chaud est rejoué avec le conteneur confiné, et le moindre refus fait échouer la CI.
 
 ### Démo en ligne
 
@@ -486,6 +491,7 @@ La démo de GitHub Pages (`demo/`) est un instantané de la démo locale : [`.gi
 
 ```powershell
 cd linky_tic\app
+$env:LINKY_TIC_DEMO_SOLAIRE = "1"   # avec la production solaire fictive
 ..\..\.venv\Scripts\python -m linky_tic.demo > demo.log 2>&1   # dans un autre terminal, laissé ouvert
 cd ..\..
 .venv\Scripts\python .github\scripts\demo_en_ligne.py --journal linky_tic\app\demo.log --onglets

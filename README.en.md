@@ -135,7 +135,7 @@ To try or show Linky TIC without a ZLinky, on **one year of fictitious data**: a
   ..\..\.venv\Scripts\python -m pip install -e ".[dev]"
   ..\..\.venv\Scripts\python -m linky_tic.demo
   ```
-  Then open http://localhost:8099. A portable PostgreSQL (`pgserver`) starts in a temporary folder, deleted on exit (Ctrl+C). Generating the year of data takes less than a minute. To use your own PostgreSQL: `LINKY_TIC_DEMO_DSN=postgresql://…`. To change the port: `PORT_WEB`.
+  Then open http://localhost:8099. A portable PostgreSQL (`pgserver`) starts in a temporary folder, deleted on exit (Ctrl+C). Generating the year of data takes less than a minute. To use your own PostgreSQL: `LINKY_TIC_DEMO_DSN=postgresql://…`. To change the port: `PORT_WEB`. To add fictitious solar panels (Production tab): `LINKY_TIC_DEMO_SOLAIRE=1`.
 
 ---
 
@@ -449,18 +449,23 @@ ZLinky ──► Zigbee2MQTT or ZHA ──► HA entities ──► WebSocket AP
 |---|---|
 | `stge.py`, `tarifs.py` | STGE and LTARF decoding, Tempo day, tomorrow's colour |
 | `decoupage.py`, `moteur.py` | Readings → half-hours, hours, days; colours, costs, max power |
-| `med_format.py` | Sensor attributes in the card format |
+| `format_carte.py` | Sensor attributes in the card format |
 | `historique.py`, `ha.py` | Home Assistant client, reading history and statistics |
+| `source_mqtt.py` | Reads the ZLinky directly from Zigbee2MQTT (option `source: mqtt`), without Home Assistant |
+| `config.py`, `configuration.py` | Add-on options; setup assistant outside Home Assistant OS (LXC container…) |
 | `service.py` | Import, real time, periodic calculation, publication, exports, RTE |
 | `rte.py` | Tempo colours from RTE open data |
 | `mensuel.py`, `facturation.py` | Monthly summary, instalments, bill breakdown, excl. VAT → incl. VAT conversion |
 | `offres.py`, `catalogue_offres.py` | Offer catalogue, contribution, checking |
+| `prix.py` | Dated price grids: price in force each day |
 | `import_edf.py` | Reading the EDF archive and rebuilding registers |
 | `import_enedis.py` | Reading Enedis daily files (.xlsx, .csv) |
 | `production.py` | Daily injected production and buy-back contract income (EDF OA) |
 | `mqtt_export.py` | MQTT export: topics, publication, reading retained messages |
 | `exports.py`, `jc144.py` | Line protocol (InfluxDB, VictoriaMetrics), CSV for JC144 |
 | `signaux.py` | Tempo (season), EJP (EDF), EcoWatt, carbon intensity (éCO2mix), Enedis service status |
+| `puissance.py` | Subscribed power: days close to the limit, advice (keep, lower or raise one step) |
+| `notifications.py` | Home Assistant notifications, each alert sent only once |
 | `comparatif.py` | Comparison: consumption split, prices per offer type, ranking and differences |
 | `sauvegarde.py` | Export (`pg_dump`), restore (`psql`), WebDAV upload with rotation |
 | `demo.py` | Demo mode: fictitious Tempo calendar and curve, simulated Home Assistant client, PC demo |
@@ -480,7 +485,7 @@ py -3.12 -m venv ..\..\.venv
 - **Real data**: real ZLinky registers from November and December 2026, compared with Enedis data, with less than 0.2 kWh and 5 cents difference per day.
 - **Real database**: `test_base_postgres.py` starts a portable PostgreSQL (`pgserver`), or uses `LINKY_TIC_TEST_DSN`.
 
-CI (`.github/workflows/build.yml`) runs the tests, then builds the image for amd64 and aarch64. On `main`, it publishes the images of a new `config.yaml` version to ghcr.io (`ghcr.io/marlboro62/amd64-linky-tic` and `aarch64-linky-tic`); a version already published is never overwritten.
+CI (`.github/workflows/build.yml`) runs the tests, then builds the image for amd64 and aarch64. On `main`, it publishes the images of a new `config.yaml` version to ghcr.io (`ghcr.io/marlboro62/amd64-linky-tic` and `aarch64-linky-tic`); a version already published is never overwritten. It also tests the AppArmor profile (`linky_tic/apparmor.txt`): the hot backup test is replayed with the container confined, and any denial fails the CI.
 
 ### Online demo
 
@@ -488,6 +493,7 @@ The GitHub Pages demo (`demo/`) is a snapshot of the local demo: [`.github/scrip
 
 ```powershell
 cd linky_tic\app
+$env:LINKY_TIC_DEMO_SOLAIRE = "1"   # with the fictitious solar production
 ..\..\.venv\Scripts\python -m linky_tic.demo > demo.log 2>&1   # in another terminal, left open
 cd ..\..
 .venv\Scripts\python .github\scripts\demo_en_ligne.py --journal linky_tic\app\demo.log --onglets
