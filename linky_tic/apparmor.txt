@@ -1,0 +1,65 @@
+#include <tunables/global>
+
+# Profil AppArmor de Linky TIC, chargé par le Supervisor de Home Assistant (le nom du profil est le slug).
+# L'add-on lit tout son système de fichiers, n'écrit que dans /data (base PostgreSQL, réglages, sauvegardes), /tmp,
+# /run et /dev/shm, et n'exécute que les programmes de son image. Testé dans la CI : l'image tourne sous ce profil
+# pendant l'essai de la sauvegarde à chaud (.github/scripts/test-sauvegarde.sh).
+profile linky_tic flags=(attach_disconnected,mediate_deleted) {
+  #include <abstractions/base>
+
+  # run.sh (root) prépare PostgreSQL puis le lance sous l'utilisateur postgres (runuser, PAM)
+  capability chown,
+  capability dac_override,
+  capability dac_read_search,
+  capability fowner,
+  capability fsetid,
+  capability setuid,
+  capability setgid,
+  capability kill,
+  capability audit_write,
+
+  # Home Assistant (API WebSocket), RTE, catalogue, exports, MQTT, PostgreSQL et interface web
+  network inet stream,
+  network inet6 stream,
+  network inet dgram,
+  network inet6 dgram,
+  network unix,
+  network netlink raw,
+
+  # Arrêt propre (Supervisor, run.sh, pg_ctl) et lecture de /proc/<pid> entre les processus de l'add-on
+  signal,
+  ptrace (read, readby) peer=linky_tic,
+
+  # Lecture : tout le système de fichiers du conteneur. « / » en écriture : la mémoire partagée anonyme de
+  # PostgreSQL apparaît sous ce nom (mmap) ; ce droit ne permet de créer aucun fichier
+  / rw,
+  /** r,
+
+  # Écriture : uniquement les données de l'add-on et les dossiers temporaires
+  /data/ rw,
+  /data/** rwlk,
+  /tmp/ rw,
+  /tmp/** rwlk,
+  /run/ rw,
+  /run/** rwlk,
+  /var/run/** rwlk,
+  /dev/shm/ rw,
+  /dev/shm/** rwlk,
+  /dev/tty rw,
+  /proc/*/oom_score_adj rw,
+  /proc/*/task/*/comm rw,
+
+  # Programmes de l'image, exécutés sous ce même profil
+  /run.sh ix,
+  /{usr/,}bin/* ix,
+  /{usr/,}sbin/* ix,
+  /usr/local/bin/* ix,
+  /usr/lib/postgresql/*/bin/* ix,
+
+  # Bibliothèques chargées en mémoire (libpython de /usr/local/lib, modules compilés, PostgreSQL)
+  /usr/lib/** mr,
+  /usr/local/lib/** mr,
+
+  # Python ne réécrit pas ses fichiers compilés (__pycache__) : refus silencieux
+  deny /usr/local/lib/python3*/** w,
+}

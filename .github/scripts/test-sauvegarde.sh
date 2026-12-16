@@ -21,8 +21,13 @@ sql() { docker exec "$NOM" sh -c "runuser -u postgres -- \$(ls -d /usr/lib/postg
 nettoyer() { docker rm -f "$NOM" >/dev/null 2>&1 || true; sudo rm -rf "$DATA"; }
 trap nettoyer EXIT
 
-docker run -d --name "$NOM" -v "$DATA:/data" "$IMAGE" >/dev/null
+# PROFIL_APPARMOR=linky_tic : le conteneur (et docker exec) tourne sous le profil de l'add-on, chargé avant
+docker run -d --name "$NOM" ${PROFIL_APPARMOR:+--security-opt apparmor=$PROFIL_APPARMOR} -v "$DATA:/data" "$IMAGE" >/dev/null
 attendre "Interface web sur le port"
+if [ -n "${PROFIL_APPARMOR:-}" ]; then
+  [ "$(docker inspect -f '{{.AppArmorProfile}}' "$NOM")" = "$PROFIL_APPARMOR" ] || { echo "Profil AppArmor non appliqué"; exit 1; }
+  docker exec "$NOM" cat /proc/1/attr/current
+fi
 sql "CREATE TABLE essai_sauvegarde (x int); INSERT INTO essai_sauvegarde VALUES (42)" >/dev/null
 
 echo "1. avant / apres"
