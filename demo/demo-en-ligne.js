@@ -52,8 +52,15 @@
   document.addEventListener("DOMContentLoaded", () => {
     const b = document.createElement("div");
     b.className = "bandeau-demo";
-    b.innerHTML = `🌐 <b>Démo en ligne</b> : instantané figé au ${new D(INSTANT).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short" })}, `
-      + `les actions sont désactivées. <a href="https://github.com/Marlboro62/linky-tic-addon" style="color:inherit;text-decoration:underline">Installer l'add-on</a>`;
+    // Heure de Paris quel que soit le fuseau du visiteur (toute la page est figée sur l'heure française)
+    const quand = new D(INSTANT).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Paris" })
+      .replace(/(\d+):(\d+)/, "$1 h $2");
+    b.innerHTML = `🌐 <b>Démo en ligne</b> : données fictives (PRM 00000000000000), instantané figé au ${quand}, `
+      + `actions désactivées. <a href="https://github.com/Marlboro62/linky-tic-addon" style="color:inherit;text-decoration:underline">Installer l'add-on</a>`;
     document.body.prepend(b);
+    // Un seul bandeau : celui du mode démo de l'add-on (« rien n'est lu ni écrit dans Home Assistant ») ne concerne pas la démo en ligne
+    const st = document.createElement("style");
+    st.textContent = "#bandeau-demo { display: none !important; }";
+    document.head.append(st);
   });
 })();

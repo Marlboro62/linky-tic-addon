@@ -40,6 +40,8 @@ nav { display: flex; gap: 4px; padding: 0 16px; background: var(--carte2); borde
 nav button { background: none; border: 0; box-shadow: none; border-radius: 0; color: var(--doux); padding: 12px 14px; font: inherit; cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; }
 nav button.actif { color: var(--accent); border-bottom-color: var(--accent); text-shadow: 0 0 10px var(--accent-doux); }
 nav button:hover { color: var(--texte); }
+/* Écrans moyens : onglets resserrés pour tenir sur une ligne sans défilement */
+@media (max-width: 1400px) { nav { gap: 0; padding: 0 6px; } nav button { padding: 12px 6px; } }
 main { padding: 16px 24px; max-width: 1920px; margin: 0 auto; }
 .onglet { display: none; }
 .onglet.actif { display: block; }
@@ -113,7 +115,7 @@ pre { background: var(--carte2); padding: 10px; border-radius: 8px; overflow: au
 
 .badge { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; }
 .badge.economie { background: color-mix(in srgb, var(--ok) 15%, transparent); color: var(--ok); border: 1px solid var(--ok); }
-.badge.normal { background: var(--accent-doux); color: var(--accent); border: 1px solid var(--accent); }
+.badge.normal { background: var(--voile); color: var(--doux); border: 1px solid var(--doux); }
 .badge.depassement { background: color-mix(in srgb, var(--erreur) 15%, transparent); color: var(--erreur); border: 1px solid var(--erreur); }
 .badge.aucun { color: var(--doux); border: 1px solid var(--bord); }
 tr.a-venir td { color: var(--doux); opacity: .6; }

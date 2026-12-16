@@ -444,10 +444,10 @@ function dessinerMois(b) {
   const conso = M.filter((m) => !m.a_venir && m.kwh !== null);
   $("#m-tuiles").innerHTML = [
     tuile("Consommation", `${nf(conso.reduce((s, m) => s + m.kwh, 0), 0)}<small>kWh</small>`, `${conso.length} mois avec des données`),
-    tuile("Coût réel", eur(b.cout), "consommation + abonnement, mois en cours estimé"),
-    avecMens ? tuile("Mensualités prélevées", eur(b.paye), `${M.filter((m) => !m.a_venir && m.mensualite !== null).length} prélèvements`) : "",
+    tuile("Coût de la période", eur(b.cout), M.some((m) => m.estime && !m.a_venir) ? "consommation + abonnement ; mois en cours extrapolé à tout le mois" : "consommation + abonnement"),
+    avecMens ? tuile("Mensualités prélevées", eur(b.paye), `${M.filter((m) => !m.a_venir && m.mensualite > 0).length} prélèvements`) : "",
     avecMens ? tuile("Solde à ce jour", sign(b.solde), b.solde >= 0 ? "en votre faveur (avance)" : "à votre charge (retard)", b.solde >= 0 ? "baisse" : "hausse") : "",
-    avecMens && b.projection_fin !== null ? tuile("Régularisation estimée", sign(b.projection_fin), b.projection_fin >= 0 ? "remboursement probable en fin de période" : "complément probable en fin de période", b.projection_fin >= 0 ? "baisse" : "hausse") : "",
+    avecMens && b.projection_fin !== null && M.some((m) => m.a_venir) ? tuile("Régularisation estimée", sign(b.projection_fin), b.projection_fin >= 0 ? "remboursement probable en fin de période" : "complément probable en fin de période", b.projection_fin >= 0 ? "baisse" : "hausse") : "",
   ].join("");
 
   // Graphe : coût du mois (HC, HP, abonnement) et mensualité
@@ -471,9 +471,9 @@ function dessinerMois(b) {
         s += `<rect x="${x}" y="${y}" width="${lb}" height="${h}" fill="${c}" ${m.estime || m.en_cours ? 'fill-opacity=".55"' : ""} data-bulle="${i}"/>`;
       }
     }
-    if (m.mensualite !== null) s += `<line x1="${x - 6}" x2="${x + lb + 6}" y1="${Y(m.mensualite)}" y2="${Y(m.mensualite)}" stroke="var(--mensualite)" stroke-width="3"/>`;
+    if (m.mensualite > 0) s += `<line x1="${x - 6}" x2="${x + lb + 6}" y1="${Y(m.mensualite)}" y2="${Y(m.mensualite)}" stroke="var(--mensualite)" stroke-width="3"/>`;
     s += `<text x="${x + lb / 2}" y="${H - bas + 15}" text-anchor="middle">${moisFr(m.mois, false)}</text>`;
-    if (m.statut) s += `<circle cx="${x + lb / 2}" cy="${H - bas + 28}" r="5" fill="${{ economie: "var(--ok)", normal: "var(--accent)", depassement: "var(--erreur)" }[m.statut]}"/>`;
+    if (m.statut) s += `<circle cx="${x + lb / 2}" cy="${H - bas + 28}" r="5" fill="${{ economie: "var(--ok)", normal: "var(--doux)", depassement: "var(--erreur)" }[m.statut]}"/>`;
     textes[i] = `<b>${moisFr(m.mois)}</b>${m.en_cours ? " (en cours)" : ""}<br>`
       + (m.total !== null ? `Consommation ${eur(m.cout_estime)}${m.estime ? " (estimée)" : ""} + abonnement ${eur(m.abonnement)} = <b>${eur(m.total)}</b><br>` : "Pas de données<br>")
       + (m.mensualite !== null ? `Mensualité ${eur(m.mensualite)} · écart ${sign(m.ecart)}` : "Mensualité non renseignée");
@@ -531,7 +531,7 @@ async function mensualites() {
   const L = await api("api/mensualites");
   $("#l-mensualites").innerHTML = L.length
     ? `<table><thead><tr><th>À partir de</th><th>Mensualité</th><th>Abonnement / mois</th><th></th></tr></thead><tbody>`
-      + L.map((c) => `<tr><td>${moisFr(c.debut)}</td><td>${eur(c.mensualite)}</td><td>${eur(c.abonnement)}</td><td><button class="danger" data-suppr-m="${c.debut}">Supprimer</button></td></tr>`).join("") + "</tbody></table>"
+      + L.map((c) => `<tr><td>${moisFr(c.debut)}</td><td>${eur(c.mensualite)}</td><td>${c.abonnement ? eur(c.abonnement) : "—"}</td><td><button class="danger" data-suppr-m="${c.debut}">Supprimer</button></td></tr>`).join("") + "</tbody></table>"
     : "<p class=\"note\">Aucune mensualité enregistrée.</p>";
   $("#l-mensualites").querySelectorAll("[data-suppr-m]").forEach((bt) => bt.onclick = async () => {
     if (!confirm(`Supprimer la mensualité de ${moisFr(bt.dataset.supprM)} ?`)) return;
