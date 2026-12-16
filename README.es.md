@@ -34,7 +34,7 @@
 
 # Linky TIC
 
-[![Versión](https://img.shields.io/badge/versi%C3%B3n-0.9.6-41BDF5.svg)](linky_tic/CHANGELOG.es.md)
+[![Versión](https://img.shields.io/badge/versi%C3%B3n-0.9.7-41BDF5.svg)](linky_tic/CHANGELOG.es.md)
 [![Licencia](https://img.shields.io/badge/licencia-uso%20personal-lightgrey.svg)](LICENSE)
 [![CI](https://img.shields.io/github/actions/workflow/status/Marlboro62/linky-tic-addon/build.yml?branch=main&label=CI)](https://github.com/Marlboro62/linky-tic-addon/actions/workflows/build.yml)
 [![Home Assistant OS](https://img.shields.io/badge/Home%20Assistant-add--on-41BDF5.svg)](https://www.home-assistant.io/addons/)
@@ -507,7 +507,7 @@ cd ..\..
 
 ### Versiones
 
-Versión estable actual: **0.9.6**. El número es el mismo en `config.yaml`, `__init__.py`, `pyproject.toml` (forma PEP 440) y `CHANGELOG.md`. El detalle de cada versión, betas incluidas, está en [linky_tic/CHANGELOG.md](linky_tic/CHANGELOG.es.md).
+Versión estable actual: **0.9.7**. El número es el mismo en `config.yaml`, `__init__.py`, `pyproject.toml` (forma PEP 440) y `CHANGELOG.md`. El detalle de cada versión, betas incluidas, está en [linky_tic/CHANGELOG.md](linky_tic/CHANGELOG.es.md).
 
 ---
 

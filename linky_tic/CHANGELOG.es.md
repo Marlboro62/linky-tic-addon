@@ -2,6 +2,17 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 0.9.7
+
+- **Por mes**:
+  - «Cuotas cobradas» ya no cuenta los meses sin cobro (0 €);
+  - «Coste real» pasa a ser «Coste del periodo», que indica que el mes en curso se extrapola al mes completo;
+  - «Regularización estimada» solo aparece si quedan meses por venir en el periodo (si no, repetía el saldo);
+  - ya no hay línea de cuota a 0 € en el gráfico;
+  - estado «Normal» en gris, para no confundirlo con «Ahorro» (verde);
+  - una suscripción no introducida con la cuota se muestra «—» (cuenta la de la oferta).
+- Barra de pestañas más compacta en pantallas medianas: cabe en una línea con unos 1000 px de ancho.
+
 ## 0.9.6
 
 - **Instalación y actualizaciones más rápidas**: Home Assistant descarga la imagen ya lista desde ghcr.io (amd64 y aarch64) en lugar de construirla en tu equipo. Las versiones de las dependencias están fijadas: la imagen es la que se probó.

@@ -2,6 +2,17 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 0.9.7
+
+- **Pro Monat**:
+  - „Abgebuchte Abschläge“ zählt keine Monate ohne Abbuchung (0 €) mehr;
+  - „Tatsächliche Kosten“ heißt jetzt „Kosten des Zeitraums“ und sagt, dass der laufende Monat auf den ganzen Monat hochgerechnet ist;
+  - „Geschätzte Nachzahlung“ erscheint nur, wenn im Zeitraum noch Monate folgen (sonst wiederholte sie den Saldo);
+  - kein Abschlagsstrich bei 0 € mehr im Diagramm;
+  - Status „Normal“ in Grau, damit er nicht mehr mit „Ersparnis“ (grün) verwechselt wird;
+  - ein nicht mit dem Abschlag eingegebener Grundpreis wird als „—“ angezeigt (es gilt der des Tarifs).
+- Reiterleiste auf mittleren Bildschirmen enger: Sie passt bei etwa 1 000 px Breite in eine Zeile.
+
 ## 0.9.6
 
 - **Schnellere Installation und Updates**: Home Assistant lädt das fertige Image von ghcr.io (amd64 und aarch64) herunter, statt es auf Ihrem Gerät zu bauen. Die Versionen der Abhängigkeiten sind festgelegt: Das Image ist das getestete.

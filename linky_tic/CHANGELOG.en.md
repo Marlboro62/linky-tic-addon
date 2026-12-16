@@ -2,6 +2,17 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 0.9.7
+
+- **By month**:
+  - "Payments made" no longer counts months without a payment (€0);
+  - "Actual cost" becomes "Cost of the period", which states that the current month is extrapolated to the whole month;
+  - "Estimated adjustment" only appears when months are still to come in the period (otherwise it repeated the balance);
+  - no more €0 instalment line in the chart;
+  - "Normal" status in grey, so it is no longer confused with "Saving" (green);
+  - a subscription not entered with the instalment shows "—" (the offer's subscription applies).
+- Tab bar tightened on medium screens: it fits on one line at about 1,000 px wide.
+
 ## 0.9.6
 
 - **Faster installation and updates**: Home Assistant downloads the ready-made image from ghcr.io (amd64 and aarch64) instead of building it on your machine. Dependency versions are pinned: the image is the one that was tested.

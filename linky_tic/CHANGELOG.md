@@ -2,6 +2,17 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 0.9.7
+
+- **Par mois** :
+  - « Mensualités prélevées » ne compte plus les mois sans prélèvement (0 €) ;
+  - « Coût réel » devient « Coût de la période », qui précise que le mois en cours y est extrapolé à tout le mois ;
+  - « Régularisation estimée » n'apparaît que s'il reste des mois à venir dans la période (sinon elle répétait le solde) ;
+  - plus de trait de mensualité à 0 € dans le graphique ;
+  - statut « Normal » en gris, pour ne plus le confondre avec « Économie » (vert) ;
+  - un abonnement non saisi avec la mensualité s'affiche « — » (c'est celui de l'offre qui compte).
+- Barre d'onglets resserrée sur les écrans moyens : elle tient sur une ligne vers 1 000 px de large.
+
 ## 0.9.6
 
 - **Installation et mises à jour plus rapides** : Home Assistant télécharge l'image prête à l'emploi depuis ghcr.io (amd64 et aarch64), au lieu de la construire sur votre machine. Les versions des dépendances sont figées : l'image est celle qui a été testée.

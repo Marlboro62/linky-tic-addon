@@ -38,7 +38,7 @@
 
 # Linky TIC
 
-[![الإصدار](https://img.shields.io/badge/%D8%A7%D9%84%D8%A5%D8%B5%D8%AF%D8%A7%D8%B1-0.9.6-41BDF5.svg)](linky_tic/CHANGELOG.ar.md)
+[![الإصدار](https://img.shields.io/badge/%D8%A7%D9%84%D8%A5%D8%B5%D8%AF%D8%A7%D8%B1-0.9.7-41BDF5.svg)](linky_tic/CHANGELOG.ar.md)
 [![الترخيص](https://img.shields.io/badge/%D8%A7%D9%84%D8%AA%D8%B1%D8%AE%D9%8A%D8%B5-%D8%A7%D8%B3%D8%AA%D8%AE%D8%AF%D8%A7%D9%85%20%D8%B4%D8%AE%D8%B5%D9%8A-lightgrey.svg)](LICENSE)
 [![CI](https://img.shields.io/github/actions/workflow/status/Marlboro62/linky-tic-addon/build.yml?branch=main&label=CI)](https://github.com/Marlboro62/linky-tic-addon/actions/workflows/build.yml)
 [![Home Assistant OS](https://img.shields.io/badge/Home%20Assistant-add--on-41BDF5.svg)](https://www.home-assistant.io/addons/)
@@ -548,7 +548,7 @@ cd ..\..
 
 ### الإصدارات
 
-الإصدار المستقر الحالي: **0.9.6**. الرقم نفسه في `config.yaml` و`__init__.py` و`pyproject.toml` (بصيغة PEP 440) و`CHANGELOG.md`. تفاصيل كل إصدار، بما فيها الإصدارات التجريبية، في [linky_tic/CHANGELOG.ar.md](linky_tic/CHANGELOG.ar.md).
+الإصدار المستقر الحالي: **0.9.7**. الرقم نفسه في `config.yaml` و`__init__.py` و`pyproject.toml` (بصيغة PEP 440) و`CHANGELOG.md`. تفاصيل كل إصدار، بما فيها الإصدارات التجريبية، في [linky_tic/CHANGELOG.ar.md](linky_tic/CHANGELOG.ar.md).
 
 ---
 
