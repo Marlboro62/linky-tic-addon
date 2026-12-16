@@ -169,7 +169,7 @@
    ```
    https://github.com/Marlboro62/linky-tic-addon
    ```
-2. Установите **Linky TIC**. Home Assistant сам собирает образ из `Dockerfile` за несколько минут (Home Assistant OS или Supervised, на amd64 или aarch64).
+2. Установите **Linky TIC**. Home Assistant скачивает готовый образ с ghcr.io, ничего не собирая (Home Assistant OS или Supervised, на amd64 или aarch64).
 3. Проверьте настройки (см. ниже), запустите дополнение и включите **Показывать на боковой панели**.
 
 **Обновления**: **Магазин дополнений › ⋮ › Проверить обновления**, затем установите новую версию.
@@ -480,7 +480,7 @@ py -3.12 -m venv ..\..\.venv
 - **Реальные данные**: настоящие регистры ZLinky за ноябрь и декабрь 2026 года в сравнении с данными Enedis, с расхождением меньше 0,2 кВт·ч и 5 центов в день.
 - **Настоящая база**: `test_base_postgres.py` запускает портативный PostgreSQL (`pgserver`) или использует `LINKY_TIC_TEST_DSN`.
 
-CI (`.github/workflows/build.yml`) запускает тесты, затем собирает образ для amd64 и aarch64.
+CI (`.github/workflows/build.yml`) запускает тесты, затем собирает образ для amd64 и aarch64. В `main` она публикует на ghcr.io образы новой версии из `config.yaml` (`ghcr.io/marlboro62/amd64-linky-tic` и `aarch64-linky-tic`); уже опубликованная версия никогда не перезаписывается.
 
 ### Онлайн-демо
 

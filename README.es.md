@@ -169,7 +169,7 @@ Para probar o mostrar Linky TIC sin ZLinky, con **un año de datos ficticios**: 
    ```
    https://github.com/Marlboro62/linky-tic-addon
    ```
-2. Instala **Linky TIC**. Home Assistant construye la imagen a partir del `Dockerfile`, en unos minutos (Home Assistant OS o Supervised, en amd64 o aarch64).
+2. Instala **Linky TIC**. Home Assistant descarga la imagen ya lista desde ghcr.io, sin construir nada (Home Assistant OS o Supervised, en amd64 o aarch64).
 3. Revisa las opciones (ver abajo), arranca el complemento y activa **Mostrar en la barra lateral**.
 
 **Actualizaciones**: **Tienda de complementos › ⋮ › Buscar actualizaciones**, e instala la nueva versión.
@@ -480,7 +480,7 @@ py -3.12 -m venv ..\..\.venv
 - **Datos reales**: los registros reales del ZLinky de noviembre y diciembre de 2026, comparados con los datos de Enedis, con menos de 0,2 kWh y 5 céntimos de diferencia por día.
 - **Base real**: `test_base_postgres.py` arranca un PostgreSQL portátil (`pgserver`), o usa `LINKY_TIC_TEST_DSN`.
 
-La CI (`.github/workflows/build.yml`) ejecuta las pruebas y después construye la imagen para amd64 y aarch64.
+La CI (`.github/workflows/build.yml`) ejecuta las pruebas y después construye la imagen para amd64 y aarch64. En `main`, publica en ghcr.io las imágenes de una nueva versión de `config.yaml` (`ghcr.io/marlboro62/amd64-linky-tic` y `aarch64-linky-tic`); una versión ya publicada nunca se sobrescribe.
 
 ### Demo en línea
 

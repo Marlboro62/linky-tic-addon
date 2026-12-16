@@ -7,6 +7,8 @@ stage: stable
 arch:
   - aarch64
   - amd64
+# Image prête à l'emploi, publiée par la CI (build.yml) pour chaque version : Home Assistant la télécharge
+image: "ghcr.io/marlboro62/{arch}-linky-tic"
 init: false
 startup: application
 boot: auto
