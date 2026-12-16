@@ -13,11 +13,11 @@ jobs:
   tests:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
       - name: Syntaxe de l'interface (JavaScript) et des scripts shell
@@ -45,11 +45,11 @@ jobs:
     needs: tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: docker/setup-qemu-action@v3
-      - uses: docker/setup-buildx-action@v3
+      - uses: actions/checkout@v7
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
       - name: Construction multi-architecture (amd64, arm64), sans publication
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ./linky_tic
           platforms: linux/amd64,linux/arm64
@@ -91,7 +91,7 @@ jobs:
           - arch: aarch64
             plateforme: linux/arm64
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Version de config.yaml
         id: v
         run: |
@@ -99,7 +99,7 @@ jobs:
           test -n "$version"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${{ matrix.arch }}-linky-tic" >> "$GITHUB_OUTPUT"
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -111,13 +111,13 @@ jobs:
             echo "oui=true" >> "$GITHUB_OUTPUT"
             echo "::notice::${{ steps.v.outputs.image }}:${{ steps.v.outputs.version }} existe déjà : rien à publier"
           fi
-      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-qemu-action@v4
         if: steps.existe.outputs.oui != 'true'
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@v4
         if: steps.existe.outputs.oui != 'true'
       - name: Construction et publication
         if: steps.existe.outputs.oui != 'true'
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ./linky_tic
           platforms: ${{ matrix.plateforme }}
