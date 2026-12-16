@@ -2,6 +2,13 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 0.9.6
+
+- **Schnellere Installation und Updates**: Home Assistant lädt das fertige Image von ghcr.io (amd64 und aarch64) herunter, statt es auf Ihrem Gerät zu bauen. Die Versionen der Abhängigkeiten sind festgelegt: Das Image ist das getestete.
+- **AppArmor-Profil**: Das Add-on darf nur in seine eigenen Daten (`/data`) und temporären Ordner schreiben und führt nur die Programme seines Images aus. Bessere Sicherheitsbewertung in Home Assistant.
+- Die Überwachung des Add-ons läuft über den `HEALTHCHECK` des Images (dieselbe Prüfung `/api/sante` von Oberfläche und Datenbank) statt über die alte Option `watchdog`: Der Supervisor startet das Add-on weiterhin neu, wenn es nicht mehr antwortet.
+- Add-on-Optionen in Home Assistant ins Englische übersetzt.
+
 ## 0.9.5
 
 - **Korrektur**: Die Optionen `grafana_password`, `admin_password` und `mode_demo` wurden ignoriert, weil `jq`, das sie beim Start liest, im Image fehlte. PostgreSQL-Zugang für Grafana (`grafana_ro`), Vollzugriff (`linky_admin`) und Demo-Modus funktionieren wieder. Das Protokoll zeigt „Accès Grafana activé“, wenn das Passwort übernommen wurde.

@@ -2,6 +2,13 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 0.9.6
+
+- **Instalación y actualizaciones más rápidas**: Home Assistant descarga la imagen ya lista desde ghcr.io (amd64 y aarch64) en lugar de construirla en tu equipo. Las versiones de las dependencias están fijadas: la imagen es la que se probó.
+- **Perfil AppArmor**: el complemento solo puede escribir en sus propios datos (`/data`) y carpetas temporales, y solo ejecuta los programas de su imagen. Mejor nota de seguridad en Home Assistant.
+- La supervisión del complemento usa el `HEALTHCHECK` de la imagen (la misma comprobación `/api/sante` de la interfaz y de la base) en lugar de la antigua opción `watchdog`: el Supervisor sigue reiniciando el complemento si deja de responder.
+- Opciones del complemento traducidas al inglés en Home Assistant.
+
 ## 0.9.5
 
 - **Corrección**: las opciones `grafana_password`, `admin_password` y `mode_demo` se ignoraban, porque faltaba en la imagen `jq`, que las lee al arrancar. El acceso PostgreSQL para Grafana (`grafana_ro`), el acceso completo (`linky_admin`) y el modo demo vuelven a funcionar. El registro muestra «Accès Grafana activé» cuando la contraseña se tiene en cuenta.

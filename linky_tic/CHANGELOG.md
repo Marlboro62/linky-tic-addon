@@ -2,6 +2,13 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 0.9.6
+
+- **Installation et mises à jour plus rapides** : Home Assistant télécharge l'image prête à l'emploi depuis ghcr.io (amd64 et aarch64), au lieu de la construire sur votre machine. Les versions des dépendances sont figées : l'image est celle qui a été testée.
+- **Profil AppArmor** : l'add-on ne peut écrire que dans ses propres données (`/data`) et ses dossiers temporaires, et n'exécute que les programmes de son image. Meilleure note de sécurité dans Home Assistant.
+- La surveillance de l'add-on passe par le `HEALTHCHECK` de l'image (même vérification `/api/sante` de l'interface et de la base) au lieu de l'ancienne option `watchdog` : le Supervisor relance toujours l'add-on s'il ne répond plus.
+- Options de l'add-on traduites en anglais dans Home Assistant.
+
 ## 0.9.5
 
 - **Correction** : les options `grafana_password`, `admin_password` et `mode_demo` étaient ignorées, car `jq`, qui les lit au démarrage, manquait dans l'image. L'accès PostgreSQL pour Grafana (`grafana_ro`), l'accès complet (`linky_admin`) et le mode démo fonctionnent de nouveau. Le journal affiche « Accès Grafana activé » quand le mot de passe est pris en compte.
