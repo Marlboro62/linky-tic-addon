@@ -1,0 +1,16 @@
+name: Idée ou suggestion
+description: Une fonction qui manque, une amélioration de l'interface
+labels: [enhancement]
+body:
+  - type: textarea
+    id: besoin
+    attributes:
+      label: Ce dont vous avez besoin
+      description: Le besoin d'abord, la solution ensuite si vous en avez une en tête.
+    validations:
+      required: true
+  - type: textarea
+    id: contexte
+    attributes:
+      label: Contexte
+      description: Option tarifaire, source du ZLinky, capture d'écran ou exemple de facture si utile.

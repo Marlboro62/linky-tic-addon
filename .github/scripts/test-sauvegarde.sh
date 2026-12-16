@@ -28,6 +28,8 @@ if [ -n "${PROFIL_APPARMOR:-}" ]; then
   [ "$(docker inspect -f '{{.AppArmorProfile}}' "$NOM")" = "$PROFIL_APPARMOR" ] || { echo "Profil AppArmor non appliqué"; exit 1; }
   docker exec "$NOM" cat /proc/1/attr/current
 fi
+# HEALTHCHECK de l'image (suivi par le watchdog du Supervisor) : il doit réussir une fois l'interface prête
+docker exec "$NOM" sh -c "$(docker inspect -f '{{index .Config.Healthcheck.Test 1}}' "$NOM")" && echo "HEALTHCHECK : OK"
 sql "CREATE TABLE essai_sauvegarde (x int); INSERT INTO essai_sauvegarde VALUES (42)" >/dev/null
 
 echo "1. avant / apres"

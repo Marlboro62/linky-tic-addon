@@ -3,22 +3,19 @@ version: "0.9.5"
 slug: "linky_tic"
 description: "Consommation Tempo par jour, HC/HP, coûts, puissance max, courbe 30 min et facture, à partir de la seule TIC du Linky, lue par un LiXee ZLinky"
 url: "https://github.com/Marlboro62/linky-tic-addon"
-stage: stable
 arch:
   - aarch64
   - amd64
 # Image prête à l'emploi, publiée par la CI (build.yml) pour chaque version : Home Assistant la télécharge
 image: "ghcr.io/marlboro62/{arch}-linky-tic"
 init: false
-startup: application
-boot: auto
 homeassistant_api: true
 # Broker MQTT de Home Assistant (Mosquitto) : identifiants fournis par le Supervisor pour l'export MQTT
 services:
   - mqtt:want
-hassio_api: false
+# Valeurs par défaut non répétées : stage stable, startup application, boot auto, ingress_port 8099.
+# Surveillance : HEALTHCHECK du Dockerfile (/api/sante), suivi par le watchdog du Supervisor.
 ingress: true
-ingress_port: 8099
 ports:
   8100/tcp: null
   5432/tcp: null
@@ -27,16 +24,14 @@ ports_description:
   5432/tcp: "PostgreSQL pour Grafana (grafana_password, lecture seule) ou pgAdmin/DBeaver (admin_password), réseau local uniquement"
 panel_icon: mdi:meter-electric
 panel_title: Linky TIC
-# Sauvegarde à chaud : juste avant, la base est copiée par pg_dump dans /data/sauvegarde_ha (cohérente) ; les fichiers
-# de PostgreSQL, copiés en marche, ne sont pas gardés. À la restauration, run.sh recrée la base depuis cette copie.
-backup: hot
+# Sauvegarde à chaud (valeur par défaut de « backup ») : juste avant, la base est copiée par pg_dump dans
+# /data/sauvegarde_ha (cohérente) ; les fichiers de PostgreSQL, copiés en marche, ne sont pas gardés.
+# À la restauration, run.sh recrée la base depuis cette copie.
 backup_pre: /usr/local/bin/linky-sauvegarde avant
 backup_post: /usr/local/bin/linky-sauvegarde apres
 backup_exclude:
   - "*/postgres"
   - "*/pglog"
-# Watchdog : relance l'add-on si l'interface ou la base ne répond plus
-watchdog: http://[HOST]:[PORT:8099]/api/sante
 options:
   entite_easf01: sensor.lixee_easf01
   entite_easf02: sensor.lixee_easf02

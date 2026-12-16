@@ -1,6 +1,6 @@
 """Signaux publics : lecture des réponses de RTE (Tempo, EcoWatt, éCO2mix), EDF (EJP) et Enedis (DataHub)."""
 
-from datetime import date, time
+from datetime import date
 
 import pytest
 

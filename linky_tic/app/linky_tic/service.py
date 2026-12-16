@@ -38,7 +38,7 @@ from .moteur import DemiHeure, Donnees, Jour, calculer
 from .offres import Catalogue, catalogue_valide
 from .prix import LignePrix
 from .stge import couleur_demain, decoder_stge
-from .tarifs import (COULEUR_EN, COULEURS, INDEX_PAR_OPTION, INDEX_TEMPO_DEFAUT, PARIS, TARIFS, jour_tempo, lire_ltarf,
+from .tarifs import (COULEUR_EN, COULEURS, INDEX_PAR_OPTION, PARIS, TARIFS, jour_tempo, lire_ltarf,
                      option_depuis_ngtf, pres_du_changement_de_jour)
 
 log = logging.getLogger(__name__)

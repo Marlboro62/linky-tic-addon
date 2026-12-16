@@ -1,6 +1,6 @@
 """Export CSV pour le comparateur de JC144 (format « conso-courbe-30min »)."""
 
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, timedelta
 
 import pytest
 

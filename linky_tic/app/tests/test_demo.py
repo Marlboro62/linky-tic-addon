@@ -3,7 +3,6 @@
 import asyncio
 from datetime import UTC, date, datetime
 
-import pytest
 
 from linky_tic import demo
 from linky_tic import service as svc

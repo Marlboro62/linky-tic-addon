@@ -67,6 +67,12 @@ Screenshots of the **demo mode** (fictitious data, PRM `00000000000000`). You ca
 | ![Grid](docs/captures/reseau.png) | ![Power](docs/captures/puissance.png) |
 | **30-minute curve** | **Status, notifications, backups** |
 | ![30-minute curve](docs/captures/courbe.png) | ![Status](docs/captures/etat.png) |
+| **Days** | **Solar production and buy-back** |
+| ![Days](docs/captures/jours.png) | ![Solar production and buy-back](docs/captures/production.png) |
+| **Contract and price grids** | **Offer catalogue** |
+| ![Contract and price grids](docs/captures/prix.png) | ![Offer catalogue](docs/captures/offres.png) |
+| **Exports: InfluxDB, VictoriaMetrics, MQTT** | |
+| ![Exports: InfluxDB, VictoriaMetrics, MQTT](docs/captures/exports.png) | |
 
 ---
 

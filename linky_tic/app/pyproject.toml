@@ -24,3 +24,17 @@ linky_tic = ["migrations/*.sql", "web/*", "donnees/*.json"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+
+# Ruff (lancé par la CI) : erreurs réelles seulement (syntaxe, noms inconnus, imports inutiles, pièges courants),
+# pas de règles de style. « l » reste permis comme nom de liste ; zip() sans strict= est voulu (séries de longueurs
+# vérifiées ailleurs).
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "B"]
+ignore = ["E741", "B905"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E731", "E702"]

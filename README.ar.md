@@ -73,6 +73,12 @@
 | ![الشبكة](docs/captures/reseau.png) | ![القدرة](docs/captures/puissance.png) |
 | **منحنى 30 دقيقة** | **الحالة والإشعارات والنسخ الاحتياطية** |
 | ![منحنى 30 دقيقة](docs/captures/courbe.png) | ![الحالة](docs/captures/etat.png) |
+| **الأيام** | **الإنتاج الشمسي وإعادة الشراء** |
+| ![الأيام](docs/captures/jours.png) | ![الإنتاج الشمسي وإعادة الشراء](docs/captures/production.png) |
+| **العقد وجداول الأسعار** | **كتالوج العروض** |
+| ![العقد وجداول الأسعار](docs/captures/prix.png) | ![كتالوج العروض](docs/captures/offres.png) |
+| **التصدير: InfluxDB وVictoriaMetrics وMQTT** | |
+| ![التصدير: InfluxDB وVictoriaMetrics وMQTT](docs/captures/exports.png) | |
 
 ---
 

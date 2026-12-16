@@ -1,0 +1,14 @@
+# Mises à jour proposées en pull request, une fois par mois, regroupées par écosystème. L'image de base
+# (python:3.12-slim-trixie) n'est pas suivie : changer de version de Python se décide à la main.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /linky_tic/app
+    schedule: {interval: monthly}
+    groups:
+      python: {patterns: ["*"]}
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: {interval: monthly}
+    groups:
+      actions: {patterns: ["*"]}

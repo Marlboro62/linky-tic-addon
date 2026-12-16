@@ -67,6 +67,12 @@ Capturas del **modo demo** (datos ficticios, PRM `00000000000000`). Puedes lanza
 | ![Red](docs/captures/reseau.png) | ![Potencia](docs/captures/puissance.png) |
 | **Curva de 30 min** | **Estado, notificaciones, copias de seguridad** |
 | ![Curva de 30 min](docs/captures/courbe.png) | ![Estado](docs/captures/etat.png) |
+| **Días** | **Producción solar y recompra** |
+| ![Días](docs/captures/jours.png) | ![Producción solar y recompra](docs/captures/production.png) |
+| **Contrato y tablas de precios** | **Catálogo de ofertas** |
+| ![Contrato y tablas de precios](docs/captures/prix.png) | ![Catálogo de ofertas](docs/captures/offres.png) |
+| **Exportaciones: InfluxDB, VictoriaMetrics, MQTT** | |
+| ![Exportaciones: InfluxDB, VictoriaMetrics, MQTT](docs/captures/exports.png) | |
 
 ---
 

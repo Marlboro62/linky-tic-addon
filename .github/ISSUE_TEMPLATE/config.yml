@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Démo en ligne
+    url: https://marlboro62.github.io/linky-tic-addon/demo/
+    about: Essayer l'interface avec des données fictives, sans rien installer.
+  - name: Catalogue des offres (prix des fournisseurs)
+    url: https://github.com/Marlboro62/linky-tic-offres
+    about: Une offre ou un prix manquant ou faux se signale dans le dépôt du catalogue.

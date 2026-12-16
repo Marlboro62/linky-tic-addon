@@ -29,8 +29,17 @@ jobs:
       - name: Tests de la logique
         working-directory: linky_tic/app
         run: |
-          pip install -e ".[dev]"
+          pip install -c requirements.txt -e ".[dev]"
           pytest -q
+      - name: Ruff (erreurs du code Python, réglages dans pyproject.toml)
+        working-directory: linky_tic/app
+        run: |
+          pip install ruff
+          ruff check --output-format=github .
+      - name: Configuration de l'add-on (config.yaml, traductions, AppArmor)
+        uses: frenck/action-addon-linter@v2
+        with:
+          path: "./linky_tic"
 
   construction:
     needs: tests

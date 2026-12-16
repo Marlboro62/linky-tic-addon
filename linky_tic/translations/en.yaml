@@ -1,0 +1,42 @@
+configuration:
+  entite_easf01: {name: "Index Blue off-peak (EASF01)", description: "ZLinky entity of supplier index 1, in kWh"}
+  entite_easf02: {name: "Index Blue peak (EASF02)", description: "Supplier index 2"}
+  entite_easf03: {name: "Index White off-peak (EASF03)", description: "Supplier index 3"}
+  entite_easf04: {name: "Index White peak (EASF04)", description: "Supplier index 4"}
+  entite_easf05: {name: "Index Red off-peak (EASF05)", description: "Supplier index 5"}
+  entite_easf06: {name: "Index Red peak (EASF06)", description: "Supplier index 6"}
+  entite_east: {name: "Total index (EAST)", description: "Total active energy drawn, in kWh"}
+  entite_eait: {name: "Production index (EAIT)", description: "Optional: injected energy, for installations that produce. Recorded only."}
+  entite_ltarf: {name: "Current rate (LTARF)", description: "Label of the current rate, for example \"HP ROUGE\""}
+  entite_ngtf: {name: "Tariff option (NGTF)", description: "Name of the supplier calendar, for example \"TEMPO\""}
+  entite_stge: {name: "Status register (STGE)", description: "In hexadecimal: Tempo colours of today and tomorrow"}
+  entite_smaxsn: {name: "Max power of the day (SMAXSN)", description: "In VA"}
+  entite_smaxsn_1: {name: "Max power of the previous day (SMAXSN-1)", description: "In VA"}
+  entite_sinsts: {name: "Instantaneous power (SINSTS)", description: "In VA, for display only"}
+  entite_ccasn: {name: "Load curve (CCASN)", description: "Active power load curve point, every 30 minutes, in W"}
+  entite_pref: {name: "Reference power (PREF)", description: "Subscribed power, in kVA"}
+  entite_prm: {name: "PRM number (ADSC / PRM)", description: "Entity giving the delivery point number"}
+  nom_capteur: {name: "Name of the published sensor", description: "Empty: sensor.tic_linky_<PRM>_consumption. The name must contain \"linky_<PRM>_\" for the card to show the PRM."}
+  nb_jours: {name: "Published days", description: "Number of days in the sensor attributes (dailyweek…)"}
+  puissance_souscrite_kva: {name: "Subscribed power (kVA)", description: "Optional: replaces the value read from PREF"}
+  publier_capteur: {name: "Publish the content-card-linky-new sensor", description: "Sensor read by the content-card-linky-new card"}
+  publier_statistiques: {name: "Publish Energy statistics", description: "Statistics linky_tic:conso_* and linky_tic:cout_* for the Energy dashboard"}
+  url_catalogue: {name: "Offer catalogue", description: "Address of the shared catalogue (public repository linky-tic-offres), downloaded once a day. Empty: only the catalogue shipped with the add-on."}
+  rte_tempo: {name: "Tomorrow's colour published by RTE", description: "Queries RTE's public open data (services-rte.com, no account) to show tomorrow's Tempo colour as soon as it is announced, around 10:40. The meter only receives it at 20:00: its own colour takes priority once it arrives."}
+  signaux: {name: "Grid signals", description: "Grid tab: Tempo (days left), EJP (EDF calendar), EcoWatt, carbon intensity (RTE éCO2mix) and Enedis service status, read directly at the source, no account. Actual EJP days are also used by the comparison."}
+  rte_ecowatt_cle: {name: "RTE EcoWatt API key (optional)", description: "For the EcoWatt forecast of the next 4 days: create a free account on data.rte-france.com, subscribe to the \"Ecowatt\" API and paste the Base64 key here (or \"client_id:client_secret\"). Without a key: the forecast from RTE's monecowatt.fr site."}
+  grafana_password: {name: "Grafana password", description: "Enables read-only access to the database for Grafana (user grafana_ro, database linky_tic). Also set port 5432 in the Network section. Local network only, no SSL."}
+  admin_password: {name: "Full database access password", description: "Enables read-write access (user linky_admin, database linky_tic) to fix the database with pgAdmin or DBeaver. Also set port 5432. A mistake can damage your data: download the database first (Status tab). Local network only, no SSL."}
+  mode_demo: {name: "Demo mode", description: "Runs the add-on on a year of fictitious data, in a separate database (linky_tic_demo): nothing is read from or written to Home Assistant, your real database is not touched. Turn it off to return to your data."}
+  option_tarifaire: {name: "Meter tariff option", description: "auto: read from the meter (NGTF), the default. Otherwise TEMPO, HC (off-peak hours) or BASE, if the TIC does not say or is wrong. Changes how indexes, prices and costs are calculated."}
+  source: {name: "Source of the ZLinky values", description: "ha: Home Assistant entities (default). mqtt: read directly from Zigbee2MQTT (broker and topic below), for example when Zigbee2MQTT runs on another server."}
+  zlinky_mqtt_hote: {name: "Zigbee2MQTT broker (mqtt source)", description: "Address of the broker where Zigbee2MQTT publishes the ZLinky, for example 192.168.1.9."}
+  zlinky_mqtt_port: {name: "Broker port (mqtt source)"}
+  zlinky_mqtt_utilisateur: {name: "Broker user (mqtt source)"}
+  zlinky_mqtt_mot_de_passe: {name: "Broker password (mqtt source)"}
+  zlinky_mqtt_topic: {name: "ZLinky topic (mqtt source)", description: "Zigbee2MQTT topic of the device, for example zigbee2mqtt/Lixee."}
+  zlinky_mqtt_tls: {name: "TLS (mqtt source)"}
+  debug: {name: "Debug mode", description: "Detailed log"}
+network:
+  8100/tcp: Direct access to the web interface (no password, disabled by default)
+  5432/tcp: PostgreSQL for Grafana (read-only, local network only)

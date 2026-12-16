@@ -67,6 +67,12 @@ Bildschirmfotos des **Demo-Modus** (fiktive Daten, PRM `00000000000000`). Diesel
 | ![Netz](docs/captures/reseau.png) | ![Leistung](docs/captures/puissance.png) |
 | **30-Minuten-Kurve** | **Status, Benachrichtigungen, Sicherungen** |
 | ![30-Minuten-Kurve](docs/captures/courbe.png) | ![Status](docs/captures/etat.png) |
+| **Tage** | **Solarproduktion und Einspeisevergütung** |
+| ![Tage](docs/captures/jours.png) | ![Solarproduktion und Einspeisevergütung](docs/captures/production.png) |
+| **Vertrag und Preistabellen** | **Tarifkatalog** |
+| ![Vertrag und Preistabellen](docs/captures/prix.png) | ![Tarifkatalog](docs/captures/offres.png) |
+| **Exporte: InfluxDB, VictoriaMetrics, MQTT** | |
+| ![Exporte: InfluxDB, VictoriaMetrics, MQTT](docs/captures/exports.png) | |
 
 ---
 

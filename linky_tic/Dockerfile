@@ -10,11 +10,14 @@ RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone \
  && rm -rf /var/lib/apt/lists/*
 
 COPY app /src
-RUN pip install /src && rm -rf /src
+RUN pip install -r /src/requirements.txt /src && rm -rf /src
 
 COPY run.sh /run.sh
 COPY linky-sauvegarde /usr/local/bin/linky-sauvegarde
 RUN chmod +x /run.sh /usr/local/bin/linky-sauvegarde
 
 LABEL io.hass.type="addon" io.hass.name="Linky TIC"
+# Santé de l'interface et de la base (le watchdog du Supervisor relance l'add-on si elle se dégrade)
+HEALTHCHECK --interval=60s --timeout=10s --start-period=300s --retries=3 \
+  CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8099/api/sante', timeout=8)" || exit 1
 CMD ["/run.sh"]

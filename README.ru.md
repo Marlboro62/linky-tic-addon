@@ -67,6 +67,12 @@
 | ![Сеть](docs/captures/reseau.png) | ![Мощность](docs/captures/puissance.png) |
 | **Кривая 30 мин** | **Состояние, уведомления, резервные копии** |
 | ![Кривая 30 мин](docs/captures/courbe.png) | ![Состояние](docs/captures/etat.png) |
+| **Дни** | **Солнечная генерация и выкуп** |
+| ![Дни](docs/captures/jours.png) | ![Солнечная генерация и выкуп](docs/captures/production.png) |
+| **Договор и тарифные сетки** | **Каталог тарифов** |
+| ![Договор и тарифные сетки](docs/captures/prix.png) | ![Каталог тарифов](docs/captures/offres.png) |
+| **Экспорт: InfluxDB, VictoriaMetrics, MQTT** | |
+| ![Экспорт: InfluxDB, VictoriaMetrics, MQTT](docs/captures/exports.png) | |
 
 ---
 

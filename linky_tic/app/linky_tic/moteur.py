@@ -150,7 +150,7 @@ def calculer(d: Donnees, premier: date, dernier: date) -> Resultat:
             c_hc = c_hp = 0.0
             connu = True
             for hr in heures_par_jour.get(j, []):
-                for (couleur, tarif), cout in hr.cout.items():
+                for (_couleur, tarif), cout in hr.cout.items():
                     if cout is None:
                         connu = False
                     elif tarif == "HC":
