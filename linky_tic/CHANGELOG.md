@@ -2,6 +2,13 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 0.9.8
+
+Reprend la 0.9.8-beta1, essayée sur une vraie installation (période de facturation au 13/10).
+
+- **Période de facturation au jour exact** (onglet Par mois) : une période qui commence le 13/10 ne compte plus les jours du 1er au 12 octobre, qui appartiennent à la facture précédente. Le premier mois ne compte que ses jours de la période, et les derniers jours (du 1er au 12/10 de l'année suivante) forment une dernière ligne, sans mensualité. La consommation et le coût affichés correspondent désormais à ceux du détail de la facture.
+- **Régularisation estimée selon la saison** : chaque mois à venir est estimé au coût du même mois l'année précédente, s'il est connu en entier, au lieu de la moyenne des mois déjà passés (qui surestimait l'été après un début de période en hiver). Sans historique, le coût moyen par jour des mois connus est utilisé. L'estimation de chaque mois à venir s'affiche dans le tableau, et l'entité MQTT « Régularisation estimée » suit le même calcul.
+
 ## 0.9.8-beta1
 
 Bêta : à essayer avant la 0.9.8.
