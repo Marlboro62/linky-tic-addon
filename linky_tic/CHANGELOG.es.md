@@ -2,6 +2,13 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 0.9.8-beta1
+
+Beta: para probar antes de la 0.9.8.
+
+- **Periodo de facturación desde el día exacto** (pestaña Por mes): un periodo que empieza el 13/10 ya no cuenta del 1 al 12 de octubre, que pertenecen a la factura anterior. El primer mes solo cuenta sus días dentro del periodo, y los últimos días (del 1 al 12/10 del año siguiente) forman una última fila, sin cuota. El consumo y el coste mostrados coinciden ahora con el detalle de la factura.
+- **Regularización estimada según la estación**: cada mes por venir se estima con el coste del mismo mes del año anterior, si se conoce completo, en lugar de la media de los meses pasados (que sobrestimaba el verano tras un inicio de periodo en invierno). Sin historial se usa el coste medio por día de los meses conocidos. La estimación de cada mes por venir aparece en la tabla, y la entidad MQTT «Régularisation estimée» sigue el mismo cálculo.
+
 ## 0.9.7
 
 - **Por mes**:

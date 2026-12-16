@@ -22,7 +22,7 @@ from . import sauvegarde as sv
 from . import signaux as sg
 from .decoupage import bornes_jour
 from .facturation import Taux, abonnement_ttc, detail, kwh_ttc, taux_du
-from .mensuel import Contrat, abonnement_du, ajouter_mois, bilan_periode, contrat_du
+from .mensuel import Contrat, abonnement_du, ajouter_mois, bilan_periode, contrat_du, fin_de_periode
 from .prix import LignePrix
 from .service import Service, aujourd_hui
 from .tarifs import COULEURS, PARIS, TARIFS
@@ -277,13 +277,9 @@ def application(service: Service) -> web.Application:
         auj = aujourd_hui()
         debut = _date(req, "debut", date(auj.year, 1, 1))
         premier = date(debut.year, debut.month, 1)
-        # Fin de la période de facturation : la veille du même jour un an plus tard (le 29/02 devient le 28/02)
-        try:
-            fin_periode = debut.replace(year=debut.year + 1) - timedelta(days=1)
-        except ValueError:
-            fin_periode = date(debut.year + 1, 2, 28)
-        fin = max(ajouter_mois(premier, 12), fin_periode)
-        lignes = await service.base.jours(premier, fin)
+        fin_periode = fin_de_periode(debut)
+        # L'année précédente aussi : les mois à venir sont estimés au coût du même mois un an avant
+        lignes = await service.base.jours(ajouter_mois(premier, -12), max(ajouter_mois(premier, 12), fin_periode))
         contrats, abonnements = await service.base.contrats(), await service.base.abonnements()
         bilan = bilan_periode({r["jour"]: r for r in lignes}, contrats, debut, auj, abonnements)
 

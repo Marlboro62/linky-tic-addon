@@ -10,6 +10,11 @@ Chaque mois :
 
 Le solde cumulé (mensualités payées − coûts) depuis le début de la période de facturation donne une
 estimation de la régularisation : positif, le fournisseur vous doit ; négatif, vous lui devez.
+
+La période commence au jour exact réglé (par exemple le 13/10) : le premier mois ne compte que les jours à partir de
+ce jour, et les derniers jours de la période (du 1er au 12/10 de l'année suivante) forment une dernière ligne, sans
+mensualité (celle d'octobre est déjà comptée sur la première). Les mois à venir sont estimés au coût du même mois
+l'année précédente quand il est connu en entier, sinon au coût moyen par jour des mois connus de la période.
 """
 
 from __future__ import annotations
@@ -17,7 +22,7 @@ from __future__ import annotations
 import calendar
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 
 SEUIL = 0.05
@@ -63,19 +68,24 @@ def abonnement_du(abonnements: Iterable[tuple[date, float]], jour: date) -> floa
 
 
 def bilan_mois(jours: Mapping[date, Mapping[str, Any]], contrats: Iterable[Contrat], mois: date, aujourd_hui: date,
-               abonnements: Iterable[tuple[date, float]] = ()) -> dict[str, Any]:
+               abonnements: Iterable[tuple[date, float]] = (), du: date | None = None,
+               au: date | None = None) -> dict[str, Any]:
     """Bilan du mois qui commence le `mois` (1er du mois). `jours` : lignes de la table jour, par date.
 
+    `du` / `au` : bornes de la période de facturation, quand elle commence ou finit en cours de mois ; seuls les jours
+    entre les deux comptent (consommation, estimation au prorata, abonnement au prorata).
     Abonnement : celui de l'offre choisie dans le catalogue (`abonnements` datés), sinon celui saisi avec la mensualité.
     """
     contrats = list(contrats)
     nb = calendar.monthrange(mois.year, mois.month)[1]
     fin = date(mois.year, mois.month, nb)
+    dans = [date(mois.year, mois.month, i + 1) for i in range(nb)]
+    dans = [j for j in dans if (du is None or j >= du) and (au is None or j <= au)]
+    nb_periode = len(dans)
     kwh = hc = hp = cout = cout_hc = cout_hp = 0.0
     n_kwh = n_cout = 0
     couleurs = {"BLEU": 0, "BLANC": 0, "ROUGE": 0}
-    for i in range(nb):
-        j = date(mois.year, mois.month, i + 1)
+    for j in dans:
         if j >= aujourd_hui:
             break
         r = jours.get(j)
@@ -92,36 +102,38 @@ def bilan_mois(jours: Mapping[date, Mapping[str, Any]], contrats: Iterable[Contr
             cout += r["cout"]
             cout_hc += r.get("cout_hc") or 0
             cout_hp += r.get("cout_hp") or 0
-    a_venir = mois > aujourd_hui
-    en_cours = mois <= aujourd_hui <= fin
+    debut_effectif = dans[0] if dans else mois
+    a_venir = debut_effectif > aujourd_hui
+    en_cours = debut_effectif <= aujourd_hui <= (dans[-1] if dans else fin)
     c = contrat_du(contrats, mois)
-    # Abonnement au prorata des jours quand il change en cours de mois (grille datée du 1er août, du 13 octobre…)
+    # Abonnement au prorata des jours : quand il change en cours de mois (grille datée du 1er août, du 13 octobre…)
+    # et quand la période ne couvre qu'une partie du mois
     abonnements = list(abonnements)
-    parts = [abonnement_du(abonnements, date(mois.year, mois.month, i + 1)) for i in range(nb)]
-    ab_offre = parts[-1]
-    if any(p is not None for p in parts):
-        defaut = c.abonnement if c else 0.0
-        abonnement = sum(p if p is not None else defaut for p in parts) / nb
-    else:
-        abonnement = c.abonnement if c else 0.0
+    parts = {j: abonnement_du(abonnements, j) for j in dans}
+    ab_offre = parts[dans[-1]] if dans else None
+    defaut = c.abonnement if c else 0.0
+    abonnement = sum(p if p is not None else defaut for p in parts.values()) / nb
     mensualite = c.mensualite if c else None
-    cout_estime = cout * nb / n_cout if n_cout else None
+    cout_estime = cout * nb_periode / n_cout if n_cout else None
     total = cout_estime + abonnement if cout_estime is not None else None
+    partiel = nb_periode < nb
     return {
         "mois": mois,
-        "jours_mois": nb,
+        "jours_mois": nb_periode,
+        "du": dans[0] if partiel and du is not None and dans else None,
+        "au": dans[-1] if partiel and au is not None and dans else None,
         "jours_donnees": n_kwh,
         "jours_couts": n_cout,
         "kwh": round(kwh, 3) if n_kwh else None,
         "hc_kwh": round(hc, 3) if n_kwh else None,
         "hp_kwh": round(hp, 3) if n_kwh else None,
-        "kwh_estime": round(kwh * nb / n_kwh, 3) if n_kwh else None,
+        "kwh_estime": round(kwh * nb_periode / n_kwh, 3) if n_kwh else None,
         "couleurs": couleurs,
         "cout": round(cout, 2) if n_cout else None,
         "cout_hc": round(cout_hc, 2) if n_cout else None,
         "cout_hp": round(cout_hp, 2) if n_cout else None,
         "cout_estime": round(cout_estime, 2) if cout_estime is not None else None,
-        "estime": bool(n_cout) and n_cout < nb,
+        "estime": bool(n_cout) and n_cout < nb_periode,
         "abonnement": round(abonnement, 2),
         "abonnement_source": "grille" if ab_offre is not None else ("saisi" if c else None),
         "total": round(total, 2) if total is not None else None,
@@ -133,13 +145,39 @@ def bilan_mois(jours: Mapping[date, Mapping[str, Any]], contrats: Iterable[Contr
     }
 
 
+def un_an_avant(j: date) -> date:
+    try:
+        return j.replace(year=j.year - 1)
+    except ValueError:  # 29 février
+        return date(j.year - 1, 2, 28)
+
+
+def fin_de_periode(debut: date) -> date:
+    """Veille du même jour un an plus tard (le 29/02 devient le 28/02)."""
+    try:
+        return debut.replace(year=debut.year + 1) - timedelta(days=1)
+    except ValueError:
+        return date(debut.year + 1, 2, 28)
+
+
 def bilan_periode(jours: Mapping[date, Mapping[str, Any]], contrats: Iterable[Contrat], debut: date, aujourd_hui: date,
                   abonnements: Iterable[tuple[date, float]] = ()) -> dict[str, Any]:
-    """Douze mois à partir du mois de `debut` (début de la période de facturation), avec solde cumulé."""
+    """Période de facturation d'un an à partir du jour `debut`, mois par mois, avec solde cumulé et régularisation.
+
+    `jours` doit aussi couvrir l'année précédente : les mois à venir sont estimés au coût du même mois un an avant.
+    """
     contrats = list(contrats)
     abonnements = list(abonnements)
     premier = date(debut.year, debut.month, 1)
-    mois = [bilan_mois(jours, contrats, ajouter_mois(premier, k), aujourd_hui, abonnements) for k in range(12)]
+    fin = fin_de_periode(debut)
+    mois = [bilan_mois(jours, contrats, ajouter_mois(premier, k), aujourd_hui, abonnements,
+                       du=debut if k == 0 else None) for k in range(12)]
+    if debut.day != 1:
+        # Derniers jours de la période (du 1er au 12/10 pour une période du 13/10) : pas de mensualité, celle de ce
+        # mois-là est comptée sur la première ligne
+        m = bilan_mois(jours, contrats, ajouter_mois(premier, 12), aujourd_hui, abonnements, au=fin)
+        m.update(mensualite=None, ecart=None, statut=None)
+        mois.append(m)
     paye = cout = 0.0
     solde = 0.0
     for m in mois:
@@ -155,17 +193,34 @@ def bilan_periode(jours: Mapping[date, Mapping[str, Any]], contrats: Iterable[Co
         m["solde"] = round(solde, 2)
     connus = [m for m in mois if not m["a_venir"] and m["total"] is not None]
     restants = [m for m in mois if m["a_venir"]]
-    # Projection fin de période : mois à venir au coût moyen des mois connus, contre leurs mensualités
+    # Régularisation : chaque mois à venir au coût du même mois un an avant s'il est connu en entier, sinon au coût
+    # moyen par jour des mois connus de la période ; comparé à sa mensualité
     projection = None
+    sources = set()
     if connus:
-        moyen = sum(m["total"] for m in connus) / len(connus)
-        projection = round(solde + sum((m["mensualite"] or 0) - moyen for m in restants), 2)
+        par_jour = sum(m["total"] for m in connus) / sum(m["jours_mois"] for m in connus)
+        projection = solde
+        for m in restants:
+            du = m["du"] or m["mois"]
+            au = m["au"] or date(m["mois"].year, m["mois"].month, calendar.monthrange(m["mois"].year, m["mois"].month)[1])
+            ref = bilan_mois(jours, contrats, un_an_avant(m["mois"]), aujourd_hui, abonnements,
+                             du=un_an_avant(du), au=un_an_avant(au))
+            if ref["total"] is not None and not ref["estime"] and ref["jours_couts"] == ref["jours_mois"]:
+                m["projection"], m["projection_source"] = ref["total"], "an_dernier"
+            else:
+                m["projection"], m["projection_source"] = round(par_jour * m["jours_mois"], 2), "moyenne"
+            sources.add(m["projection_source"])
+            projection += (m["mensualite"] or 0) - m["projection"]
+        projection = round(projection, 2)
     return {
-        "debut": premier,
+        "debut": debut,
+        "fin": fin,
         "mois": mois,
         "paye": round(paye, 2),
         "cout": round(cout, 2),
         "solde": round(solde, 2),
         "projection_fin": projection,
+        "projection_source": ("an_dernier" if sources == {"an_dernier"} else "moyenne" if sources == {"moyenne"}
+                              else "mixte" if sources else None),
         "seuil": SEUIL,
     }

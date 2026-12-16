@@ -2,6 +2,13 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 0.9.8-beta1
+
+Beta: to try before 0.9.8.
+
+- **Billing period from the exact day** (By month tab): a period starting on 13/10 no longer counts 1–12 October, which belong to the previous bill. The first month only counts its days within the period, and the last days (1–12/10 of the following year) form a final row, without an instalment. The consumption and cost shown now match the bill breakdown.
+- **Seasonal estimated adjustment**: each month to come is estimated at the cost of the same month the previous year, if fully known, instead of the average of the past months (which overestimated summer after a period starting in winter). Without history, the average daily cost of the known months is used. Each month's estimate is shown in the table, and the MQTT entity "Régularisation estimée" follows the same calculation.
+
 ## 0.9.7
 
 - **By month**:

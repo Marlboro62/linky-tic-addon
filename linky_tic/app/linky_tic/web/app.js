@@ -437,6 +437,9 @@ async function mois() {
   dessinerFacturation(b);
 }
 
+// « du 13 » / « jusqu'au 12 » : premier et dernier mois d'une période qui ne commence pas le 1er
+const bornes = (m) => (m.du ? ` du ${+m.du.slice(8, 10)}` : m.au ? ` jusqu'au ${+m.au.slice(8, 10)}` : "");
+
 function dessinerMois(b) {
   const M = b.mois, avecMens = M.some((m) => m.mensualite !== null);
   const sign = (v) => (v === null || v === undefined ? "—" : `${v > 0 ? "+" : ""}${eur(v)}`);
@@ -447,7 +450,10 @@ function dessinerMois(b) {
     tuile("Coût de la période", eur(b.cout), M.some((m) => m.estime && !m.a_venir) ? "consommation + abonnement ; mois en cours extrapolé à tout le mois" : "consommation + abonnement"),
     avecMens ? tuile("Mensualités prélevées", eur(b.paye), `${M.filter((m) => !m.a_venir && m.mensualite > 0).length} prélèvements`) : "",
     avecMens ? tuile("Solde à ce jour", sign(b.solde), b.solde >= 0 ? "en votre faveur (avance)" : "à votre charge (retard)", b.solde >= 0 ? "baisse" : "hausse") : "",
-    avecMens && b.projection_fin !== null && M.some((m) => m.a_venir) ? tuile("Régularisation estimée", sign(b.projection_fin), b.projection_fin >= 0 ? "remboursement probable en fin de période" : "complément probable en fin de période", b.projection_fin >= 0 ? "baisse" : "hausse") : "",
+    avecMens && b.projection_fin !== null && M.some((m) => m.a_venir) ? tuile("Régularisation estimée", sign(b.projection_fin),
+      (b.projection_fin >= 0 ? "remboursement probable en fin de période" : "complément probable en fin de période")
+      + ({ an_dernier: " ; mois à venir au coût de l'an dernier", moyenne: " ; mois à venir au coût moyen de la période", mixte: " ; mois à venir au coût de l'an dernier, sinon au coût moyen" }[b.projection_source] || ""),
+      b.projection_fin >= 0 ? "baisse" : "hausse") : "",
   ].join("");
 
   // Graphe : coût du mois (HC, HP, abonnement) et mensualité
@@ -455,7 +461,7 @@ function dessinerMois(b) {
   const W = el.clientWidth || 900, H = el.clientHeight || 340, g = 52, bas = 40;
   const totaux = M.map((m) => m.total || 0), mens = M.map((m) => m.mensualite || 0);
   const max = arrondiMax(Math.max(1, ...totaux, ...mens));
-  const pas = (W - g) / 12, lb = pas * 0.56, Y = (v) => H - bas - (v / max) * (H - bas - 10);
+  const pas = (W - g) / M.length, lb = pas * 0.56, Y = (v) => H - bas - (v / max) * (H - bas - 10);
   let s = axeY(W, H, g, bas, max, (v) => `${nf(v, 0)} €`);
   const textes = {};
   M.forEach((m, i) => {
@@ -474,7 +480,7 @@ function dessinerMois(b) {
     if (m.mensualite > 0) s += `<line x1="${x - 6}" x2="${x + lb + 6}" y1="${Y(m.mensualite)}" y2="${Y(m.mensualite)}" stroke="var(--mensualite)" stroke-width="3"/>`;
     s += `<text x="${x + lb / 2}" y="${H - bas + 15}" text-anchor="middle">${moisFr(m.mois, false)}</text>`;
     if (m.statut) s += `<circle cx="${x + lb / 2}" cy="${H - bas + 28}" r="5" fill="${{ economie: "var(--ok)", normal: "var(--doux)", depassement: "var(--erreur)" }[m.statut]}"/>`;
-    textes[i] = `<b>${moisFr(m.mois)}</b>${m.en_cours ? " (en cours)" : ""}<br>`
+    textes[i] = `<b>${moisFr(m.mois)}</b>${bornes(m)}${m.en_cours ? " (en cours)" : ""}<br>`
       + (m.total !== null ? `Consommation ${eur(m.cout_estime)}${m.estime ? " (estimée)" : ""} + abonnement ${eur(m.abonnement)} = <b>${eur(m.total)}</b><br>` : "Pas de données<br>")
       + (m.mensualite !== null ? `Mensualité ${eur(m.mensualite)} · écart ${sign(m.ecart)}` : "Mensualité non renseignée");
   });
@@ -482,15 +488,16 @@ function dessinerMois(b) {
   brancherBulles(el, textes);
 
   $("#m-table").innerHTML = `<thead><tr><th>Mois</th><th>Jours</th><th>kWh</th><th>HC / HP kWh</th><th>Jours B / W / R</th><th>Consommation</th><th>Abonnement</th><th>Total</th><th>Mensualité</th><th>Écart</th><th>Statut</th><th>Solde cumulé</th></tr></thead><tbody>`
-    + M.map((m) => `<tr class="${m.a_venir ? "a-venir" : ""} ${m.en_cours ? "en-cours" : ""}"><td>${moisFr(m.mois)}</td>`
+    + M.map((m) => `<tr class="${m.a_venir ? "a-venir" : ""} ${m.en_cours ? "en-cours" : ""}"><td>${moisFr(m.mois)}${bornes(m) ? `<br><span class="note">${bornes(m).trim()}</span>` : ""}</td>`
       + `<td>${m.a_venir ? "—" : `${m.jours_donnees}/${m.jours_mois}`}</td><td>${nf(m.kwh, 1)}${m.estime ? `<br><span class="note">≈ ${nf(m.kwh_estime, 0)} sur le mois</span>` : ""}</td>`
       + `<td>${nf(m.hc_kwh, 1)} / ${nf(m.hp_kwh, 1)}</td><td>${m.a_venir ? "—" : `${m.couleurs.BLEU} / ${m.couleurs.BLANC} / ${m.couleurs.ROUGE}`}</td>`
       + `<td>${m.cout_estime !== null ? (m.estime ? "≈ " : "") + eur(m.cout_estime) : "—"}</td><td>${m.a_venir ? "—" : eur(m.abonnement)}</td>`
-      + `<td><b>${m.total !== null ? (m.estime ? "≈ " : "") + eur(m.total) : "—"}</b></td><td>${m.mensualite !== null ? eur(m.mensualite) : "—"}</td>`
+      + `<td><b>${m.total !== null ? (m.estime ? "≈ " : "") + eur(m.total) : m.projection != null ? `<span class="note" title="${m.projection_source === "an_dernier" ? "Coût du même mois l'an dernier" : "Coût moyen par jour des mois connus de la période"}">≈ ${eur(m.projection)}</span>` : "—"}</b></td><td>${m.mensualite !== null ? eur(m.mensualite) : "—"}</td>`
       + `<td class="${m.ecart > 0 ? "baisse" : m.ecart < 0 ? "hausse" : ""}">${sign(m.ecart)}</td><td>${m.a_venir ? "à venir" : badge(m.statut)}</td>`
       + `<td class="${m.solde > 0 ? "baisse" : m.solde < 0 ? "hausse" : ""}">${sign(m.solde)}</td></tr>`).join("") + "</tbody>";
   $("#m-note").innerHTML = `Statut : <b>Économie</b> si le total du mois est au moins ${b.seuil * 100} % sous la mensualité, <b>Dépassement</b> s'il la dépasse de plus de ${b.seuil * 100} %, sinon <b>Normal</b>. `
-    + "Un mois incomplet (≈) est estimé au prorata des jours connus. Le coût de la consommation vient des index et de la grille de prix Tempo ; l'abonnement est celui que vous avez saisi. "
+    + "Un mois incomplet (≈) est estimé au prorata des jours connus. La période commence au jour exact réglé : le premier mois et la dernière ligne ne comptent que leurs jours de la période. "
+    + "Mois à venir (≈ en gris) : coût du même mois l'an dernier s'il est connu en entier, sinon coût moyen par jour des mois connus. Le coût de la consommation vient des index et de la grille de prix Tempo ; l'abonnement est celui que vous avez saisi. "
     + "Les taxes déjà comprises dans les prix TTC du kWh ne sont pas recomptées."
     + (avecMens ? "" : " <b>Renseignez votre mensualité ci-dessous pour comparer.</b>");
 }

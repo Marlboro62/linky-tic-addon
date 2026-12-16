@@ -2,6 +2,13 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 0.9.8-beta1
+
+Beta: vor der 0.9.8 zum Ausprobieren.
+
+- **Abrechnungszeitraum ab dem genauen Tag** (Reiter Pro Monat): Ein Zeitraum ab dem 13.10. zählt den 1. bis 12. Oktober nicht mehr mit, die zur vorherigen Rechnung gehören. Der erste Monat zählt nur seine Tage im Zeitraum, und die letzten Tage (1. bis 12.10. des Folgejahres) bilden eine letzte Zeile ohne Abschlag. Verbrauch und Kosten stimmen jetzt mit der Rechnungsaufschlüsselung überein.
+- **Geschätzte Nachzahlung nach Jahreszeit**: Jeder kommende Monat wird mit den Kosten desselben Monats im Vorjahr geschätzt, wenn sie vollständig bekannt sind, statt mit dem Durchschnitt der vergangenen Monate (der den Sommer nach einem Start im Winter überschätzte). Ohne Verlauf gelten die durchschnittlichen Tageskosten der bekannten Monate. Die Schätzung jedes kommenden Monats steht in der Tabelle, und die MQTT-Entität „Régularisation estimée“ folgt derselben Berechnung.
+
 ## 0.9.7
 
 - **Pro Monat**:

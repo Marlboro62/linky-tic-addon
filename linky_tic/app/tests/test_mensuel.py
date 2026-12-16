@@ -59,18 +59,40 @@ def test_mois_en_cours_projete():
     assert m["total"] == 80.5 and m["statut"] == "economie"  # 80,50 € projetés pour 90 € prélevés : -10,6 %
 
 
-def test_periode_solde_et_projection():
+def test_periode_au_jour_exact_et_projection_an_dernier():
     j = jours_constants(date(2025, 10, 13), date(2026, 12, 7))
     p = bilan_periode(j, CONTRATS, date(2026, 10, 13), date(2026, 12, 8))
     mois = p["mois"]
-    assert mois[0]["mois"] == date(2026, 10, 1) and len(mois) == 12
-    # octobre : 31 × 2 + 18,5 = 80,5 ; novembre : 60 + 18,5 = 78,5 ; décembre (en cours) : 62 + 18,5 = 80,5
-    assert [m["total"] for m in mois[:3]] == [80.5, 78.5, 80.5]
-    assert mois[0]["solde"] == 9.5 and mois[2]["solde"] == pytest.approx(9.5 + 11.5 + 9.5)
-    assert mois[3]["a_venir"] and mois[3]["solde"] is None and mois[3]["mensualite"] == 90
-    assert p["paye"] == 270 and p["solde"] == pytest.approx(30.5)
-    moyen = (80.5 + 78.5 + 80.5) / 3
-    assert p["projection_fin"] == pytest.approx(30.5 + 9 * (90 - moyen), abs=0.01)
+    # Période du 13/10/2026 au 12/10/2027 : octobre 2026 à partir du 13, puis une dernière ligne du 1er au 12/10/2027
+    assert len(mois) == 13 and p["fin"] == date(2027, 10, 12)
+    assert mois[0]["mois"] == date(2026, 10, 1) and mois[0]["jours_mois"] == 19 and mois[0]["du"] == date(2026, 10, 13)
+    assert mois[0]["kwh"] == 190 and mois[0]["abonnement"] == round(18.5 * 19 / 31, 2)
+    assert mois[-1]["mois"] == date(2027, 10, 1) and mois[-1]["jours_mois"] == 12 and mois[-1]["au"] == date(2027, 10, 12)
+    assert mois[-1]["mensualite"] is None  # la mensualité d'octobre est comptée sur la première ligne
+    # octobre (19 jours) : 38 + 11,34 ; novembre : 60 + 18,5 ; décembre (en cours) : 62 + 18,5
+    assert [m["total"] for m in mois[:3]] == [49.34, 78.5, 80.5]
+    assert p["paye"] == 270 and p["solde"] == pytest.approx(90 - 49.34 + 11.5 + 9.5)
+    # Mois à venir au coût du même mois un an avant (2 €/jour + 18 € d'abonnement en 2026), mensualité 90 €
+    assert mois[3]["projection"] == 80 and mois[3]["projection_source"] == "an_dernier"  # janvier
+    assert mois[4]["projection"] == 74  # février : 28 jours
+    assert mois[-1]["projection"] == round(24 + 18.5 * 12 / 31, 2)  # 1er au 12/10/2026
+    a_venir = (90 * 9) - (2 * 273 + 9 * 18)
+    assert p["projection_fin"] == pytest.approx(p["solde"] + a_venir - mois[-1]["projection"], abs=0.01)
+    assert p["projection_source"] == "an_dernier"
+
+
+def test_periode_civile_sans_annee_precedente():
+    j = jours_constants(date(2026, 1, 1), date(2026, 3, 9))
+    p = bilan_periode(j, CONTRATS, date(2026, 1, 1), date(2026, 3, 10))
+    mois = p["mois"]
+    assert len(mois) == 12 and mois[0]["du"] is None and mois[0]["jours_mois"] == 31
+    # Pas de données un an avant : coût moyen par jour des mois connus (janvier, février, mars en cours)
+    connus = mois[:3]
+    par_jour = sum(m["total"] for m in connus) / sum(m["jours_mois"] for m in connus)
+    assert mois[3]["projection_source"] == "moyenne" and mois[3]["projection"] == round(par_jour * 30, 2)
+    assert p["projection_source"] == "moyenne"
+    attendu = p["solde"] + sum(m["mensualite"] - m["projection"] for m in mois[3:])  # 80 €, puis 90 € dès octobre
+    assert p["projection_fin"] == pytest.approx(attendu, abs=0.01)
 
 
 def test_abonnement_de_l_offre_prioritaire():

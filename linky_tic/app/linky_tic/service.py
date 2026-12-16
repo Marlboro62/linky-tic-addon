@@ -1021,10 +1021,11 @@ class Service:
         """Solde des mensualités depuis le début de la période et régularisation estimée en fin de période."""
         debut = await self.debut_periode()
         premier = date(debut.year, debut.month, 1)
-        lignes = await self.base.jours(premier, ajouter_mois(premier, 12))
+        # L'année précédente aussi : les mois à venir sont estimés au coût du même mois un an avant
+        lignes = await self.base.jours(ajouter_mois(premier, -12), ajouter_mois(premier, 13))
         b = bilan_periode({r["jour"]: r for r in lignes}, await self.base.contrats(), debut, aujourd_hui(),
                           await self.base.abonnements())
-        return {"debut": debut, "fin": ajouter_mois(premier, 12) - timedelta(days=1), "paye": b["paye"], "cout": b["cout"],
+        return {"debut": debut, "fin": b["fin"], "paye": b["paye"], "cout": b["cout"],
                 "solde": b["solde"], "regularisation_estimee": b["projection_fin"]}
 
     def _abonnements_par_kva(self, contrat: dict | None) -> dict[int, float]:
