@@ -1,6 +1,7 @@
 """Construit la démo en ligne (GitHub Pages) à partir d'une démo locale en marche.
 
-    1. Lancer la démo :            cd linky_tic/app ; python -m linky_tic.demo > demo.log 2>&1
+    1. Lancer la démo, avec les panneaux solaires fictifs (onglet Production) :
+                                   cd linky_tic/app ; LINKY_TIC_DEMO_SOLAIRE=1 python -m linky_tic.demo > demo.log 2>&1
     2. Ouvrir chaque onglet (Chrome sans interface le fait : voir --onglets), ce qui remplit demo.log
     3. python .github/scripts/demo_en_ligne.py --journal demo.log
 
@@ -28,7 +29,7 @@ RACINE = Path(__file__).resolve().parents[2]
 WEB = RACINE / "linky_tic" / "app" / "linky_tic" / "web"
 SORTIE = RACINE / "demo"  # GitHub Pages (branche main, racine) : https://marlboro62.github.io/linky-tic-addon/demo/
 ONGLETS = ["accueil", "conso", "mois", "jours", "courbe", "puissance", "prix", "comparatif", "offres", "reseau",
-           "exports", "etat"]
+           "exports", "etat", "production"]
 CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
 
 
