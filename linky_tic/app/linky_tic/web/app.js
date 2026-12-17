@@ -115,6 +115,8 @@ async function accueil() {
   const [capteur, jours] = await Promise.all([api("api/capteur"), api(`api/jours?direct=1&debut=${iso(new Date(Date.now() - 30 * 864e5))}`)]);
   const a = capteur.attributs;
   const pts = (...l) => l.filter(Boolean).join(" · ");
+  // Format de la carte Linky : -1 signifie « pas de donnée » (base neuve, journée non relevée)
+  const sansDonnee = (v) => (typeof v === "number" && v < 0 ? null : v);
   const evo = (v, txt) => (v ? `<span class="${v > 0 ? "hausse" : "baisse"}">${v > 0 ? "+" : ""}${nf(v, 1)} %</span> ${txt}` : "");
   const hier = jours.find((j) => j.jour === a.yesterdayDate) || jours.filter((j) => j.complet && j.jour < iso(new Date())).slice(-1)[0];
   const tuile = (l, v, u, s) => `<div class="tuile"><div class="l">${l}</div><div class="v">${v}<small>${u}</small></div><div class="s">${s || ""}</div></div>`;
@@ -129,7 +131,7 @@ async function accueil() {
     B ? "" : tuile("HC / HP aujourd'hui", `${nf(auj?.hc_kwh, 1)} / ${nf(auj?.hp_kwh, 1)}`, "kWh",
       pts(auj?.couleur && !horsTempo() ? `Jour <span class="t-${auj.couleur.toLowerCase()}">${LIB[auj.couleur]}</span>` : "", enCours)),
     tuile(hier ? "Hier · " + jourFr(hier.jour, { weekday: "long" }) : "Hier", nf(a.yesterday, 2), "kWh", pts(eur(hier?.cout), evo(a.yesterday_evolution, "vs la veille"))),
-    ETAT?.option === "BASE" ? "" : tuile("HC / HP hier", `${nf(a.yesterday_HC, 1)} / ${nf(a.yesterday_HP, 1)}`, "kWh", hier?.couleur ? `Jour <span class="t-${hier.couleur.toLowerCase()}">${LIB[hier.couleur]}</span>` : ""),
+    ETAT?.option === "BASE" ? "" : tuile("HC / HP hier", `${nf(sansDonnee(a.yesterday_HC), 1)} / ${nf(sansDonnee(a.yesterday_HP), 1)}`, "kWh", hier?.couleur ? `Jour <span class="t-${hier.couleur.toLowerCase()}">${LIB[hier.couleur]}</span>` : ""),
     tuile("Semaine en cours", nf(a.current_week, 1), "kWh", `${nf(a.last_week, 1)} kWh la semaine dernière`),
     tuile("Mois en cours", nf(a.current_month, 1), "kWh", pts(eur(moisCout), evo(a.current_month_evolution, "sur un an"))),
     tuile("Mois dernier", nf(a.last_month, 0), "kWh", evo(a.monthly_evolution, "sur un an")),
@@ -1642,4 +1644,6 @@ $("#mq-lire").onclick = messagesMqtt;
 
 // Onglet initial (lien direct #reseau, #comparatif…) : à la fin du script, une fois toutes les déclarations chargées
 const ongletInitial = location.hash.replace(/^#\/?/, "");  // « #/reseau », ou « #reseau » des anciens liens
-etatPret.then(() => ouvrir(VUES[ongletInitial] ? ongletInitial : "accueil"));
+// Hors Home Assistant OS et pas encore configuré : l'assistant de l'onglet Configuration passe avant tout le reste
+const aConfigurer = () => ETAT && ETAT.autonome && ETAT.configure === false && !ETAT.mode_demo;
+etatPret.then(() => ouvrir(aConfigurer() ? "config" : VUES[ongletInitial] ? ongletInitial : "accueil"));
