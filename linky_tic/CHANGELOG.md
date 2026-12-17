@@ -2,6 +2,13 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 0.9.9
+
+Corrections de l'interface.
+
+- **« — » au lieu de « -1,0 »** : sur une installation neuve, la tuile « HC / HP hier » du tableau de bord affichait « -1,0 / -1,0 kWh » tant qu'aucune journée n'était relevée. Elle affiche maintenant « — », comme les autres tuiles sans donnée.
+- **Configuration à la première ouverture** (hors Home Assistant OS, par exemple en conteneur Proxmox) : tant que Linky TIC n'est pas configuré, l'interface s'ouvre sur l'onglet Configuration, et non plus sur le tableau de bord.
+
 ## 0.9.8
 
 Reprend la 0.9.8-beta1, essayée sur une vraie installation (période de facturation au 13/10).

@@ -34,7 +34,7 @@
 
 # Linky TIC
 
-[![Версия](https://img.shields.io/badge/%D0%B2%D0%B5%D1%80%D1%81%D0%B8%D1%8F-0.9.8-41BDF5.svg)](linky_tic/CHANGELOG.ru.md)
+[![Версия](https://img.shields.io/badge/%D0%B2%D0%B5%D1%80%D1%81%D0%B8%D1%8F-0.9.9-41BDF5.svg)](linky_tic/CHANGELOG.ru.md)
 [![Лицензия](https://img.shields.io/badge/%D0%BB%D0%B8%D1%86%D0%B5%D0%BD%D0%B7%D0%B8%D1%8F-%D0%BB%D0%B8%D1%87%D0%BD%D0%BE%D0%B5%20%D0%B8%D1%81%D0%BF%D0%BE%D0%BB%D1%8C%D0%B7%D0%BE%D0%B2%D0%B0%D0%BD%D0%B8%D0%B5-lightgrey.svg)](LICENSE)
 [![CI](https://img.shields.io/github/actions/workflow/status/Marlboro62/linky-tic-addon/build.yml?branch=main&label=CI)](https://github.com/Marlboro62/linky-tic-addon/actions/workflows/build.yml)
 [![Home Assistant OS](https://img.shields.io/badge/Home%20Assistant-add--on-41BDF5.svg)](https://www.home-assistant.io/addons/)
@@ -507,7 +507,7 @@ cd ..\..
 
 ### Версии
 
-Текущая стабильная версия: **0.9.8**. Номер совпадает в `config.yaml`, `__init__.py`, `pyproject.toml` (в форме PEP 440) и `CHANGELOG.md`. Подробности о каждой версии, включая беты, — в [linky_tic/CHANGELOG.md](linky_tic/CHANGELOG.ru.md).
+Текущая стабильная версия: **0.9.9**. Номер совпадает в `config.yaml`, `__init__.py`, `pyproject.toml` (в форме PEP 440) и `CHANGELOG.md`. Подробности о каждой версии, включая беты, — в [linky_tic/CHANGELOG.md](linky_tic/CHANGELOG.ru.md).
 
 ---
 

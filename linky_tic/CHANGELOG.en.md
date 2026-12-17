@@ -2,6 +2,13 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 0.9.9
+
+Interface fixes.
+
+- **“—” instead of “-1.0”**: on a fresh installation, the “HC / HP yesterday” tile of the dashboard showed “-1.0 / -1.0 kWh” until a day had been recorded. It now shows “—”, like the other tiles without data.
+- **Configuration on first opening** (outside Home Assistant OS, for example in a Proxmox container): as long as Linky TIC is not configured, the interface opens on the Configuration tab instead of the dashboard.
+
 ## 0.9.8
 
 Same as 0.9.8-beta1, tried on a real installation (billing period from 13/10).

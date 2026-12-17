@@ -2,6 +2,13 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 0.9.9
+
+Korrekturen der Oberfläche.
+
+- **„—“ statt „-1,0“**: Bei einer neuen Installation zeigte die Kachel „HC / HP gestern“ im Dashboard „-1,0 / -1,0 kWh“, solange noch kein Tag erfasst war. Sie zeigt jetzt „—“, wie die anderen Kacheln ohne Daten.
+- **Configuration beim ersten Öffnen** (außerhalb von Home Assistant OS, zum Beispiel in einem Proxmox-Container): Solange Linky TIC nicht konfiguriert ist, öffnet sich die Oberfläche auf dem Tab Configuration statt auf dem Dashboard.
+
 ## 0.9.8
 
 Entspricht 0.9.8-beta1, auf einer echten Installation getestet (Abrechnungszeitraum ab 13.10.).

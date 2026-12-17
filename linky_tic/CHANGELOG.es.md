@@ -2,6 +2,13 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 0.9.9
+
+Correcciones de la interfaz.
+
+- **«—» en lugar de «-1,0»**: en una instalación nueva, la casilla «HC / HP ayer» del panel mostraba «-1,0 / -1,0 kWh» mientras no se había registrado ningún día. Ahora muestra «—», como las demás casillas sin datos.
+- **Configuration en la primera apertura** (fuera de Home Assistant OS, por ejemplo en un contenedor Proxmox): mientras Linky TIC no esté configurado, la interfaz se abre en la pestaña Configuration y ya no en el panel.
+
 ## 0.9.8
 
 Igual que la 0.9.8-beta1, probada en una instalación real (periodo de facturación desde el 13/10).
