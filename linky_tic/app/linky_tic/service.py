@@ -1206,10 +1206,7 @@ class Service:
                 if not donnees.get("mot_de_passe"):
                     donnees["mot_de_passe"] = ancienne.get("mot_de_passe")
             cfg = sv.config_destination(donnees)
-            if isinstance(cfg, sv.ConfigDossier):
-                cfg.chemin = sv.valider_chemin(cfg.chemin, self.racines_dossier)
-            elif not cfg.url.startswith(("http://", "https://")):
-                raise ValueError("Adresse WebDAV attendue, par exemple https://nas.local:5006/sauvegardes/")
+            sv.valider_destination(cfg, self.racines_dossier)
             # Même dossier deux fois : chaque rotation supprimerait les copies de l'autre
             if any(d["id"] != ident and d["type"] == donnees["type"] and sv.adresse(sv.config_destination(d)) == sv.adresse(cfg) for d in liste):
                 raise ValueError("Cette adresse est déjà utilisée par une autre destination")

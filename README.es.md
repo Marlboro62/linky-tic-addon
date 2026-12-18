@@ -419,8 +419,10 @@ En la pestaña **État**, tarjeta «Corriger la base». Cada corrección es punt
 - **Copias de seguridad de Home Assistant**: la base ya está incluida. Home Assistant puede enviarlas a **Google Drive**, **OneDrive**, **Home Assistant Cloud** o un **NAS (Synology…) por SMB o NFS**, en *Ajustes › Sistema › Copias de seguridad*.
 - **Descargar la base** (pestaña **État**): un fichero `linky_tic_AAAAMMDD-HHMM.sql.gz` (exportación `pg_dump` en SQL comprimido), para guardar en un PC. Se puede leer y restaurar en cualquier sitio, incluso sin Home Assistant.
 - **Restaurar**: deja ese fichero en la misma tarjeta. La restauración es todo o nada: si hay un error, la base queda intacta. La base actual se copia antes en `/data/sauvegardes/avant_restauration.sql.gz`.
-- **Copias automáticas**: añade hasta 20 destinos (NAS, PC Windows, proveedores WebDAV…), cada uno con su frecuencia y su número de copias. La base se envía a todos a la vez, y un fallo no afecta a los demás.
-  - **Copia automática en una carpeta**: en un recurso **CIFS/SMB** o **NFS**, o en un disco USB. En Home Assistant, añádelo en *Ajustes › Sistema › Almacenamiento › Añadir almacenamiento en red*, con el uso **Compartir**, e indica por ejemplo `/share/NAS/linky_tic`. Si el recurso no está montado, no se copia nada. Esta copia y el envío WebDAV pueden usarse a la vez.
+- **Copias automáticas**: hasta 20 destinos, cada uno con su frecuencia y su número de copias (24 h y 7 copias por defecto). La base se envía a todos a la vez, y un fallo no afecta a los demás. La conexión es directa, sin ajustar nada en Home Assistant:
+  - **CIFS / SMB** (Synology, OpenMediaVault, Windows…): `\\192.168.1.22\Recurso\linky_tic`, con usuario y contraseña.
+  - **NFS**: `192.168.1.22:/volume1/Recurso/linky_tic`. El servidor debe autorizar la dirección IP de Home Assistant en lectura y escritura.
+  - **Disco o carpeta**: un disco USB o un recurso ya montado, por ejemplo `/share/USB/linky_tic`.
   - **Envío automático por WebDAV**: a un **Synology** (paquete *WebDAV Server*, puerto HTTPS 5006), **Nextcloud** (`https://…/remote.php/dav/files/<usuario>/<carpeta>/`), ownCloud, Box o pCloud. Ajustas la frecuencia (24 h por defecto) y el número de copias guardadas (7 por defecto, las más antiguas se borran). Los botones **Tester** y **Envoyer maintenant** están en la misma tarjeta. Una casilla permite aceptar un certificado autofirmado.
 
 ---

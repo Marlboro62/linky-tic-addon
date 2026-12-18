@@ -417,8 +417,10 @@ Dans l'onglet **État**, carte « Corriger la base ». Chaque correction est cib
 - **Sauvegardes de Home Assistant** : la base en fait déjà partie. Home Assistant peut les envoyer vers **Google Drive**, **OneDrive**, **Home Assistant Cloud** ou un **NAS (Synology…) en SMB ou NFS**, dans *Paramètres › Système › Sauvegardes*.
 - **Télécharger la base** (onglet État) : un fichier `linky_tic_AAAAMMJJ-HHMM.sql.gz` (export `pg_dump` en SQL compressé), à garder sur un PC. Il est lisible et restaurable partout, même sans Home Assistant.
 - **Restaurer** : déposez ce fichier dans la même carte. La restauration est tout ou rien : en cas d'erreur, la base reste intacte. La base actuelle est d'abord copiée dans `/data/sauvegardes/avant_restauration.sql.gz`.
-- **Sauvegardes automatiques** : ajoutez jusqu'à 20 destinations (NAS, PC Windows, hébergeurs WebDAV…), chacune avec sa fréquence et son nombre de copies. La base est envoyée à toutes en même temps, et une panne ne gêne pas les autres.
-  - **Copie automatique dans un dossier** : sur un partage **CIFS/SMB** ou **NFS**, ou un disque USB. Dans Home Assistant, ajoutez-le dans *Paramètres › Système › Stockage › Ajouter un stockage réseau*, utilisation **Partage**, puis indiquez par exemple `/share/NAS/linky_tic`. Si le partage n'est pas monté, rien n'est copié. Cette copie et l'envoi WebDAV peuvent servir en même temps.
+- **Sauvegardes automatiques** : jusqu'à 20 destinations, chacune avec sa fréquence et son nombre de copies (24 h et 7 copies par défaut). La base est envoyée à toutes en même temps, et une panne ne gêne pas les autres. La connexion est directe, sans rien régler dans Home Assistant :
+  - **CIFS / SMB** (Synology, OpenMediaVault, Windows…) : `\\192.168.1.22\Partage\linky_tic`, avec un utilisateur et un mot de passe.
+  - **NFS** : `192.168.1.22:/volume1/Partage/linky_tic`. Le serveur doit autoriser l'adresse IP de Home Assistant en lecture et écriture.
+  - **Disque ou dossier** : un disque USB ou un partage déjà monté, par exemple `/share/USB/linky_tic`.
   - **Envoi automatique par WebDAV** : vers un **Synology** (paquet *WebDAV Server*, port HTTPS 5006), **Nextcloud** (`https://…/remote.php/dav/files/<utilisateur>/<dossier>/`), ownCloud, Box ou pCloud. Vous réglez la fréquence (24 h par défaut) et le nombre de copies gardées (7 par défaut, les plus anciennes sont supprimées). Les boutons **Tester** et **Envoyer maintenant** sont dans la même carte. Une case permet d'accepter un certificat auto-signé.
 
 ---

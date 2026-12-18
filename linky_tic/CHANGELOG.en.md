@@ -2,6 +2,13 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 0.9.11-beta3
+
+Beta: to be tried before 0.9.11.
+
+- **Direct CIFS/SMB and NFS connection**: enter the folder address, for example `\\192.168.1.22\Share\linky_tic` (as in Windows Explorer) with a user and password, or `192.168.1.22:/volume1/Share/linky_tic` for NFS. Nothing has to be mounted in Home Assistant or on the Proxmox host any more, and missing folders are created.
+- **Precise messages**: server off, password refused, share not found, insufficient rights or disk full. An `http://` address entered for a share is refused with an explanation.
+
 ## 0.9.11-beta2
 
 Beta: to be tried before 0.9.11.

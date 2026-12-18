@@ -2,6 +2,13 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 0.9.11-beta3
+
+Beta: vor der 0.9.11 auszuprobieren.
+
+- **Direkte Verbindung über CIFS/SMB und NFS**: die Ordneradresse eingeben, zum Beispiel `\\192.168.1.22\Freigabe\linky_tic` (wie im Windows-Explorer) mit Benutzer und Passwort, oder `192.168.1.22:/volume1/Freigabe/linky_tic` für NFS. Weder in Home Assistant noch auf dem Proxmox-Host muss etwas eingebunden werden, und fehlende Ordner werden angelegt.
+- **Genaue Meldungen**: Server aus, Passwort abgelehnt, Freigabe nicht gefunden, fehlende Rechte oder Platte voll. Eine für eine Freigabe eingegebene `http://`-Adresse wird mit einer Erklärung abgelehnt.
+
 ## 0.9.11-beta2
 
 Beta: vor der 0.9.11 auszuprobieren.

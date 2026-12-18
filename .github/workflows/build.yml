@@ -62,12 +62,13 @@ jobs:
           docker run --rm --entrypoint sh linky-tic:test -c 'python -c "import linky_tic.web, linky_tic.db; print(\"import ok\")" && ls /usr/lib/postgresql && command -v jq && test -x /usr/local/bin/linky-sauvegarde'
       - name: Sauvegarde Home Assistant à chaud (copie, restauration, copie oubliée)
         run: bash .github/scripts/test-sauvegarde.sh linky-tic:test
-      - name: Profil AppArmor (même essai, conteneur confiné ; aucun refus toléré)
+      - name: Profil AppArmor (même essai et copie CIFS/NFS, conteneur confiné ; aucun refus toléré)
         run: |
           sudo apparmor_parser -r -W linky_tic/apparmor.txt
           debut=$(date '+%Y-%m-%d %H:%M:%S')
           essai=0
           PROFIL_APPARMOR=linky_tic bash .github/scripts/test-sauvegarde.sh linky-tic:test || essai=$?
+          PROFIL_APPARMOR=linky_tic bash .github/scripts/test-partages.sh linky-tic:test || essai=$?
           refus=$(sudo journalctl -k --since "$debut" --no-pager | grep 'apparmor="DENIED"' | grep 'profile="linky_tic' || true)
           if [ -n "$refus" ]; then echo "$refus"; echo "::error::Refus AppArmor pendant l'essai"; exit 1; fi
           [ "$essai" = 0 ] || exit "$essai"

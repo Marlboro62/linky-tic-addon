@@ -1336,7 +1336,8 @@ $("#base-restaurer").onclick = async () => {
 };
 /* Sauvegardes automatiques : une fiche par destination */
 const SAUV = { donnees: null };
-const TYPE_SAUV = { dossier: "Dossier", webdav: "WebDAV" };
+const TYPE_SAUV = { cifs: "CIFS / SMB", nfs: "NFS", webdav: "WebDAV", dossier: "Dossier" };
+const NOM_SAUV = { cifs: "Synology", nfs: "OMV", webdav: "Nextcloud", dossier: "Disque USB" };
 function dernierEnvoi(c) {
   const d = c.dernier;
   return (d ? `Dernier envoi : <b>${new Date(d.le).toLocaleString("fr-FR")}</b> · ${esc(d.fichier)} (${Math.round(d.taille / 1024)} Ko)` : "Aucun envoi pour l'instant.")
@@ -1350,20 +1351,26 @@ function ficheSauvegarde(c, ouverte) {
   el.dataset.id = c.id || "";
   const statut = !c.id ? ["aucun", "nouvelle"] : c.erreur ? ["depassement", "en échec"] : c.support === "local" ? ["attention", "⚠️ disque local"] : !c.actif ? ["aucun", "en pause"] : c.dernier ? ["economie", "à jour"] : ["normal", "en attente"];
   const montes = S.partages.map((p) => `${p.chemin} (${p.type})`).join(", ");
-  el.innerHTML = `<summary><b>${esc(c.nom || "Nouvelle destination")}</b> <span class="note">${TYPE_SAUV[c.type]}${c.id ? " · " + esc(dossier ? c.chemin : c.url) : ""}</span> <span class="badge ${statut[0]}">${statut[1]}</span></summary>
+  const identite = () => `<label>Utilisateur <input name="utilisateur" value="${esc(c.utilisateur || "")}" autocomplete="off"></label>
+      <label>Mot de passe <input name="mot_de_passe" type="password" autocomplete="new-password" placeholder="${c.mot_de_passe ? "enregistré (inchangé si vide)" : ""}"></label>`;
+  const champs = {
+    cifs: () => `<label>Adresse du dossier <input name="adresse" value="${esc(c.adresse || "")}" placeholder="\\\\192.168.1.22\\HomeAssistant\\linky_tic" autocomplete="off"><span class="aide note">Comme dans l'Explorateur Windows</span></label>${identite()}`,
+    nfs: () => `<label>Adresse du dossier <input name="adresse" value="${esc(c.adresse || "")}" placeholder="192.168.1.22:/volume1/HomeAssistant/linky_tic" autocomplete="off"><span class="aide note">Serveur, deux-points, puis chemin complet</span></label>
+      <label>UID <input name="uid" type="number" min="0" value="${c.uid || 0}"><span class="aide note">À changer seulement si l'accès est refusé</span></label>
+      <label>GID <input name="gid" type="number" min="0" value="${c.gid || 0}"></label>`,
+    webdav: () => `<label>Dossier WebDAV <input name="url" value="${esc(c.url || "")}" placeholder="https://nas.local:5006/sauvegardes/linky_tic/"></label>${identite()}`,
+    dossier: () => `<label>Dossier <input name="chemin" value="${esc(c.chemin || "")}" placeholder="${racine}/NAS/linky_tic" list="sauv-partages" autocomplete="off"><span class="aide note">${montes ? "Partages montés : " + esc(montes) : "Aucun partage réseau monté pour l'instant"}</span></label>`,
+  };
+  el.innerHTML = `<summary><b>${esc(c.nom || "Nouvelle destination")}</b> <span class="note">${TYPE_SAUV[c.type]}${c.id ? " · " + esc(c.adresse || c.chemin || c.url) : ""}</span> <span class="badge ${statut[0]}">${statut[1]}</span></summary>
     <form class="formulaire">
-      <label>Nom <input name="nom" maxlength="60" value="${esc(c.nom || "")}" placeholder="${dossier ? "NAS salon" : "Nextcloud"}"></label>
-      ${dossier
-    ? `<label>Dossier <input name="chemin" value="${esc(c.chemin || "")}" placeholder="${racine}/NAS/linky_tic" list="sauv-partages" autocomplete="off"><span class="aide note">${montes ? "Partages montés : " + esc(montes) : "Aucun partage réseau monté pour l'instant"}</span></label>`
-    : `<label>Dossier WebDAV <input name="url" value="${esc(c.url || "")}" placeholder="https://nas.local:5006/sauvegardes/linky_tic/"></label>
-      <label>Utilisateur <input name="utilisateur" value="${esc(c.utilisateur || "")}" autocomplete="off"></label>
-      <label>Mot de passe <input name="mot_de_passe" type="password" autocomplete="new-password" placeholder="${c.mot_de_passe ? "enregistré (inchangé si vide)" : ""}"></label>`}
+      <label>Nom <input name="nom" maxlength="60" value="${esc(c.nom || "")}" placeholder="${NOM_SAUV[c.type]}"></label>
+      ${champs[c.type]()}
       <label>Fréquence (heures) <input name="frequence_h" type="number" min="1" max="720" value="${c.frequence_h || 24}"></label>
       <label>Copies gardées <input name="garder" type="number" min="1" max="365" value="${c.garder || 7}"></label>
       <div class="ligne-cases">
         <label><input type="checkbox" name="actif"${c.actif ? " checked" : ""}> Sauvegarde automatique activée</label>
         ${dossier ? `<label><input type="checkbox" name="exiger_reseau"${c.exiger_reseau !== false ? " checked" : ""}> Exiger un partage réseau (recommandé) : rien n'est copié si le NAS n'est pas monté. À décocher seulement pour un disque USB ou local</label>`
-    : `<label><input type="checkbox" name="verifier_ssl"${c.verifier_ssl !== false ? " checked" : ""}> Vérifier le certificat (décocher pour un certificat auto-signé)</label>`}
+    : c.type === "webdav" ? `<label><input type="checkbox" name="verifier_ssl"${c.verifier_ssl !== false ? " checked" : ""}> Vérifier le certificat (décocher pour un certificat auto-signé)</label>` : ""}
       </div>
     </form>
     <div class="barre-outils" style="margin-top:10px">
@@ -1421,8 +1428,8 @@ async function sauvegardesUI(ident, message) {
   }
   L.append(...brouillons);
   $("#sauv-aide-montage").innerHTML = S.autonome
-    ? "Montez chaque partage sur l'hôte (Proxmox), puis donnez-le au conteneur avec <code>pct set ID -mp0 /mnt/nas,mp=/mnt/nas</code> (<code>-mp1</code> pour le suivant…). Dossiers acceptés : <code>/mnt</code>, <code>/media</code>, <code>/srv</code>, <code>/share</code>."
-    : "Dans Home Assistant, ajoutez chaque partage dans <i>Paramètres → Système → Stockage → Ajouter un stockage réseau</i>, utilisation <b>Partage</b>, protocole Samba/Windows (CIFS) ou NFS. Le partage nommé <code>NAS</code> apparaît ici dans <code>/share/NAS</code>.";
+    ? "<b>Disque ou dossier</b> : un disque ou un partage déjà monté sur l'hôte (Proxmox) et donné au conteneur avec <code>pct set ID -mp0 /mnt/nas,mp=/mnt/nas</code>."
+    : "<b>Disque ou dossier</b> : un disque USB ou un partage déjà ajouté dans <i>Paramètres → Système → Stockage</i> (utilisation Partage), visible dans <code>/share</code>.";
 }
 const nouvelleSauvegarde = (type) => () => {
   $("#sauv-liste > p")?.remove();
@@ -1430,8 +1437,7 @@ const nouvelleSauvegarde = (type) => () => {
   $("#sauv-liste").append(el);
   el.querySelector("[name=nom]").focus();
 };
-$("#sauv-dossier").onclick = nouvelleSauvegarde("dossier");
-$("#sauv-webdav").onclick = nouvelleSauvegarde("webdav");
+document.querySelectorAll("[data-sauv]").forEach((b) => (b.onclick = nouvelleSauvegarde(b.dataset.sauv)));
 $("#sauv-tout").onclick = async () => {
   const e = $("#sauv-etat"), b = $("#sauv-tout");
   e.hidden = false; e.textContent = "Export et envoi vers toutes les destinations actives…"; b.disabled = true;

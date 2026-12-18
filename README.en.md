@@ -419,8 +419,10 @@ In the **État** tab, "Corriger la base" card. Each fix is targeted, logged, the
 - **Home Assistant backups**: the database is already included. Home Assistant can send them to **Google Drive**, **OneDrive**, **Home Assistant Cloud** or a **NAS (Synology…) over SMB or NFS**, in *Settings › System › Backups*.
 - **Download the database** (**État** tab): a `linky_tic_YYYYMMDD-HHMM.sql.gz` file (compressed SQL `pg_dump` export), to keep on a PC. It is readable and restorable anywhere, even without Home Assistant.
 - **Restore**: drop that file into the same card. The restore is all or nothing: on error, the database stays intact. The current database is first copied to `/data/sauvegardes/avant_restauration.sql.gz`.
-- **Automatic backups**: add up to 20 destinations (NAS, Windows PC, WebDAV hosts…), each with its own frequency and number of copies. The database is sent to all of them at the same time, and one failing does not affect the others.
-  - **Automatic copy to a folder**: on a **CIFS/SMB** or **NFS** share, or a USB disk. In Home Assistant, add it in *Settings › System › Storage › Add network storage*, with the **Share** usage, then enter for example `/share/NAS/linky_tic`. If the share is not mounted, nothing is copied. This copy and the WebDAV upload can be used at the same time.
+- **Automatic backups**: up to 20 destinations, each with its own frequency and number of copies (24 h and 7 copies by default). The database is sent to all of them at the same time, and one failing does not affect the others. The connection is direct, with nothing to set up in Home Assistant:
+  - **CIFS / SMB** (Synology, OpenMediaVault, Windows…): `\\192.168.1.22\Share\linky_tic`, with a user and password.
+  - **NFS**: `192.168.1.22:/volume1/Share/linky_tic`. The server must allow Home Assistant's IP address to read and write.
+  - **Disk or folder**: a USB disk or an already mounted share, for example `/share/USB/linky_tic`.
   - **Automatic upload over WebDAV**: to a **Synology** (*WebDAV Server* package, HTTPS port 5006), **Nextcloud** (`https://…/remote.php/dav/files/<user>/<folder>/`), ownCloud, Box or pCloud. You set the frequency (24 h by default) and the number of copies kept (7 by default, the oldest are deleted). The **Tester** and **Envoyer maintenant** buttons are in the same card. A box lets you accept a self-signed certificate.
 
 ---

@@ -6,11 +6,16 @@ aiomqtt==2.5.1
 aiosignal==1.4.0
 asyncpg==0.32.0
 attrs==26.1.0
+cffi==2.1.1
+cryptography==51.0.1
 frozenlist==1.8.0
 idna==3.22
 multidict==7.3.0
 paho-mqtt==2.2.0
 propcache==0.5.4
+pycparser==3.12
+pyspnego==0.13.0
+smbprotocol==1.17.0
 typing_extensions==4.16.0
 tzdata==2026.6
 yarl==1.25.1

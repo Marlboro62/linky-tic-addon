@@ -17,6 +17,8 @@ profile linky_tic flags=(attach_disconnected,mediate_deleted) {
   capability setgid,
   capability kill,
   capability audit_write,
+  # Copie sur un partage NFS : beaucoup de serveurs n'acceptent que les ports sources inférieurs à 1024
+  capability net_bind_service,
 
   # Home Assistant (API WebSocket), RTE, catalogue, exports, MQTT, PostgreSQL et interface web
   network inet stream,

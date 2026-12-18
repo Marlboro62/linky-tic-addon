@@ -2,6 +2,13 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 0.9.11-beta3
+
+Beta: para probar antes de la 0.9.11.
+
+- **Conexión directa por CIFS/SMB y NFS**: indica la dirección de la carpeta, por ejemplo `\\192.168.1.22\Recurso\linky_tic` (como en el Explorador de Windows) con usuario y contraseña, o `192.168.1.22:/volume1/Recurso/linky_tic` en NFS. Ya no hay que montar nada en Home Assistant ni en el host Proxmox, y las carpetas que faltan se crean.
+- **Mensajes precisos**: servidor apagado, contraseña rechazada, recurso no encontrado, permisos insuficientes o disco lleno. Una dirección `http://` indicada para un recurso se rechaza con una explicación.
+
 ## 0.9.11-beta2
 
 Beta: para probar antes de la 0.9.11.

@@ -164,20 +164,21 @@ Onglet **État**, carte « Sauvegarder la base » :
 - **Restaurer** depuis ce fichier : tout ou rien, après une copie de la base actuelle dans `/data/sauvegardes/avant_restauration.sql.gz` ;
 - **Sauvegardes automatiques** : jusqu'à 20 destinations, chacune avec sa fréquence et son nombre de copies. La base est exportée une fois, puis envoyée à toutes en même temps. Si l'une est en panne, les autres sont servies quand même, et elle est retentée une heure plus tard.
 
-| Destination | Comment faire |
+| Destination | Adresse à saisir |
 |---|---|
-| NAS (Synology, OpenMediaVault…) ou PC Windows | **+ Partage réseau ou disque**, après l'avoir ajouté dans Home Assistant (ci-dessous) |
-| Nextcloud, ownCloud, hébergeur WebDAV | **+ WebDAV** |
+| **CIFS / SMB** : Synology, OpenMediaVault, Windows… | `\\192.168.1.22\Partage\linky_tic`, avec un utilisateur et un mot de passe |
+| **NFS** | `192.168.1.22:/volume1/Partage/linky_tic` |
+| **HTTP / HTTPS (WebDAV)** : Nextcloud, ownCloud, Synology avec le paquet WebDAV Server | `https://nas.local:5006/Partage/linky_tic/` |
+| **Disque ou dossier** : disque USB ou partage déjà ajouté dans Home Assistant | `/share/USB/linky_tic` |
 | Google Drive, OneDrive | Sauvegardes de Home Assistant (*Paramètres › Système › Sauvegardes*), qui contiennent la base |
 
-**Ajouter un partage réseau (CIFS/SMB ou NFS)** :
-1. Dans Home Assistant : *Paramètres › Système › Stockage › Ajouter un stockage réseau*. Donnez un nom différent à chaque partage (`NAS`, `OMV`, `PC`…), choisissez l'utilisation **Partage**, le protocole **Samba/Windows (CIFS)** ou **NFS**, puis l'adresse et le nom du partage.
-2. Dans Linky TIC, onglet **État**, cliquez sur **+ Partage réseau ou disque** et indiquez le dossier, par exemple `/share/NAS/linky_tic` (il est créé s'il manque), puis **Tester**.
-3. Recommencez pour chaque partage, puis **Tout sauvegarder maintenant**.
+La connexion est directe : il n'y a rien à monter dans Home Assistant. Les dossiers manquants sont créés. Le bouton **Tester** écrit puis efface un petit fichier.
 
-Pour Windows, utilisez le nom et le mot de passe du compte (pas le code PIN), avec le droit Modifier sur le dossier partagé. Le PC doit être allumé au moment de la copie.
+- **Windows** : partagez un dossier avec le droit Modifier pour votre compte, et utilisez le mot de passe du compte (pas le code PIN). Le PC doit être allumé au moment de la copie ; sinon elle est retentée chaque heure.
+- **NFS** : il n'y a pas de mot de passe. Le serveur doit autoriser l'adresse IP de Home Assistant (ou du conteneur) en lecture et écriture. Si l'accès est refusé, indiquez l'UID et le GID du propriétaire du dossier ; sur un Synology, le squash « Mapper tous les utilisateurs sur admin » évite ce réglage.
+- **Synology en HTTP** : l'adresse de DSM (port 5000 ou 5001) ne reçoit pas de fichiers. Utilisez le CIFS, ou installez WebDAV Server.
 
-Si un partage n'est pas monté, rien n'est copié à sa place sur le disque de Home Assistant. Pour un disque local, décochez « Exiger un partage réseau ». Les fichiers envoyés ne sont pas chiffrés : ils contiennent vos données de consommation et les identifiants enregistrés dans Linky TIC.
+Les fichiers envoyés ne sont pas chiffrés : ils contiennent vos données de consommation et les identifiants enregistrés dans Linky TIC, dont ceux de ces destinations. Choisissez un dossier que vous seul pouvez lire.
 
 ## Limites connues
 

@@ -2,6 +2,13 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 0.9.11-beta3
+
+Bêta : à essayer avant la 0.9.11.
+
+- **Connexion directe en CIFS/SMB et en NFS** : donnez l'adresse du dossier, par exemple `\\192.168.1.22\Partage\linky_tic` (comme dans l'Explorateur Windows) avec un utilisateur et un mot de passe, ou `192.168.1.22:/volume1/Partage/linky_tic` en NFS. Il n'y a plus rien à monter dans Home Assistant ni sur l'hôte Proxmox, et les dossiers manquants sont créés.
+- **Messages précis** : serveur éteint, mot de passe refusé, partage introuvable, droits insuffisants ou disque plein. Une adresse `http://` saisie pour un partage est refusée avec une explication.
+
 ## 0.9.11-beta2
 
 Bêta : à essayer avant la 0.9.11.

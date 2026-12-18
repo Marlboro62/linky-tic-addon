@@ -531,22 +531,28 @@
         La base est exportée une fois, puis envoyée à toutes en même temps ; si l'une ne répond pas, les autres sont servies quand même.</p>
       <div id="sauv-liste"></div>
       <div class="barre-outils" style="margin-top:10px">
-        <button id="sauv-dossier" class="secondaire">+ Partage réseau ou disque</button>
-        <button id="sauv-webdav" class="secondaire">+ WebDAV</button>
+        <button data-sauv="cifs" class="secondaire">+ CIFS / SMB (NAS, Windows)</button>
+        <button data-sauv="nfs" class="secondaire">+ NFS</button>
+        <button data-sauv="webdav" class="secondaire">+ HTTP / HTTPS (WebDAV)</button>
+        <button data-sauv="dossier" class="secondaire">+ Disque ou dossier</button>
         <button id="sauv-tout">Tout sauvegarder maintenant</button>
       </div>
       <div id="sauv-etat" class="etat-export" hidden></div>
       <details class="note sauv-aide"><summary>Comment préparer un NAS, un PC Windows, un hébergeur ou Google Drive ?</summary>
-        <p id="sauv-aide-montage"></p>
+        <p>Linky TIC se connecte directement à chaque appareil : il n'y a rien à régler dans Home Assistant.</p>
         <ul>
-          <li><b>Synology, OpenMediaVault, autre NAS</b> : un dossier partagé en SMB/CIFS ou NFS, et un utilisateur qui peut y écrire.</li>
+          <li><b>CIFS / SMB</b> (Synology, OpenMediaVault, Windows…) : ouvrez le dossier dans l'Explorateur Windows et copiez son adresse,
+            par exemple <code>\\192.168.1.22\HomeAssistant\Addons\linky_tic</code>, puis un utilisateur du NAS qui peut y écrire.</li>
           <li><b>Windows</b> : clic droit sur un dossier › Propriétés › Partage › Partage avancé, avec le droit Modifier pour votre compte.
-            Utilisez le nom et le mot de passe du compte Windows (pas le code PIN). Le PC doit être allumé ; sinon la copie est retentée chaque heure.</li>
-          <li><b>WebDAV</b> : Nextcloud (<code>https://…/remote.php/dav/files/&lt;utilisateur&gt;/&lt;dossier&gt;/</code>), ownCloud, hébergeurs compatibles,
-            ou Synology avec le paquet WebDAV Server (port HTTPS 5006). Le fichier envoyé n'est pas chiffré.</li>
-          <li><b>Google Drive, OneDrive</b> : ajoutez leur intégration dans Home Assistant, puis choisissez-les dans
-            <i>Paramètres → Système → Sauvegardes</i>. Ces sauvegardes contiennent la base de l'add-on Linky TIC.</li>
+            Utilisez le mot de passe du compte (pas le code PIN). Le PC doit être allumé ; sinon la copie est retentée chaque heure.</li>
+          <li><b>NFS</b> : <code>192.168.1.22:/volume1/HomeAssistant/Addons/linky_tic</code>. Il n'y a pas de mot de passe : le serveur doit autoriser
+            l'adresse IP de Home Assistant (ou du conteneur) en lecture et écriture. Si l'accès est refusé, indiquez l'UID et le GID du propriétaire du dossier.</li>
+          <li><b>HTTP / HTTPS (WebDAV)</b> : Nextcloud (<code>https://…/remote.php/dav/files/&lt;utilisateur&gt;/&lt;dossier&gt;/</code>), ownCloud, hébergeurs compatibles,
+            ou Synology avec le paquet WebDAV Server (port 5006 en HTTPS). L'adresse de DSM (port 5000 ou 5001) ne convient pas.</li>
+          <li id="sauv-aide-montage"></li>
+          <li><b>Google Drive, OneDrive</b> : seulement par les sauvegardes de Home Assistant (<i>Paramètres → Système → Sauvegardes</i>).</li>
         </ul>
+        <p>Les fichiers envoyés ne sont pas chiffrés : choisissez un dossier que vous seul pouvez lire.</p>
       </details>
     </div>
     <div class="carte"><h2>Capteur publié</h2><div id="e-capteur"></div></div>

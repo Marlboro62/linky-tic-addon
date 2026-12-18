@@ -5,6 +5,7 @@
   la base actuelle est exportée dans /data/sauvegardes (la dernière copie seulement).
 - Envoi externe : dépôt du fichier par WebDAV (Synology « WebDAV Server », Nextcloud, ownCloud, Box, pCloud…),
   avec rotation des N dernières copies.
+- Copie directe sur un partage CIFS ou NFS, sans montage : voir partages.py.
 - Copie dans un dossier : partage CIFS/SMB ou NFS, ou disque USB, monté par Home Assistant (dans /share) ou par l'hôte
   Proxmox. L'add-on ne monte rien lui-même : il lui faudrait des droits système étendus.
 """
@@ -17,6 +18,7 @@ import gzip
 import os
 import shutil
 import subprocess
+import threading
 import xml.etree.ElementTree as ET
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass
@@ -26,6 +28,8 @@ from typing import Any
 from urllib.parse import unquote, urljoin
 
 import aiohttp
+
+from . import partages as pt
 
 PREFIXE = "linky_tic_"
 SUFFIXE = ".sql.gz"
@@ -322,9 +326,34 @@ def _tester_dossier(cfg: ConfigDossier, racines: tuple[str, ...]) -> str:
     return f"Dossier accessible ({ou}) : écriture et suppression autorisées ({len(_exports(dossier))} sauvegarde(s) déjà présente(s))"
 
 
+async def _dans_un_fil(fonction, *args):
+    """Comme asyncio.to_thread, dans un fil à part : un serveur qui ne répond plus bloque son fil pour longtemps, et
+    quelques essais suffiraient à épuiser ceux que partage tout l'add-on."""
+    boucle = asyncio.get_running_loop()
+    f = boucle.create_future()
+
+    def rendre(resultat, erreur):
+        if not f.done():
+            f.set_exception(erreur) if erreur else f.set_result(resultat)
+
+    def travail():
+        resultat = erreur = None
+        try:
+            resultat = fonction(*args)
+        except Exception as e:  # noqa: BLE001 : rendue à l'appelant
+            erreur = e
+        try:
+            boucle.call_soon_threadsafe(rendre, resultat, erreur)
+        except RuntimeError:  # add-on arrêté entre-temps
+            pass
+
+    threading.Thread(target=travail, name="sauvegarde", daemon=True).start()
+    return await asyncio.wait_for(f, DELAI_DOSSIER)
+
+
 async def _dans_dossier(fonction, *args):
     try:
-        return await asyncio.wait_for(asyncio.to_thread(fonction, *args), DELAI_DOSSIER)
+        return await _dans_un_fil(fonction, *args)
     except TimeoutError:
         raise RuntimeError("Le dossier ne répond pas : partage réseau injoignable ?") from None
     except PermissionError as e:
@@ -344,26 +373,54 @@ async def tester_dossier(cfg: ConfigDossier, racines: tuple[str, ...]) -> str:
 
 # ---------------------------------------------------------------------- destinations (plusieurs, servies en même temps)
 
-TYPES_DESTINATION = {"dossier": ConfigDossier, "webdav": ConfigWebdav}
+TYPES_DESTINATION = {"cifs": pt.ConfigPartage, "nfs": pt.ConfigPartage, "webdav": ConfigWebdav, "dossier": ConfigDossier}
+ConfigDestination = ConfigDossier | ConfigWebdav | pt.ConfigPartage
 MAX_DESTINATIONS = 20
 
 
-def config_destination(d: Mapping[str, Any]) -> ConfigDossier | ConfigWebdav:
+def config_destination(d: Mapping[str, Any]) -> ConfigDestination:
     try:
         return TYPES_DESTINATION[str(d.get("type"))].depuis(d)
     except KeyError:
         raise ValueError("Type de destination inconnu") from None
 
 
-def adresse(cfg: ConfigDossier | ConfigWebdav) -> str:
+def adresse(cfg: ConfigDestination) -> str:
+    if isinstance(cfg, pt.ConfigPartage):
+        return cfg.adresse
     return cfg.chemin if isinstance(cfg, ConfigDossier) else cfg.url
 
 
-async def deposer(cfg: ConfigDossier | ConfigWebdav, racines: tuple[str, ...], nom: str, contenu: bytes) -> list[str]:
+def valider_destination(cfg: ConfigDestination, racines: tuple[str, ...]) -> None:
+    """Adresse complète et normalisée, sinon ValueError."""
+    if isinstance(cfg, pt.ConfigPartage):
+        cfg.adresse = pt.normaliser(cfg.type, cfg.adresse)
+    elif isinstance(cfg, ConfigDossier):
+        cfg.chemin = valider_chemin(cfg.chemin, racines)
+    elif not cfg.url.startswith(("http://", "https://")):
+        raise ValueError("Adresse WebDAV attendue, par exemple https://nas.local:5006/sauvegardes/")
+
+
+def est_export(nom: str) -> bool:
+    return nom.startswith(PREFIXE) and nom.endswith(SUFFIXE)
+
+
+async def _sur_partage(fonction, *args):
+    try:
+        return await _dans_un_fil(fonction, *args)
+    except TimeoutError:
+        raise RuntimeError("Le serveur ne répond plus") from None
+
+
+async def deposer(cfg: ConfigDestination, racines: tuple[str, ...], nom: str, contenu: bytes) -> list[str]:
+    if isinstance(cfg, pt.ConfigPartage):
+        return await _sur_partage(pt.copier, cfg, nom, contenu, est_export)
     if isinstance(cfg, ConfigDossier):
         return await copier_dossier(cfg, racines, nom, contenu)
     return await envoyer(cfg, nom, contenu)
 
 
-async def essayer(cfg: ConfigDossier | ConfigWebdav, racines: tuple[str, ...]) -> str:
+async def essayer(cfg: ConfigDestination, racines: tuple[str, ...]) -> str:
+    if isinstance(cfg, pt.ConfigPartage):
+        return await _sur_partage(pt.tester, cfg, f"{PREFIXE}test.txt", est_export)
     return await (tester_dossier(cfg, racines) if isinstance(cfg, ConfigDossier) else tester(cfg))
