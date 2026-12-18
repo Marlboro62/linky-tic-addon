@@ -193,7 +193,7 @@ def _libnfs() -> ctypes.CDLL:
         ("nfs_init_context", p, []), ("nfs_destroy_context", None, [p]), ("nfs_get_error", s, [p]),
         ("nfs_set_version", i, [p, i]), ("nfs_set_uid", None, [p, i]), ("nfs_set_gid", None, [p, i]),
         ("nfs_set_timeout", None, [p, i]), ("nfs_mount", i, [p, s, s]), ("nfs_mkdir", i, [p, s]),
-        ("nfs_creat", i, [p, s, i, ctypes.POINTER(p)]), ("nfs_write", i, [p, p, ctypes.c_uint64, p]),
+        ("nfs_open2", i, [p, s, i, i, ctypes.POINTER(p)]), ("nfs_write", i, [p, p, ctypes.c_uint64, p]),
         ("nfs_fsync", i, [p, p]), ("nfs_close", i, [p, p]), ("nfs_rename", i, [p, s, s]), ("nfs_unlink", i, [p, s]),
         ("nfs_opendir", i, [p, s, ctypes.POINTER(p)]), ("nfs_readdir", ctypes.POINTER(_Entree), [p, p]),
         ("nfs_closedir", None, [p, p]),
@@ -205,6 +205,7 @@ def _libnfs() -> ctypes.CDLL:
 
 class PartageNfs:
     BLOC = 64 * 1024
+    O_ECRITURE = 0o1 | 0o100  # O_WRONLY | O_CREAT, valeurs de Linux
 
     def __init__(self, cfg: ConfigPartage) -> None:
         self.cfg = cfg
@@ -273,7 +274,9 @@ class PartageNfs:
 
     def ecrire(self, nom: str, contenu: bytes) -> None:
         fh = ctypes.c_void_p()
-        self._verifier(self._lib.nfs_creat(self._ctx, self._chemin(nom), 0o640, ctypes.byref(fh)))
+        self._lib.nfs_unlink(self._ctx, self._chemin(nom))  # reste éventuel d'une copie interrompue
+        # Pas nfs_creat : en NFS 4, libnfs y ouvre le fichier sans droit d'écriture (NFS4ERR_OPENMODE)
+        self._verifier(self._lib.nfs_open2(self._ctx, self._chemin(nom), self.O_ECRITURE, 0o640, ctypes.byref(fh)))
         try:
             tampon = ctypes.create_string_buffer(contenu, max(1, len(contenu)))
             fait = 0
