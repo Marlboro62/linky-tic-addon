@@ -7,6 +7,7 @@ from collections import Counter, defaultdict
 import json
 import os
 import logging
+import secrets
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -80,6 +81,8 @@ class Service:
         self.instantane: dict[str, Any] = {}
         self.derniere_tic: datetime | None = None  # dernière valeur valide reçue du ZLinky
         self.journal: list[dict[str, str]] = []
+        self._verrou_destinations = asyncio.Lock()
+        self._verrou_envoi = asyncio.Lock()
         self.import_en_cours = False
         self._verrou_calcul = asyncio.Lock()
         self._aujourdhui_calcule: datetime | None = None  # dernier recalcul à la demande de la journée en cours
@@ -1166,45 +1169,113 @@ class Service:
         await self.base.ecrire_etat("statistiques_jusqua", "")
         await self.publier()
 
-    async def config_webdav(self) -> sv.ConfigWebdav:
-        return sv.ConfigWebdav.depuis(await self.base.lire_etat("sauvegarde_externe", {}))
+    @property
+    def racines_dossier(self) -> tuple[str, ...]:
+        return sv.RACINES_CONTENEUR if self.cfg.autonome else sv.RACINES_ADDON
 
-    async def enregistrer_config_webdav(self, donnees: dict) -> sv.ConfigWebdav:
-        ancienne = await self.base.lire_etat("sauvegarde_externe", {}) or {}
-        if not donnees.get("mot_de_passe") and ancienne.get("mot_de_passe") and not donnees.get("effacer_mot_de_passe"):
-            donnees["mot_de_passe"] = ancienne["mot_de_passe"]
-        cfg = sv.ConfigWebdav.depuis(donnees)
-        await self.base.ecrire_etat("sauvegarde_externe", {**cfg.__dict__, "dernier": ancienne.get("dernier")})
-        return cfg
+    async def destinations(self) -> list[dict]:
+        """Destinations des sauvegardes. Avant la 0.9.11, il n'y avait qu'un envoi WebDAV : il est repris tel quel."""
+        liste = await self.base.lire_etat("sauvegarde_destinations")
+        if liste is None:
+            ancienne = await self.base.lire_etat("sauvegarde_externe", {}) or {}
+            liste = [{**ancienne, "id": "webdav", "nom": "WebDAV", "type": "webdav"}] if ancienne.get("url") else []
+        return liste
 
-    async def sauvegarder_externe(self) -> dict:
-        cfg = await self.config_webdav()
-        if not cfg.url:
-            raise RuntimeError("Adresse WebDAV manquante")
-        nom = sv.nom_fichier(maintenant().astimezone(PARIS))
-        contenu = await self.exporter_base()
-        supprimes = await sv.envoyer(cfg, nom, contenu)
+    async def _destination(self, ident: str) -> dict:
+        d = next((d for d in await self.destinations() if d["id"] == ident), None)
+        if d is None:
+            raise ValueError("Destination inconnue : rechargez la page")
+        return d
+
+    async def _noter_destination(self, ident: str, **champs: Any) -> None:
+        async with self._verrou_destinations:  # plusieurs envois se terminent en même temps
+            liste = await self.destinations()
+            await self.base.ecrire_etat("sauvegarde_destinations", [{**d, **champs} if d["id"] == ident else d for d in liste])
+
+    async def enregistrer_destination(self, donnees: dict) -> dict:
+        async with self._verrou_destinations:
+            liste = await self.destinations()
+            ident = str(donnees.get("id") or "")
+            ancienne = next((d for d in liste if d["id"] == ident), None)
+            if ident and ancienne is None:
+                raise ValueError("Destination inconnue : rechargez la page")
+            if ancienne is None and len(liste) >= sv.MAX_DESTINATIONS:
+                raise ValueError(f"{sv.MAX_DESTINATIONS} destinations au plus")
+            if ancienne:
+                donnees["type"] = ancienne["type"]
+                if not donnees.get("mot_de_passe"):
+                    donnees["mot_de_passe"] = ancienne.get("mot_de_passe")
+            cfg = sv.config_destination(donnees)
+            if isinstance(cfg, sv.ConfigDossier):
+                cfg.chemin = sv.valider_chemin(cfg.chemin, self.racines_dossier)
+            elif not cfg.url.startswith(("http://", "https://")):
+                raise ValueError("Adresse WebDAV attendue, par exemple https://nas.local:5006/sauvegardes/")
+            # Même dossier deux fois : chaque rotation supprimerait les copies de l'autre
+            if any(d["id"] != ident and d["type"] == donnees["type"] and sv.adresse(sv.config_destination(d)) == sv.adresse(cfg) for d in liste):
+                raise ValueError("Cette adresse est déjà utilisée par une autre destination")
+            nom = " ".join(str(donnees.get("nom") or "").split())[:60] or sv.adresse(cfg)
+            d = {"dernier": (ancienne or {}).get("dernier"), "erreur": None, **cfg.__dict__,
+                 "id": ident or secrets.token_hex(4), "nom": nom, "type": donnees["type"]}
+            liste = [d if x["id"] == ident else x for x in liste] if ancienne else [*liste, d]
+            await self.base.ecrire_etat("sauvegarde_destinations", liste)
+            return d
+
+    async def supprimer_destination(self, ident: str) -> None:
+        async with self._verrou_destinations:
+            await self.base.ecrire_etat("sauvegarde_destinations", [d for d in await self.destinations() if d["id"] != ident])
+
+    async def tester_destination(self, ident: str) -> str:
+        return await sv.essayer(sv.config_destination(await self._destination(ident)), self.racines_dossier)
+
+    async def _deposer(self, d: dict, nom: str, contenu: bytes) -> dict:
+        """Envoi vers une destination ; un échec est noté et rendu, jamais propagé aux autres."""
+        try:
+            cfg = sv.config_destination(d)
+            supprimes = await sv.deposer(cfg, self.racines_dossier, nom, contenu)
+        except Exception as e:  # noqa: BLE001
+            message = str(e) or type(e).__name__
+            await self._noter_destination(d["id"], erreur=message)
+            self.noter(f"Sauvegarde vers {d['nom']} en échec : {message}", "warning")
+            return {"id": d["id"], "nom": d["nom"], "ok": False, "message": message}
         dernier = {"le": maintenant().isoformat(), "fichier": nom, "taille": len(contenu), "supprimes": supprimes}
-        etat = await self.base.lire_etat("sauvegarde_externe", {}) or {}
-        await self.base.ecrire_etat("sauvegarde_externe", {**etat, "dernier": dernier, "erreur": None})
-        self.noter(f"Sauvegarde envoyée : {nom} ({len(contenu) // 1024} Ko)"
+        await self._noter_destination(d["id"], dernier=dernier, erreur=None)
+        self.noter(f"Sauvegarde envoyée vers {d['nom']} : {nom} ({len(contenu) // 1024} Ko)"
                    + (f", {len(supprimes)} ancienne(s) supprimée(s)" if supprimes else ""))
-        return dernier
+        return {"id": d["id"], "nom": d["nom"], "ok": True}
+
+    async def sauvegarder_vers(self, destinations: list[dict]) -> list[dict]:
+        """Un seul export de la base, envoyé à toutes les destinations en même temps."""
+        if not destinations:
+            return []
+        async with self._verrou_envoi:
+            nom = sv.nom_fichier(maintenant().astimezone(PARIS))
+            contenu = await self.exporter_base()
+            return list(await asyncio.gather(*(self._deposer(d, nom, contenu) for d in destinations)))
+
+    async def sauvegarder(self, ident: str | None = None) -> list[dict]:
+        """Sauvegarde demandée à la main : une destination, ou toutes celles qui sont actives."""
+        if ident:
+            return await self.sauvegarder_vers([await self._destination(ident)])
+        actives = [d for d in await self.destinations() if d.get("actif")]
+        if not actives:
+            raise ValueError("Aucune destination active")
+        return await self.sauvegarder_vers(actives)
+
+    async def sauvegardes_dues(self) -> list[dict]:
+        def due(d: dict) -> bool:
+            dernier = (d.get("dernier") or {}).get("le")
+            # Cinq minutes de marge : la boucle passe toutes les heures, sinon une copie par jour glisserait d'une heure
+            ecart = timedelta(hours=int(d.get("frequence_h") or 24)) - timedelta(minutes=5)
+            return not dernier or maintenant() - datetime.fromisoformat(dernier) >= ecart
+        return [d for d in await self.destinations() if d.get("actif") and due(d)]
 
     async def boucle_sauvegarde(self) -> None:
-        """Envoi automatique, vérifié toutes les heures selon la fréquence choisie."""
+        """Sauvegardes automatiques, vérifiées toutes les heures selon la fréquence de chaque destination."""
         while True:
             try:
-                etat = await self.base.lire_etat("sauvegarde_externe", {}) or {}
-                cfg = sv.ConfigWebdav.depuis(etat)
-                dernier = (etat.get("dernier") or {}).get("le")
-                du = not dernier or maintenant() - datetime.fromisoformat(dernier) >= timedelta(hours=cfg.frequence_h)
-                if cfg.actif and cfg.url and du:
-                    await self.sauvegarder_externe()
-            except Exception as e:  # noqa: BLE001
-                self.noter(f"Sauvegarde externe en échec : {e}", "warning")
-                etat = await self.base.lire_etat("sauvegarde_externe", {}) or {}
-                await self.base.ecrire_etat("sauvegarde_externe", {**etat, "erreur": str(e)})
+                await self.sauvegarder_vers(await self.sauvegardes_dues())
+            except Exception as e:  # noqa: BLE001 : export impossible ou base injoignable, nouvel essai dans une heure
+                self.noter(f"Sauvegarde automatique en échec : {e}", "warning")
             await asyncio.sleep(3600)
 
     # ------------------------------------------------------------------ exports InfluxDB / VictoriaMetrics

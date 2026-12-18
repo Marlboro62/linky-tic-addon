@@ -2,6 +2,16 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 0.9.11-beta1
+
+Beta: vor der 0.9.11 auszuprobieren. **Datenbank gleichzeitig auf mehrere NAS, PCs und Anbieter sichern.**
+
+- **Mehrere Ziele** (Tab Status, Karte „Sauvegarder la base“): bis zu 20, jedes mit eigenem Namen, eigener Häufigkeit und Anzahl von Kopien. Die Datenbank wird einmal exportiert und dann gleichzeitig an alle gesendet; fällt eines aus, werden die anderen trotzdem bedient, und es wird eine Stunde später erneut versucht. Schaltfläche **Tout sauvegarder maintenant** (jetzt alles sichern). Ein bestehender WebDAV-Upload wird übernommen.
+- **Netzwerkfreigabe oder Laufwerk**: neuer Zieltyp für eine CIFS/SMB- oder NFS-Freigabe (Synology, OpenMediaVault, Windows…) oder ein USB-Laufwerk.
+- **Von Home Assistant eingebunden**: Die Freigabe unter *Einstellungen › System › Speicher* mit der Verwendung „Freigabe“ hinzufügen. Sie erscheint unter `/share/<Name>`, und die Oberfläche schlägt bereits eingebundene Freigaben vor. Dafür erhält das Add-on Schreibzugriff auf `/share`.
+- **NAS nicht erreichbar**: Es wird nichts ersatzweise auf die Platte von Home Assistant kopiert; der Fehler steht im Protokoll, und eine Stunde später folgt ein neuer Versuch.
+- **WebDAV**: Ein Fehler 405 weist jetzt darauf hin, dass Adresse oder Port kein WebDAV-Server ist.
+
 ## 0.9.10
 
 **Menü für alle Profile sichtbar, für Nicht-Administratoren schreibgeschützt.**

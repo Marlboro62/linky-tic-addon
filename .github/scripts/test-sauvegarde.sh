@@ -6,6 +6,7 @@
 set -euo pipefail
 IMAGE=${1:-linky-tic:test}
 DATA=$(mktemp -d)
+PARTAGE=$(mktemp -d)
 chmod 755 "$DATA"  # comme /data dans Home Assistant : PostgreSQL (utilisateur postgres) doit pouvoir y entrer
 echo '{"mode_demo": true, "signaux": false, "rte_tempo": false}' > "$DATA/options.json"
 NOM=linky-essai-sauvegarde
@@ -18,11 +19,11 @@ attendre() {  # attendre <texte> [n] : le texte apparaît au moins n fois dans l
   echo "Introuvable dans le journal : $1"; docker logs "$NOM" 2>&1 | tail -40; exit 1
 }
 sql() { docker exec "$NOM" sh -c "runuser -u postgres -- \$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1)/psql -d linky_tic -v ON_ERROR_STOP=1 -tA -c \"$1\""; }
-nettoyer() { docker rm -f "$NOM" >/dev/null 2>&1 || true; sudo rm -rf "$DATA"; }
+nettoyer() { docker rm -f "$NOM" >/dev/null 2>&1 || true; sudo rm -rf "$DATA" "$PARTAGE"; }
 trap nettoyer EXIT
 
 # PROFIL_APPARMOR=linky_tic : le conteneur (et docker exec) tourne sous le profil de l'add-on, chargé avant
-docker run -d --name "$NOM" ${PROFIL_APPARMOR:+--security-opt apparmor=$PROFIL_APPARMOR} -v "$DATA:/data" "$IMAGE" >/dev/null
+docker run -d --name "$NOM" ${PROFIL_APPARMOR:+--security-opt apparmor=$PROFIL_APPARMOR} -v "$DATA:/data" -v "$PARTAGE:/share" "$IMAGE" >/dev/null
 attendre "Interface web sur le port"
 if [ -n "${PROFIL_APPARMOR:-}" ]; then
   [ "$(docker inspect -f '{{.AppArmorProfile}}' "$NOM")" = "$PROFIL_APPARMOR" ] || { echo "Profil AppArmor non appliqué"; exit 1; }
@@ -31,6 +32,17 @@ fi
 # HEALTHCHECK de l'image (suivi par le watchdog du Supervisor) : il doit réussir une fois l'interface prête
 docker exec "$NOM" sh -c "$(docker inspect -f '{{index .Config.Healthcheck.Test 1}}' "$NOM")" && echo "HEALTHCHECK : OK"
 sql "CREATE TABLE essai_sauvegarde (x int); INSERT INTO essai_sauvegarde VALUES (42)" >/dev/null
+
+echo "0. copie dans un dossier de /share (rotation : 2 copies gardées)"
+docker exec -i "$NOM" python - <<'PY'
+import asyncio
+from linky_tic import sauvegarde as sv
+c = sv.ConfigDossier(chemin="/share/nas/linky_tic", garder=2, exiger_reseau=False)
+print(asyncio.run(sv.tester_dossier(c, sv.RACINES_ADDON)))
+for j in (1, 2, 3):
+    asyncio.run(sv.copier_dossier(c, sv.RACINES_ADDON, f"linky_tic_2026010{j}-0300.sql.gz", b"essai"))
+PY
+[ "$(sudo ls "$PARTAGE/nas/linky_tic" | tr '\n' ' ')" = "linky_tic_20260102-0300.sql.gz linky_tic_20260103-0300.sql.gz " ]
 
 echo "1. avant / apres"
 docker exec "$NOM" linky-sauvegarde avant

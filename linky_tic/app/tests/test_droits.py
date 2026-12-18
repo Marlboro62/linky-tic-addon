@@ -72,7 +72,7 @@ def test_conteneur_autonome():
     assert statut(ingress("enfant"), autonome=True)[0] == 200
 
 
-@pytest.mark.parametrize("chemin", ["/api/configuration", "/api/notifications", "/api/mqtt", "/api/exports", "/api/sauvegarde",
+@pytest.mark.parametrize("chemin", ["/api/configuration", "/api/notifications", "/api/mqtt", "/api/exports", "/api/sauvegardes",
                                     "/api/base/export", "/api/corrections/releves", "/api/contribution/prompt"])
 def test_lectures_reservees(chemin):
     assert statut(ingress("enfant"), "GET", chemin)[0] == 403

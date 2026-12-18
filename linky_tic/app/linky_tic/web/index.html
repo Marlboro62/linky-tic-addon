@@ -526,26 +526,28 @@
       </div>
       <p class="note">Tout ou rien : en cas d'erreur, la base reste intacte. La base actuelle est d'abord copiée dans
         <code>/data/sauvegardes/avant_restauration.sql.gz</code>.</p>
-      <h3 class="sous-titre">Envoi automatique (WebDAV : Synology, Nextcloud, ownCloud…)</h3>
-      <form id="f-webdav" class="formulaire">
-        <label>Dossier WebDAV <input name="url" placeholder="https://nas.local:5006/sauvegardes/linky_tic/"></label>
-        <label>Utilisateur <input name="utilisateur" autocomplete="off"></label>
-        <label>Mot de passe <input name="mot_de_passe" type="password" autocomplete="new-password" placeholder="inchangé si vide"></label>
-        <label>Fréquence (heures) <input name="frequence_h" type="number" min="1" max="720" value="24"></label>
-        <label>Copies gardées <input name="garder" type="number" min="1" max="365" value="7"></label>
-        <div class="ligne-cases">
-          <label><input type="checkbox" name="actif"> Envoi automatique activé</label>
-          <label><input type="checkbox" name="verifier_ssl" checked> Vérifier le certificat (décocher pour un certificat auto-signé)</label>
-        </div>
-      </form>
+      <h3 class="sous-titre">Sauvegardes automatiques</h3>
+      <p class="note">Ajoutez autant de destinations que voulu (20 au plus) : chacune a sa fréquence et son nombre de copies.
+        La base est exportée une fois, puis envoyée à toutes en même temps ; si l'une ne répond pas, les autres sont servies quand même.</p>
+      <div id="sauv-liste"></div>
       <div class="barre-outils" style="margin-top:10px">
-        <button id="webdav-enregistrer">Enregistrer</button>
-        <button id="webdav-tester" class="secondaire">Tester la connexion</button>
-        <button id="webdav-envoyer" class="secondaire">Envoyer maintenant</button>
+        <button id="sauv-dossier" class="secondaire">+ Partage réseau ou disque</button>
+        <button id="sauv-webdav" class="secondaire">+ WebDAV</button>
+        <button id="sauv-tout">Tout sauvegarder maintenant</button>
       </div>
-      <div id="webdav-etat" class="etat-export"></div>
-      <p class="note">Synology : installez le paquet <b>WebDAV Server</b> (port HTTPS 5006), créez un dossier partagé et un
-        utilisateur qui y a accès en écriture. Nextcloud : <code>https://…/remote.php/dav/files/&lt;utilisateur&gt;/&lt;dossier&gt;/</code>.</p>
+      <div id="sauv-etat" class="etat-export" hidden></div>
+      <details class="note sauv-aide"><summary>Comment préparer un NAS, un PC Windows, un hébergeur ou Google Drive ?</summary>
+        <p id="sauv-aide-montage"></p>
+        <ul>
+          <li><b>Synology, OpenMediaVault, autre NAS</b> : un dossier partagé en SMB/CIFS ou NFS, et un utilisateur qui peut y écrire.</li>
+          <li><b>Windows</b> : clic droit sur un dossier › Propriétés › Partage › Partage avancé, avec le droit Modifier pour votre compte.
+            Utilisez le nom et le mot de passe du compte Windows (pas le code PIN). Le PC doit être allumé ; sinon la copie est retentée chaque heure.</li>
+          <li><b>WebDAV</b> : Nextcloud (<code>https://…/remote.php/dav/files/&lt;utilisateur&gt;/&lt;dossier&gt;/</code>), ownCloud, hébergeurs compatibles,
+            ou Synology avec le paquet WebDAV Server (port HTTPS 5006). Le fichier envoyé n'est pas chiffré.</li>
+          <li><b>Google Drive, OneDrive</b> : ajoutez leur intégration dans Home Assistant, puis choisissez-les dans
+            <i>Paramètres → Système → Sauvegardes</i>. Ces sauvegardes contiennent la base de l'add-on Linky TIC.</li>
+        </ul>
+      </details>
     </div>
     <div class="carte"><h2>Capteur publié</h2><div id="e-capteur"></div></div>
     <div class="carte"><h2>Journal</h2><div id="e-journal" class="journal"></div></div>

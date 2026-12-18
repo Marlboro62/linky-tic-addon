@@ -1,8 +1,8 @@
 #include <tunables/global>
 
 # Profil AppArmor de Linky TIC, chargé par le Supervisor de Home Assistant (le nom du profil est le slug).
-# L'add-on lit tout son système de fichiers, n'écrit que dans /data (base PostgreSQL, réglages, sauvegardes), /tmp,
-# /run et /dev/shm, et n'exécute que les programmes de son image. Testé dans la CI : l'image tourne sous ce profil
+# L'add-on lit tout son système de fichiers, n'écrit que dans /data (base PostgreSQL, réglages, sauvegardes), /share
+# (copie de la base, si elle est réglée), /tmp, /run et /dev/shm, et n'exécute que les programmes de son image. Testé dans la CI : l'image tourne sous ce profil
 # pendant l'essai de la sauvegarde à chaud (.github/scripts/test-sauvegarde.sh).
 profile linky_tic flags=(attach_disconnected,mediate_deleted) {
   #include <abstractions/base>
@@ -38,6 +38,8 @@ profile linky_tic flags=(attach_disconnected,mediate_deleted) {
   # Écriture : uniquement les données de l'add-on et les dossiers temporaires
   /data/ rw,
   /data/** rwlk,
+  /share/ r,
+  /share/** rw,
   /tmp/ rw,
   /tmp/** rwlk,
   /run/ rw,

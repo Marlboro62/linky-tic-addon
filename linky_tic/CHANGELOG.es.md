@@ -2,6 +2,16 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 0.9.11-beta1
+
+Beta: para probar antes de la 0.9.11. **Base guardada en varios NAS, PC y proveedores a la vez.**
+
+- **Varios destinos** (pestaña Estado, tarjeta «Sauvegarder la base»): hasta 20, cada uno con su nombre, su frecuencia y su número de copias. La base se exporta una vez y se envía a todos al mismo tiempo; si uno falla, los demás se sirven igualmente y se reintenta una hora después. Botón **Tout sauvegarder maintenant** (guardar todo ahora). El envío WebDAV ya configurado se conserva.
+- **Recurso de red o disco**: nuevo tipo de destino, para un recurso CIFS/SMB o NFS (Synology, OpenMediaVault, Windows…) o un disco USB.
+- **Montaje por Home Assistant**: añade el recurso en *Ajustes › Sistema › Almacenamiento*, con el uso «Compartir». Aparece en `/share/<nombre>`, y la interfaz propone los recursos ya montados. Para ello, el add-on recibe acceso de escritura a `/share`.
+- **NAS desconectado**: no se copia nada en el disco de Home Assistant en lugar del recurso; el fallo se anota en el registro y se reintenta una hora después.
+- **WebDAV**: un error 405 indica ahora que la dirección o el puerto no es un servidor WebDAV.
+
 ## 0.9.10
 
 **Menú visible para todos los perfiles, en solo lectura para los no administradores.**

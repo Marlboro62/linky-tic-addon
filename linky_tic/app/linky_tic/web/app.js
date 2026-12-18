@@ -1157,7 +1157,7 @@ async function etat() {
     delete a.curves;
     $("#e-capteur").innerHTML = `<p><code>${esc(m.entite)}</code> = <b>${m.etat} kWh</b> (lu par la carte content-card-linky-new)</p><pre>${esc(JSON.stringify(a, null, 1))}</pre>`;
   } catch (err) { $("#e-capteur").textContent = err.message; }
-  webdavUI().catch((err) => console.error(err));
+  sauvegardesUI().catch((err) => console.error(err));
   $("#e-journal").innerHTML = (e.journal || []).map((l) => `<div class="${l.niveau}">${new Date(l.instant).toLocaleString("fr-FR")} · ${esc(l.message)}</div>`).join("");
 }
 $("#edf-importer").onclick = async () => {
@@ -1334,36 +1334,111 @@ $("#base-restaurer").onclick = async () => {
     $("#restaurer-msg").textContent = "Base restaurée.";
   } catch (e) { $("#restaurer-msg").textContent = e.message; }
 };
-async function webdavUI() {
-  const c = await api("api/sauvegarde");
-  const f = $("#f-webdav");
-  for (const k of ["url", "utilisateur", "frequence_h", "garder"]) f[k].value = c[k] ?? "";
-  f.actif.checked = !!c.actif;
-  f.verifier_ssl.checked = c.verifier_ssl !== false;
-  f.mot_de_passe.placeholder = c.mot_de_passe ? "enregistré (inchangé si vide)" : "";
+/* Sauvegardes automatiques : une fiche par destination */
+const SAUV = { donnees: null };
+const TYPE_SAUV = { dossier: "Dossier", webdav: "WebDAV" };
+function dernierEnvoi(c) {
   const d = c.dernier;
-  $("#webdav-etat").innerHTML = (d ? `Dernier envoi : <b>${new Date(d.le).toLocaleString("fr-FR")}</b> · ${esc(d.fichier)} (${Math.round(d.taille / 1024)} Ko)` : "Aucun envoi pour l'instant.")
+  return (d ? `Dernier envoi : <b>${new Date(d.le).toLocaleString("fr-FR")}</b> · ${esc(d.fichier)} (${Math.round(d.taille / 1024)} Ko)` : "Aucun envoi pour l'instant.")
     + (c.erreur ? `<br><span class="depasse">Dernière erreur : ${esc(c.erreur)}</span>` : "");
 }
-function lireWebdav() {
-  const f = $("#f-webdav");
-  return { url: f.url.value, utilisateur: f.utilisateur.value, mot_de_passe: f.mot_de_passe.value, frequence_h: f.frequence_h.value,
-    garder: f.garder.value, actif: f.actif.checked, verifier_ssl: f.verifier_ssl.checked };
+function ficheSauvegarde(c, ouverte) {
+  const S = SAUV.donnees, racine = S.autonome ? "/mnt" : "/share", dossier = c.type === "dossier";
+  const el = document.createElement("details");
+  el.className = "sauv-fiche";
+  el.open = ouverte;
+  el.dataset.id = c.id || "";
+  const statut = !c.id ? ["aucun", "nouvelle"] : c.erreur ? ["depassement", "en échec"] : !c.actif ? ["aucun", "en pause"] : c.dernier ? ["economie", "à jour"] : ["normal", "en attente"];
+  const montes = S.partages.map((p) => `${p.chemin} (${p.type})`).join(", ");
+  el.innerHTML = `<summary><b>${esc(c.nom || "Nouvelle destination")}</b> <span class="note">${TYPE_SAUV[c.type]}${c.id ? " · " + esc(dossier ? c.chemin : c.url) : ""}</span> <span class="badge ${statut[0]}">${statut[1]}</span></summary>
+    <form class="formulaire">
+      <label>Nom <input name="nom" maxlength="60" value="${esc(c.nom || "")}" placeholder="${dossier ? "NAS salon" : "Nextcloud"}"></label>
+      ${dossier
+    ? `<label>Dossier <input name="chemin" value="${esc(c.chemin || "")}" placeholder="${racine}/NAS/linky_tic" list="sauv-partages" autocomplete="off"><span class="aide note">${montes ? "Partages montés : " + esc(montes) : "Aucun partage réseau monté pour l'instant"}</span></label>`
+    : `<label>Dossier WebDAV <input name="url" value="${esc(c.url || "")}" placeholder="https://nas.local:5006/sauvegardes/linky_tic/"></label>
+      <label>Utilisateur <input name="utilisateur" value="${esc(c.utilisateur || "")}" autocomplete="off"></label>
+      <label>Mot de passe <input name="mot_de_passe" type="password" autocomplete="new-password" placeholder="${c.mot_de_passe ? "enregistré (inchangé si vide)" : ""}"></label>`}
+      <label>Fréquence (heures) <input name="frequence_h" type="number" min="1" max="720" value="${c.frequence_h || 24}"></label>
+      <label>Copies gardées <input name="garder" type="number" min="1" max="365" value="${c.garder || 7}"></label>
+      <div class="ligne-cases">
+        <label><input type="checkbox" name="actif"${c.actif ? " checked" : ""}> Sauvegarde automatique activée</label>
+        ${dossier ? `<label><input type="checkbox" name="exiger_reseau"${c.exiger_reseau !== false ? " checked" : ""}> Exiger un partage réseau (décocher pour un disque local) : rien n'est copié si le NAS n'est pas monté</label>`
+    : `<label><input type="checkbox" name="verifier_ssl"${c.verifier_ssl !== false ? " checked" : ""}> Vérifier le certificat (décocher pour un certificat auto-signé)</label>`}
+      </div>
+    </form>
+    <div class="barre-outils" style="margin-top:10px">
+      <button data-a="enregistrer">Enregistrer</button><button data-a="tester" class="secondaire">Tester</button>
+      <button data-a="envoyer" class="secondaire">Envoyer maintenant</button><button data-a="retirer" class="danger">Retirer</button>
+    </div>
+    <div class="etat-export">${c.id ? dernierEnvoi(c) : "Pas encore enregistrée."}</div>`;
+  const f = el.querySelector("form"), etat = el.querySelector(".etat-export");
+  const enregistrer = async () => {
+    const o = { id: c.id, type: c.type };
+    for (const i of f.elements) if (i.name) o[i.name] = i.type === "checkbox" ? i.checked : i.value;
+    c = await api("api/sauvegardes", postJson(o));
+    el.dataset.id = c.id;
+  };
+  const actions = {
+    enregistrer: async () => { await enregistrer(); await sauvegardesUI(c.id, "Enregistré."); },
+    tester: async () => { await enregistrer(); await sauvegardesUI(c.id, (await api(`api/sauvegardes/${c.id}/tester`, { method: "POST" })).message); },
+    envoyer: async () => {
+      await enregistrer();
+      const r = (await api(`api/sauvegardes/${c.id}/envoyer`, { method: "POST" })).resultats[0];
+      await sauvegardesUI(c.id, r.ok ? "Sauvegarde envoyée." : "");
+    },
+    retirer: async () => {
+      if (c.id) {
+        if (!confirm(`Retirer la destination « ${c.nom} » ? Les copies déjà envoyées restent en place.`)) return;
+        await api(`api/sauvegardes/${c.id}`, { method: "DELETE" });
+      }
+      el.remove();
+    },
+  };
+  f.onsubmit = (ev) => { ev.preventDefault(); el.querySelector("[data-a=enregistrer]").click(); };
+  el.querySelectorAll("[data-a]").forEach((b) => (b.onclick = async () => {
+    const boutons = el.querySelectorAll("[data-a]");
+    boutons.forEach((x) => (x.disabled = true));
+    if (b.dataset.a !== "retirer") etat.textContent = "En cours…";
+    try { await actions[b.dataset.a](); } catch (e) { etat.textContent = e.message; }  // l'action porte sur la saisie affichée
+    boutons.forEach((x) => (x.disabled = false));
+  }));
+  return el;
 }
-$("#webdav-enregistrer").onclick = async () => {
-  try { await api("api/sauvegarde", postJson(lireWebdav())); $("#f-webdav").mot_de_passe.value = ""; await webdavUI(); $("#webdav-etat").insertAdjacentHTML("afterbegin", "Enregistré.<br>"); }
-  catch (e) { $("#webdav-etat").textContent = e.message; }
+// Redessine la liste ; garde les fiches ouvertes et celles en cours de saisie (pas encore enregistrées)
+async function sauvegardesUI(ident, message) {
+  const L = $("#sauv-liste");
+  const S = (SAUV.donnees = await api("api/sauvegardes"));
+  const ouvertes = new Set([...L.children].filter((e) => e.open).map((e) => e.dataset.id));
+  const brouillons = [...L.children].filter((e) => e.classList.contains("sauv-fiche") && !e.dataset.id);
+  L.innerHTML = `<datalist id="sauv-partages">${S.partages.map((p) => `<option value="${esc(p.chemin)}/linky_tic">`).join("")}</datalist>`
+    + (S.destinations.length || brouillons.length ? "" : "<p class=\"note\">Aucune destination : ajoutez-en une ci-dessous.</p>");
+  for (const c of S.destinations) {
+    const el = ficheSauvegarde(c, ouvertes.has(c.id) || c.id === ident);
+    if (c.id === ident && message) el.querySelector(".etat-export").insertAdjacentHTML("afterbegin", `${esc(message)}<br>`);
+    L.append(el);
+  }
+  L.append(...brouillons);
+  $("#sauv-aide-montage").innerHTML = S.autonome
+    ? "Montez chaque partage sur l'hôte (Proxmox), puis donnez-le au conteneur avec <code>pct set ID -mp0 /mnt/nas,mp=/mnt/nas</code> (<code>-mp1</code> pour le suivant…). Dossiers acceptés : <code>/mnt</code>, <code>/media</code>, <code>/srv</code>, <code>/share</code>."
+    : "Dans Home Assistant, ajoutez chaque partage dans <i>Paramètres → Système → Stockage → Ajouter un stockage réseau</i>, utilisation <b>Partage</b>, protocole Samba/Windows (CIFS) ou NFS. Le partage nommé <code>NAS</code> apparaît ici dans <code>/share/NAS</code>.";
+}
+const nouvelleSauvegarde = (type) => () => {
+  $("#sauv-liste > p")?.remove();
+  const el = ficheSauvegarde({ type, actif: true }, true);
+  $("#sauv-liste").append(el);
+  el.querySelector("[name=nom]").focus();
 };
-$("#webdav-tester").onclick = async () => {
-  await api("api/sauvegarde", postJson(lireWebdav()));  // le test porte sur la saisie affichée
-  $("#webdav-etat").textContent = "Test…";
-  const r = await api("api/sauvegarde/tester", { method: "POST" });
-  $("#webdav-etat").textContent = r.message;
-};
-$("#webdav-envoyer").onclick = async () => {
-  $("#webdav-etat").textContent = "Export et envoi…";
-  const r = await api("api/sauvegarde/envoyer", { method: "POST" });
-  if (r.ok) await webdavUI(); else $("#webdav-etat").textContent = r.message;
+$("#sauv-dossier").onclick = nouvelleSauvegarde("dossier");
+$("#sauv-webdav").onclick = nouvelleSauvegarde("webdav");
+$("#sauv-tout").onclick = async () => {
+  const e = $("#sauv-etat"), b = $("#sauv-tout");
+  e.hidden = false; e.textContent = "Export et envoi vers toutes les destinations actives…"; b.disabled = true;
+  try {
+    const { resultats } = await api("api/sauvegardes/envoyer", { method: "POST" });
+    e.innerHTML = resultats.map((r) => `${r.ok ? "✅" : "⚠️"} <b>${esc(r.nom)}</b>${r.ok ? "" : ` : ${esc(r.message)}`}`).join("<br>");
+    await sauvegardesUI();
+  } catch (err) { e.textContent = err.message; }
+  b.disabled = false;
 };
 
 /* ------------------------------------------------------------ comparatif des offres */

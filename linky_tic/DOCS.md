@@ -162,7 +162,22 @@ La base est dans `/data/postgres`. Elle est incluse dans les sauvegardes de Home
 Onglet **État**, carte « Sauvegarder la base » :
 - **Télécharger la base** : un export `linky_tic_AAAAMMJJ-HHMM.sql.gz` (SQL compressé), à garder sur un PC ;
 - **Restaurer** depuis ce fichier : tout ou rien, après une copie de la base actuelle dans `/data/sauvegardes/avant_restauration.sql.gz` ;
-- **Envoi automatique par WebDAV** (Synology *WebDAV Server*, Nextcloud, ownCloud…), avec réglage de la fréquence et du nombre de copies gardées.
+- **Sauvegardes automatiques** : jusqu'à 20 destinations, chacune avec sa fréquence et son nombre de copies. La base est exportée une fois, puis envoyée à toutes en même temps. Si l'une est en panne, les autres sont servies quand même, et elle est retentée une heure plus tard.
+
+| Destination | Comment faire |
+|---|---|
+| NAS (Synology, OpenMediaVault…) ou PC Windows | **+ Partage réseau ou disque**, après l'avoir ajouté dans Home Assistant (ci-dessous) |
+| Nextcloud, ownCloud, hébergeur WebDAV | **+ WebDAV** |
+| Google Drive, OneDrive | Sauvegardes de Home Assistant (*Paramètres › Système › Sauvegardes*), qui contiennent la base |
+
+**Ajouter un partage réseau (CIFS/SMB ou NFS)** :
+1. Dans Home Assistant : *Paramètres › Système › Stockage › Ajouter un stockage réseau*. Donnez un nom différent à chaque partage (`NAS`, `OMV`, `PC`…), choisissez l'utilisation **Partage**, le protocole **Samba/Windows (CIFS)** ou **NFS**, puis l'adresse et le nom du partage.
+2. Dans Linky TIC, onglet **État**, cliquez sur **+ Partage réseau ou disque** et indiquez le dossier, par exemple `/share/NAS/linky_tic` (il est créé s'il manque), puis **Tester**.
+3. Recommencez pour chaque partage, puis **Tout sauvegarder maintenant**.
+
+Pour Windows, utilisez le nom et le mot de passe du compte (pas le code PIN), avec le droit Modifier sur le dossier partagé. Le PC doit être allumé au moment de la copie.
+
+Si un partage n'est pas monté, rien n'est copié à sa place sur le disque de Home Assistant. Pour un disque local, décochez « Exiger un partage réseau ». Les fichiers envoyés ne sont pas chiffrés : ils contiennent vos données de consommation et les identifiants enregistrés dans Linky TIC.
 
 ## Limites connues
 

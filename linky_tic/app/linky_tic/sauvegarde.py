@@ -4,8 +4,9 @@
 - Restauration : le même fichier, rejoué par `psql` en une seule transaction (tout ou rien). Avant de restaurer,
   la base actuelle est exportée dans /data/sauvegardes (la dernière copie seulement).
 - Envoi externe : dépôt du fichier par WebDAV (Synology « WebDAV Server », Nextcloud, ownCloud, Box, pCloud…),
-  avec rotation des N dernières copies. Google Drive, OneDrive et un NAS en SMB ou NFS sont déjà gérés par les
-  sauvegardes de Home Assistant, qui contiennent la base de l'add-on.
+  avec rotation des N dernières copies.
+- Copie dans un dossier : partage CIFS/SMB ou NFS, ou disque USB, monté par Home Assistant (dans /share) ou par l'hôte
+  Proxmox. L'add-on ne monte rien lui-même : il lui faudrait des droits système étendus.
 """
 
 from __future__ import annotations
@@ -20,7 +21,7 @@ import xml.etree.ElementTree as ET
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass
 from datetime import datetime
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 from urllib.parse import unquote, urljoin
 
@@ -127,6 +128,9 @@ def _session(cfg: ConfigWebdav) -> aiohttp.ClientSession:
 
 
 async def _verifier(r: aiohttp.ClientResponse, quoi: str) -> None:
+    if r.status in (405, 501):
+        raise RuntimeError(f"{quoi} : HTTP {r.status} {r.reason}. Cette adresse n'est pas un serveur WebDAV : vérifiez le port "
+                           "(Synology : 5006 en HTTPS ou 5005 en HTTP, avec le paquet WebDAV Server)")
     if r.status >= 300:
         raise RuntimeError(f"{quoi} : HTTP {r.status} {r.reason}")
 
@@ -170,3 +174,182 @@ async def tester(cfg: ConfigWebdav) -> str:
             await _verifier(r, "Suppression")
     n = len(await lister(cfg))
     return f"Connexion réussie : écriture et suppression autorisées ({n} sauvegarde(s) déjà présente(s))"
+
+
+# ---------------------------------------------------------------------- copie dans un dossier (CIFS, NFS, disque)
+
+RACINES_ADDON = ("/share",)
+RACINES_CONTENEUR = ("/mnt", "/media", "/srv", "/share")
+DELAI_DOSSIER = 300  # secondes : un partage NFS injoignable bloque les accès sans jamais répondre
+_RESEAU = ("cifs", "smb3", "smbfs", "nfs", "nfs4", "9p", "virtiofs", "davfs", "ceph", "glusterfs")
+
+
+@dataclass
+class ConfigDossier:
+    actif: bool = False
+    chemin: str = ""  # par exemple /share/NAS/linky_tic
+    frequence_h: int = 24
+    garder: int = 7
+    exiger_reseau: bool = True  # décocher pour un disque local
+
+    @classmethod
+    def depuis(cls, d: Mapping[str, Any] | None) -> ConfigDossier:
+        d = dict(d or {})
+        c = cls(actif=bool(d.get("actif", False)), chemin=str(d.get("chemin") or "").strip(),
+                exiger_reseau=bool(d.get("exiger_reseau", True)))
+        for k, mini, maxi in (("frequence_h", 1, 24 * 30), ("garder", 1, 365)):
+            try:
+                setattr(c, k, max(mini, min(maxi, int(d.get(k) or getattr(c, k)))))
+            except (TypeError, ValueError):
+                pass
+        return c
+
+    def public(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+def valider_chemin(chemin: str, racines: tuple[str, ...]) -> str:
+    """Chemin absolu placé sous un des dossiers autorisés (jamais dans la base ni dans le système), sinon ValueError."""
+    p = PurePosixPath(chemin)
+    if not p.is_absolute() or ".." in p.parts or not any(PurePosixPath(r) in p.parents for r in racines):
+        raise ValueError(f"Dossier attendu sous {' ou '.join(r + '/' for r in racines)}, par exemple {racines[0]}/NAS/linky_tic")
+    return str(p)
+
+
+def montages() -> list[tuple[str, str]]:
+    """Points de montage du système et leur type (cifs, nfs4, ext4…), dans l'ordre du noyau."""
+    try:
+        lignes = Path("/proc/self/mountinfo").read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return []
+    trouves = []
+    for l in lignes:
+        avant, _, apres = l.partition(" - ")
+        champs = avant.split()
+        if len(champs) > 4 and apres:
+            point = champs[4]
+            for code, car in (("\\040", " "), ("\\011", "\t"), ("\\012", "\n"), ("\\134", "\\")):
+                point = point.replace(code, car)
+            trouves.append((point, apres.split()[0]))
+    return trouves
+
+
+def est_reseau(type_: str | None) -> bool:
+    return bool(type_) and (type_ in _RESEAU or type_.startswith("fuse."))
+
+
+def type_montage(chemin: str) -> str | None:
+    """Type du système de fichiers qui porte ce chemin : le point de montage le plus proche, le dernier monté."""
+    p, choix, longueur = PurePosixPath(chemin), None, -1
+    for point, type_ in montages():
+        m = PurePosixPath(point)
+        if (m == p or m in p.parents) and len(m.parts) >= longueur:
+            choix, longueur = type_, len(m.parts)
+    return choix
+
+
+def partages(racines: tuple[str, ...]) -> list[dict[str, str]]:
+    """Partages réseau déjà montés sous les dossiers autorisés, proposés dans l'interface."""
+    return [{"chemin": p, "type": t} for p, t in dict(montages()).items()
+            if est_reseau(t) and any(PurePosixPath(r) in PurePosixPath(p).parents for r in racines)]
+
+
+def _preparer_dossier(cfg: ConfigDossier, racines: tuple[str, ...]) -> Path:
+    if not cfg.chemin:
+        raise RuntimeError("Dossier de sauvegarde manquant")
+    dossier = Path(valider_chemin(cfg.chemin, racines))
+    if cfg.exiger_reseau and not est_reseau(type_montage(str(dossier))):
+        # Sans ce contrôle, la copie irait sans prévenir sur le disque de Home Assistant quand le NAS est débranché
+        raise RuntimeError(f"Aucun partage réseau monté sur {cfg.chemin} : vérifiez le montage CIFS ou NFS, "
+                           "ou décochez « Exiger un partage réseau » pour un disque local")
+    reel = dossier.resolve()
+    if os.name != "nt":
+        valider_chemin(str(reel), racines)  # un lien symbolique ne doit pas faire sortir des dossiers autorisés
+    reel.mkdir(parents=True, exist_ok=True)
+    return reel
+
+
+def _exports(dossier: Path) -> list[Path]:
+    return sorted((f for f in dossier.iterdir() if f.name.startswith(PREFIXE) and f.name.endswith(SUFFIXE)), key=lambda f: f.name)
+
+
+def _ecrire(dossier: Path, nom: str, contenu: bytes) -> None:
+    """Écrit sous un nom provisoire puis renomme : une copie interrompue ne passe jamais pour une sauvegarde valable."""
+    provisoire = dossier / f"{nom}.partiel"
+    try:
+        with provisoire.open("wb") as f:
+            f.write(contenu)
+            f.flush()
+            os.fsync(f.fileno())
+        if provisoire.stat().st_size != len(contenu):
+            raise RuntimeError("Copie incomplète")
+        provisoire.replace(dossier / nom)
+    except BaseException:
+        provisoire.unlink(missing_ok=True)
+        raise
+
+
+def _copier(cfg: ConfigDossier, racines: tuple[str, ...], nom: str, contenu: bytes) -> list[str]:
+    dossier = _preparer_dossier(cfg, racines)
+    _ecrire(dossier, nom, contenu)
+    supprimes = []
+    for ancien in _exports(dossier)[: -cfg.garder]:
+        ancien.unlink()
+        supprimes.append(ancien.name)
+    return supprimes
+
+
+def _tester_dossier(cfg: ConfigDossier, racines: tuple[str, ...]) -> str:
+    dossier = _preparer_dossier(cfg, racines)
+    _ecrire(dossier, f"{PREFIXE}test.txt", b"Linky TIC : test d'ecriture\n")
+    (dossier / f"{PREFIXE}test.txt").unlink()
+    t = type_montage(str(dossier))
+    ou = f"partage réseau {t}" if est_reseau(t) else "disque local, pas un partage réseau"
+    return f"Dossier accessible ({ou}) : écriture et suppression autorisées ({len(_exports(dossier))} sauvegarde(s) déjà présente(s))"
+
+
+async def _dans_dossier(fonction, *args):
+    try:
+        return await asyncio.wait_for(asyncio.to_thread(fonction, *args), DELAI_DOSSIER)
+    except TimeoutError:
+        raise RuntimeError("Le dossier ne répond pas : partage réseau injoignable ?") from None
+    except PermissionError as e:
+        raise RuntimeError(f"Écriture refusée dans ce dossier ({e.strerror}) : vérifiez les droits du partage") from None
+    except OSError as e:
+        raise RuntimeError(f"Dossier inaccessible : {e.strerror or e}") from None
+
+
+async def copier_dossier(cfg: ConfigDossier, racines: tuple[str, ...], nom: str, contenu: bytes) -> list[str]:
+    """Copie le fichier, puis ne garde que les `garder` exports les plus récents. Retour : fichiers supprimés."""
+    return await _dans_dossier(_copier, cfg, racines, nom, contenu)
+
+
+async def tester_dossier(cfg: ConfigDossier, racines: tuple[str, ...]) -> str:
+    return await _dans_dossier(_tester_dossier, cfg, racines)
+
+
+# ---------------------------------------------------------------------- destinations (plusieurs, servies en même temps)
+
+TYPES_DESTINATION = {"dossier": ConfigDossier, "webdav": ConfigWebdav}
+MAX_DESTINATIONS = 20
+
+
+def config_destination(d: Mapping[str, Any]) -> ConfigDossier | ConfigWebdav:
+    try:
+        return TYPES_DESTINATION[str(d.get("type"))].depuis(d)
+    except KeyError:
+        raise ValueError("Type de destination inconnu") from None
+
+
+def adresse(cfg: ConfigDossier | ConfigWebdav) -> str:
+    return cfg.chemin if isinstance(cfg, ConfigDossier) else cfg.url
+
+
+async def deposer(cfg: ConfigDossier | ConfigWebdav, racines: tuple[str, ...], nom: str, contenu: bytes) -> list[str]:
+    if isinstance(cfg, ConfigDossier):
+        return await copier_dossier(cfg, racines, nom, contenu)
+    return await envoyer(cfg, nom, contenu)
+
+
+async def essayer(cfg: ConfigDossier | ConfigWebdav, racines: tuple[str, ...]) -> str:
+    return await (tester_dossier(cfg, racines) if isinstance(cfg, ConfigDossier) else tester(cfg))

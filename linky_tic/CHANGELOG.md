@@ -2,6 +2,16 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 0.9.11-beta1
+
+Bêta : à essayer avant la 0.9.11. **Base sauvegardée sur plusieurs NAS, PC et hébergeurs en même temps.**
+
+- **Plusieurs destinations** (onglet État, carte « Sauvegarder la base ») : jusqu'à 20, chacune avec son nom, sa fréquence et son nombre de copies. La base est exportée une fois, puis envoyée à toutes en même temps ; si l'une est en panne, les autres sont servies quand même et elle est retentée une heure plus tard. Bouton **Tout sauvegarder maintenant**. L'envoi WebDAV déjà réglé est repris.
+- **Partage réseau ou disque** : nouveau type de destination, pour un partage CIFS/SMB ou NFS (Synology, OpenMediaVault, Windows…) ou un disque USB.
+- **Montage par Home Assistant** : ajoutez le partage dans *Paramètres › Système › Stockage*, utilisation « Partage ». Il apparaît dans `/share/<nom>`, et l'interface propose les partages déjà montés. L'add-on reçoit pour cela l'accès en écriture à `/share`.
+- **NAS débranché** : rien n'est copié sur le disque de Home Assistant à la place du partage ; l'échec est noté dans le journal et un nouvel essai a lieu une heure plus tard.
+- **WebDAV** : une erreur 405 indique maintenant que l'adresse ou le port n'est pas un serveur WebDAV.
+
 ## 0.9.10
 
 **Menu visible par tous les profils, en lecture seule pour les non-administrateurs.**

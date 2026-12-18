@@ -2,6 +2,16 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 0.9.11-beta1
+
+Beta: to be tried before 0.9.11. **Database backed up to several NAS, PCs and hosts at once.**
+
+- **Several destinations** (Status tab, “Sauvegarder la base” card): up to 20, each with its own name, frequency and number of copies. The database is exported once, then sent to all of them at the same time; if one is down, the others are still served and it is retried an hour later. **Tout sauvegarder maintenant** (back up everything now) button. An existing WebDAV upload is kept.
+- **Network share or disk**: new destination type, for a CIFS/SMB or NFS share (Synology, OpenMediaVault, Windows…) or a USB disk.
+- **Mounted by Home Assistant**: add the share in *Settings › System › Storage*, with the “Share” usage. It appears in `/share/<name>`, and the interface suggests the shares already mounted. For this, the add-on gets write access to `/share`.
+- **NAS offline**: nothing is copied to the Home Assistant disk instead of the share; the failure is logged and retried an hour later.
+- **WebDAV**: a 405 error now tells you that the address or port is not a WebDAV server.
+
 ## 0.9.10
 
 **Menu visible to every profile, read-only for non-administrators.**

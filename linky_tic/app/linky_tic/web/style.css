@@ -246,3 +246,10 @@ details.mq-cat > summary .compte { margin-left: 6px; }
 
 /* Utilisateur Home Assistant non administrateur : consultation seule (le serveur refuse aussi les modifications) */
 body.lecture-seule .admin { display: none !important; }
+
+/* Destinations de sauvegarde */
+.sauv-fiche { border: 1px solid var(--bord); border-radius: 10px; margin: 8px 0; padding: 10px 14px; }
+.sauv-fiche > summary { cursor: pointer; overflow-wrap: anywhere; }
+.sauv-fiche > form { margin-top: 12px; }
+.sauv-aide { margin-top: 12px; }
+.sauv-aide > summary { cursor: pointer; }

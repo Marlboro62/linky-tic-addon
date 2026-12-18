@@ -658,24 +658,37 @@ def application(service: Service) -> web.Application:
             raise web.HTTPBadRequest(text=f"Restauration refusée, base inchangée : {e}") from None
         return repondre({"ok": True})
 
-    async def webdav_lire(req: web.Request) -> web.Response:
-        etat = await service.base.lire_etat("sauvegarde_externe", {}) or {}
-        return repondre({**(await service.config_webdav()).public(), "dernier": etat.get("dernier"), "erreur": etat.get("erreur")})
+    def _destination_publique(d: dict) -> dict:
+        return {**sv.config_destination(d).public(), **{k: d.get(k) for k in ("id", "nom", "type", "dernier", "erreur")}}
 
-    async def webdav_enregistrer(req: web.Request) -> web.Response:
-        return repondre((await service.enregistrer_config_webdav(await req.json())).public())
+    async def destinations_lire(req: web.Request) -> web.Response:
+        return repondre({"destinations": [_destination_publique(d) for d in await service.destinations()],
+                         "partages": await asyncio.to_thread(sv.partages, service.racines_dossier), "autonome": service.cfg.autonome})
 
-    async def webdav_tester(req: web.Request) -> web.Response:
+    async def destination_enregistrer(req: web.Request) -> web.Response:
         try:
-            return repondre({"ok": True, "message": await sv.tester(await service.config_webdav())})
-        except Exception as e:  # noqa: BLE001
-            return repondre({"ok": False, "message": f"Échec : {e}"})
+            return repondre(_destination_publique(await service.enregistrer_destination(await req.json())))
+        except ValueError as e:
+            raise web.HTTPBadRequest(text=str(e)) from None
 
-    async def webdav_envoyer(req: web.Request) -> web.Response:
+    async def destination_supprimer(req: web.Request) -> web.Response:
+        await service.supprimer_destination(req.match_info["id"])
+        return repondre({"ok": True})
+
+    async def destination_tester(req: web.Request) -> web.Response:
         try:
-            return repondre({"ok": True, **await service.sauvegarder_externe()})
+            return repondre({"ok": True, "message": await service.tester_destination(req.match_info["id"])})
         except Exception as e:  # noqa: BLE001
-            return repondre({"ok": False, "message": f"Échec : {e}"})
+            return repondre({"ok": False, "message": f"Échec : {e or type(e).__name__}"})
+
+    async def destinations_envoyer(req: web.Request) -> web.Response:
+        """Une destination (/api/sauvegardes/{id}/envoyer) ou toutes celles qui sont actives (/api/sauvegardes/envoyer)."""
+        try:
+            return repondre({"resultats": await service.sauvegarder(req.match_info.get("id"))})
+        except ValueError as e:
+            raise web.HTTPBadRequest(text=str(e)) from None
+        except Exception as e:  # noqa: BLE001
+            raise web.HTTPInternalServerError(text=f"Export impossible : {e}") from None
 
     async def import_edf_controle(req: web.Request) -> web.Response:
         if not service.quotidien_edf:
@@ -728,10 +741,12 @@ def application(service: Service) -> web.Application:
     app.router.add_post("/api/corrections/recalculer", correction_recalculer)
     app.router.add_get("/api/base/export", base_exporter)
     app.router.add_post("/api/base/restaurer", base_restaurer)
-    app.router.add_get("/api/sauvegarde", webdav_lire)
-    app.router.add_post("/api/sauvegarde", webdav_enregistrer)
-    app.router.add_post("/api/sauvegarde/tester", webdav_tester)
-    app.router.add_post("/api/sauvegarde/envoyer", webdav_envoyer)
+    app.router.add_get("/api/sauvegardes", destinations_lire)
+    app.router.add_post("/api/sauvegardes", destination_enregistrer)
+    app.router.add_post("/api/sauvegardes/envoyer", destinations_envoyer)
+    app.router.add_delete("/api/sauvegardes/{id}", destination_supprimer)
+    app.router.add_post("/api/sauvegardes/{id}/tester", destination_tester)
+    app.router.add_post("/api/sauvegardes/{id}/envoyer", destinations_envoyer)
     app.router.add_get("/api/taxes", taux_liste)
     app.router.add_post("/api/taxes", taux_ajouter)
     app.router.add_delete("/api/taxes/{debut}", taux_supprimer)
