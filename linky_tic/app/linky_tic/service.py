@@ -1239,9 +1239,12 @@ class Service:
             return {"id": d["id"], "nom": d["nom"], "ok": False, "message": message}
         dernier = {"le": maintenant().isoformat(), "fichier": nom, "taille": len(contenu), "supprimes": supprimes}
         await self._noter_destination(d["id"], dernier=dernier, erreur=None)
+        support = sv.support(cfg.chemin, self.racines_dossier) if isinstance(cfg, sv.ConfigDossier) else "reseau"
         self.noter(f"Sauvegarde envoyée vers {d['nom']} : {nom} ({len(contenu) // 1024} Ko)"
-                   + (f", {len(supprimes)} ancienne(s) supprimée(s)" if supprimes else ""))
-        return {"id": d["id"], "nom": d["nom"], "ok": True}
+                   + (f", {len(supprimes)} ancienne(s) supprimée(s)" if supprimes else "")
+                   + (" ; attention, ce dossier est sur le disque local, pas sur un NAS" if support == "local" else ""),
+                   "warning" if support == "local" else "info")
+        return {"id": d["id"], "nom": d["nom"], "ok": True, "support": support}
 
     async def sauvegarder_vers(self, destinations: list[dict]) -> list[dict]:
         """Un seul export de la base, envoyé à toutes les destinations en même temps."""

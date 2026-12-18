@@ -659,7 +659,10 @@ def application(service: Service) -> web.Application:
         return repondre({"ok": True})
 
     def _destination_publique(d: dict) -> dict:
-        return {**sv.config_destination(d).public(), **{k: d.get(k) for k in ("id", "nom", "type", "dernier", "erreur")}}
+        publique = {**sv.config_destination(d).public(), **{k: d.get(k) for k in ("id", "nom", "type", "dernier", "erreur")}}
+        if d["type"] == "dossier":
+            publique["support"] = sv.support(d["chemin"], service.racines_dossier)
+        return publique
 
     async def destinations_lire(req: web.Request) -> web.Response:
         return repondre({"destinations": [_destination_publique(d) for d in await service.destinations()],

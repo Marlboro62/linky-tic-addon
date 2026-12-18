@@ -1348,7 +1348,7 @@ function ficheSauvegarde(c, ouverte) {
   el.className = "sauv-fiche";
   el.open = ouverte;
   el.dataset.id = c.id || "";
-  const statut = !c.id ? ["aucun", "nouvelle"] : c.erreur ? ["depassement", "en échec"] : !c.actif ? ["aucun", "en pause"] : c.dernier ? ["economie", "à jour"] : ["normal", "en attente"];
+  const statut = !c.id ? ["aucun", "nouvelle"] : c.erreur ? ["depassement", "en échec"] : c.support === "local" ? ["attention", "⚠️ disque local"] : !c.actif ? ["aucun", "en pause"] : c.dernier ? ["economie", "à jour"] : ["normal", "en attente"];
   const montes = S.partages.map((p) => `${p.chemin} (${p.type})`).join(", ");
   el.innerHTML = `<summary><b>${esc(c.nom || "Nouvelle destination")}</b> <span class="note">${TYPE_SAUV[c.type]}${c.id ? " · " + esc(dossier ? c.chemin : c.url) : ""}</span> <span class="badge ${statut[0]}">${statut[1]}</span></summary>
     <form class="formulaire">
@@ -1362,7 +1362,7 @@ function ficheSauvegarde(c, ouverte) {
       <label>Copies gardées <input name="garder" type="number" min="1" max="365" value="${c.garder || 7}"></label>
       <div class="ligne-cases">
         <label><input type="checkbox" name="actif"${c.actif ? " checked" : ""}> Sauvegarde automatique activée</label>
-        ${dossier ? `<label><input type="checkbox" name="exiger_reseau"${c.exiger_reseau !== false ? " checked" : ""}> Exiger un partage réseau (décocher pour un disque local) : rien n'est copié si le NAS n'est pas monté</label>`
+        ${dossier ? `<label><input type="checkbox" name="exiger_reseau"${c.exiger_reseau !== false ? " checked" : ""}> Exiger un partage réseau (recommandé) : rien n'est copié si le NAS n'est pas monté. À décocher seulement pour un disque USB ou local</label>`
     : `<label><input type="checkbox" name="verifier_ssl"${c.verifier_ssl !== false ? " checked" : ""}> Vérifier le certificat (décocher pour un certificat auto-signé)</label>`}
       </div>
     </form>
@@ -1370,6 +1370,8 @@ function ficheSauvegarde(c, ouverte) {
       <button data-a="enregistrer">Enregistrer</button><button data-a="tester" class="secondaire">Tester</button>
       <button data-a="envoyer" class="secondaire">Envoyer maintenant</button><button data-a="retirer" class="danger">Retirer</button>
     </div>
+    ${c.support === "local" ? `<p class="avis sauv-local">⚠️ <b>Ce dossier est sur le disque de cette installation, pas sur un NAS</b> : en cas de panne de ce disque, la copie est perdue avec la base.
+      ${S.autonome ? "Montez le partage sur l'hôte et donnez-le au conteneur." : `Aucun stockage réseau n'est monté sur <code>${esc(c.chemin.split("/").slice(0, 3).join("/"))}</code>. Ajoutez-le dans Home Assistant (Paramètres → Système → Stockage), sous un nom qui n'existe pas encore dans <code>/share</code>, puis indiquez ce nom ici.`}</p>` : ""}
     <div class="etat-export">${c.id ? dernierEnvoi(c) : "Pas encore enregistrée."}</div>`;
   const f = el.querySelector("form"), etat = el.querySelector(".etat-export");
   const enregistrer = async () => {
@@ -1435,7 +1437,7 @@ $("#sauv-tout").onclick = async () => {
   e.hidden = false; e.textContent = "Export et envoi vers toutes les destinations actives…"; b.disabled = true;
   try {
     const { resultats } = await api("api/sauvegardes/envoyer", { method: "POST" });
-    e.innerHTML = resultats.map((r) => `${r.ok ? "✅" : "⚠️"} <b>${esc(r.nom)}</b>${r.ok ? "" : ` : ${esc(r.message)}`}`).join("<br>");
+    e.innerHTML = resultats.map((r) => `${r.ok && r.support !== "local" ? "✅" : "⚠️"} <b>${esc(r.nom)}</b>${!r.ok ? ` : ${esc(r.message)}` : r.support === "local" ? " : copié sur le disque local, pas sur un NAS" : ""}`).join("<br>");
     await sauvegardesUI();
   } catch (err) { e.textContent = err.message; }
   b.disabled = false;

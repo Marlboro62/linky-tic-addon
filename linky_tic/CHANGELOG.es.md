@@ -2,6 +2,12 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 0.9.11-beta2
+
+Beta: para probar antes de la 0.9.11.
+
+- **Copia en el disco local**: si la carpeta elegida no está en un recurso de red ni en otro disco, el destino muestra «⚠️ disque local» (disco local) y explica cómo añadir el recurso, en lugar de «à jour» (al día). La prueba, el envío conjunto y el registro también lo indican.
+
 ## 0.9.11-beta1
 
 Beta: para probar antes de la 0.9.11. **Base guardada en varios NAS, PC y proveedores a la vez.**

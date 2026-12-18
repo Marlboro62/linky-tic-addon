@@ -52,6 +52,13 @@ def test_montages(systeme):
     assert sv.partages(sv.RACINES_ADDON) == [{"chemin": "/share/NAS", "type": "cifs"}, {"chemin": "/share/Mon NAS", "type": "nfs4"}]
 
 
+def test_support(systeme):
+    assert sv.support("/share/NAS/l", sv.RACINES_ADDON) == "reseau"
+    assert sv.support("/share/absent/l", sv.RACINES_ADDON) == "local"  # dossier ordinaire du disque de Home Assistant
+    assert sv.support("/mnt/usb/l", sv.RACINES_CONTENEUR) == "disque"
+    assert sv.support("/mnt/ailleurs", sv.RACINES_CONTENEUR) == "local"
+
+
 def test_partage_non_monte_refuse(systeme, monkeypatch):
     monkeypatch.setattr(Path, "mkdir", lambda *a, **k: pytest.fail("rien ne doit être créé"))
     with pytest.raises(RuntimeError, match="Aucun partage réseau monté"):
@@ -126,6 +133,7 @@ def test_destinations_en_meme_temps(service):
         r = await s.sauvegarder_vers(await s.sauvegardes_dues())
         assert s.exports == 1 and len(s.envois) == 3
         assert [(x["nom"], x["ok"]) for x in r] == [("Synology", True), ("OMV", True), ("Cloud", False)]
+        assert r[0]["support"] == "local" and "disque local" in s.journal[0]["message"]  # aucun montage ici
         etats = {d["nom"]: d for d in await s.destinations()}
         assert etats["Cloud"]["erreur"] == "HTTP 405" and etats["Cloud"]["dernier"] is None
         assert etats["Synology"]["erreur"] is None and etats["OMV"]["dernier"]["taille"] == 4

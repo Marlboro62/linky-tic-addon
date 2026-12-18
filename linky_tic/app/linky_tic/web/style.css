@@ -253,3 +253,5 @@ body.lecture-seule .admin { display: none !important; }
 .sauv-fiche > form { margin-top: 12px; }
 .sauv-aide { margin-top: 12px; }
 .sauv-aide > summary { cursor: pointer; }
+.badge.attention { background: color-mix(in srgb, var(--alerte) 18%, transparent); color: var(--alerte); border: 1px solid var(--alerte); }
+.sauv-local { border-color: var(--alerte); margin-top: 10px; }

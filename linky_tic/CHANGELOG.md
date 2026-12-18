@@ -2,6 +2,12 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 0.9.11-beta2
+
+Bêta : à essayer avant la 0.9.11.
+
+- **Copie restée sur le disque local** : si le dossier choisi n'est pas sur un partage réseau ni sur un autre disque, la destination affiche « ⚠️ disque local » et explique comment ajouter le partage, au lieu de « à jour ». Le test, l'envoi groupé et le journal le signalent aussi.
+
 ## 0.9.11-beta1
 
 Bêta : à essayer avant la 0.9.11. **Base sauvegardée sur plusieurs NAS, PC et hébergeurs en même temps.**

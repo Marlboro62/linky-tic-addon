@@ -2,6 +2,12 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 0.9.11-beta2
+
+Beta: to be tried before 0.9.11.
+
+- **Copy left on the local disk**: if the chosen folder is neither on a network share nor on another disk, the destination shows “⚠️ disque local” (local disk) and explains how to add the share, instead of “à jour” (up to date). The test, the grouped backup and the log also report it.
+
 ## 0.9.11-beta1
 
 Beta: to be tried before 0.9.11. **Database backed up to several NAS, PCs and hosts at once.**

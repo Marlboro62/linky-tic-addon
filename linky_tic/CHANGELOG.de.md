@@ -2,6 +2,12 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 0.9.11-beta2
+
+Beta: vor der 0.9.11 auszuprobieren.
+
+- **Kopie auf der lokalen Platte**: Liegt der gewählte Ordner weder auf einer Netzwerkfreigabe noch auf einem anderen Laufwerk, zeigt das Ziel „⚠️ disque local“ (lokale Platte) und erklärt, wie die Freigabe hinzugefügt wird, statt „à jour“ (aktuell). Auch der Test, die gemeinsame Sicherung und das Protokoll weisen darauf hin.
+
 ## 0.9.11-beta1
 
 Beta: vor der 0.9.11 auszuprobieren. **Datenbank gleichzeitig auf mehrere NAS, PCs und Anbieter sichern.**

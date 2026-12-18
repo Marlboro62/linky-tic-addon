@@ -238,14 +238,28 @@ def est_reseau(type_: str | None) -> bool:
     return bool(type_) and (type_ in _RESEAU or type_.startswith("fuse."))
 
 
-def type_montage(chemin: str) -> str | None:
-    """Type du système de fichiers qui porte ce chemin : le point de montage le plus proche, le dernier monté."""
+def montage_de(chemin: str) -> tuple[str, str] | None:
+    """Montage qui porte ce chemin : le point de montage le plus proche, le dernier monté."""
     p, choix, longueur = PurePosixPath(chemin), None, -1
     for point, type_ in montages():
         m = PurePosixPath(point)
         if (m == p or m in p.parents) and len(m.parts) >= longueur:
-            choix, longueur = type_, len(m.parts)
+            choix, longueur = (point, type_), len(m.parts)
     return choix
+
+
+def type_montage(chemin: str) -> str | None:
+    m = montage_de(chemin)
+    return m[1] if m else None
+
+
+def support(chemin: str, racines: tuple[str, ...]) -> str:
+    """« reseau » (partage), « disque » (autre disque monté, USB par exemple) ou « local » : le disque de l'installation
+    elle-même, où la copie serait perdue en même temps que la base."""
+    m = montage_de(chemin)
+    if m and est_reseau(m[1]):
+        return "reseau"
+    return "disque" if m and any(PurePosixPath(r) in PurePosixPath(m[0]).parents for r in racines) else "local"
 
 
 def partages(racines: tuple[str, ...]) -> list[dict[str, str]]:
@@ -303,8 +317,8 @@ def _tester_dossier(cfg: ConfigDossier, racines: tuple[str, ...]) -> str:
     dossier = _preparer_dossier(cfg, racines)
     _ecrire(dossier, f"{PREFIXE}test.txt", b"Linky TIC : test d'ecriture\n")
     (dossier / f"{PREFIXE}test.txt").unlink()
-    t = type_montage(str(dossier))
-    ou = f"partage réseau {t}" if est_reseau(t) else "disque local, pas un partage réseau"
+    ou = {"reseau": f"partage réseau {type_montage(str(dossier))}", "disque": "autre disque monté"}.get(
+        support(str(dossier), racines), "⚠️ DISQUE LOCAL de cette installation, pas un NAS")
     return f"Dossier accessible ({ou}) : écriture et suppression autorisées ({len(_exports(dossier))} sauvegarde(s) déjà présente(s))"
 
 
