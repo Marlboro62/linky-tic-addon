@@ -255,3 +255,44 @@ body.lecture-seule .admin { display: none !important; }
 .sauv-aide > summary { cursor: pointer; }
 .badge.attention { background: color-mix(in srgb, var(--alerte) 18%, transparent); color: var(--alerte); border: 1px solid var(--alerte); }
 .sauv-local { border-color: var(--alerte); margin-top: 10px; }
+
+/* === Embellissements du tableau de bord === */
+.accueil-haut { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; margin-bottom: 16px; }
+.accueil-haut .carte { margin: 0; }
+.bandeau-accueil { background-image: radial-gradient(500px 160px at 0 0, var(--accent-doux), transparent 70%), var(--vitre); }
+.bandeau-accueil h1 { margin: 0 0 6px; font-size: clamp(22px, 2.2vw, 32px); line-height: 1.2; }
+#ba-texte { color: var(--doux); font-size: 15px; }
+.anneau-carte { display: flex; align-items: center; gap: 18px; }
+.anneau { --p: 0; --c: var(--accent); width: 112px; height: 112px; flex: none; border-radius: 50%;
+  background: conic-gradient(var(--c) calc(var(--p) * 1%), rgba(128,128,128,.25) 0); display: grid; place-items: center; }
+.anneau > div { width: 86px; height: 86px; border-radius: 50%; background: var(--carte);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.anneau b { font-size: 22px; line-height: 1.1; } .anneau small { color: var(--doux); font-size: 12px; }
+
+.accueil-bas { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(240px, 1fr); gap: 12px; margin-bottom: 16px; }
+.accueil-bas > .carte { margin: 0; }
+.accueil-bas:has(#saison-tempo[hidden]) { grid-template-columns: minmax(0, 1fr); }
+#saison-tempo[hidden] { display: none; }
+#saison-tempo .rs-ligne { margin-top: 12px; }
+@media (max-width: 1100px) { .accueil-bas { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 820px) { .accueil-haut { grid-template-columns: 1fr; } }
+
+#tuiles .tuile { transition: transform .15s ease; }
+#tuiles .tuile:hover { transform: translateY(-2px); }
+#tuiles .tuile:first-child { grid-column: span 2; border-color: var(--accent-fonce);
+  background-image: radial-gradient(400px 120px at 0 0, var(--accent-doux), transparent 70%), var(--vitre); }
+#tuiles .tuile:first-child .v { font-size: clamp(28px, 2.4vw, 40px); }
+#tuiles .tuile .l::before { content: attr(data-ic); margin-right: 6px; }
+#tuiles .s .hausse::before { content: "▲ "; } #tuiles .s .baisse::before { content: "▼ "; }
+.tuile .spark { display: block; width: 100%; height: 26px; margin-top: 8px; }
+
+.carte > h2::before { content: ""; display: inline-block; width: 4px; height: 1em; margin-right: 10px;
+  border-radius: 2px; background: var(--accent); vertical-align: -2px; }
+.graphe svg rect:hover { filter: brightness(1.25); }
+
+/* Heures creuses rayées dans les légendes (les barres le sont dans app.js) */
+.legende .c-bleu-hc { background: repeating-linear-gradient(45deg, var(--bleu-hp) 0 3px, var(--bleu-hc) 3px 6px); }
+.legende .c-blanc-hc { background: repeating-linear-gradient(45deg, var(--blanc-hp) 0 3px, var(--blanc-hc) 3px 6px); }
+.legende .c-rouge-hc { background: repeating-linear-gradient(45deg, var(--rouge-hp) 0 3px, var(--rouge-hc) 3px 6px); }
+/* Deux rangées pleines, la première tuile comptant double : 5 colonnes, ou 4 en option Base (moins de tuiles) */
+@media (min-width: 1100px) { #tuiles { grid-template-columns: repeat(var(--colonnes, 5), minmax(0, 1fr)); } }

@@ -53,13 +53,26 @@
 </nav>
 <main>
   <section id="accueil" class="onglet actif">
+    <div class="accueil-haut">
+      <div class="carte bandeau-accueil">
+        <h1 id="ba-titre">Bonjour</h1>
+        <div id="ba-texte"></div>
+      </div>
+      <div class="carte anneau-carte">
+        <div class="anneau" id="anneau"><div><b id="an-val">—</b><small>VA</small></div></div>
+        <div><div class="l">Puissance instantanée</div><div id="an-txt" class="s">—</div></div>
+      </div>
+    </div>
     <div class="tuiles" id="tuiles"></div>
+    <div class="accueil-bas">
     <div class="carte"><h2>30 derniers jours</h2><div id="graphe-accueil" class="graphe"></div>
       <div class="legende">
         <span><i class="c-bleu-hp"></i>Bleu HP</span><span><i class="c-bleu-hc"></i>Bleu HC</span>
         <span><i class="c-blanc-hp"></i>Blanc HP</span><span><i class="c-blanc-hc"></i>Blanc HC</span>
         <span><i class="c-rouge-hp"></i>Rouge HP</span><span><i class="c-rouge-hc"></i>Rouge HC</span>
       </div>
+    </div>
+    <div class="carte" id="saison-tempo" hidden></div>
     </div>
   </section>
 

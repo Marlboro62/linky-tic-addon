@@ -34,18 +34,21 @@ function brancherBulles(el, textes) {
 
 /* ------------------------------------------------------------ graphes SVG */
 function barresEmpilees(el, jours, { hauteur } = {}) {
-  const W = el.clientWidth || 800, H = hauteur || el.clientHeight || 260, g = 34, b = 22;
+  const W = el.clientWidth || 800, H = hauteur || el.clientHeight || 260, g = 34, b = 28;
   const max = Math.max(1, ...jours.map((j) => j.total_kwh || 0));
   const pas = (W - g - 6) / Math.max(1, jours.length), lb = Math.max(2, pas * 0.72);
-  const ech = (v) => (v / max) * (H - b - 8);
-  let s = "";
+  const haut = 24;  // place de l'étiquette de moyenne, au-dessus des barres
+  const ech = (v) => (v / max) * (H - b - haut);
+  const pid = `${el.id || "g"}-h-`, aujourdhui = iso(new Date());
+  // Heures creuses rayées : même teinte que les heures pleines, rayures plus foncées
+  let s = `<defs>${COUL.map((c) => `<pattern id="${pid}${c}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="${VAR(c, "HP")}"/><rect width="3" height="6" fill="${VAR(c, "HC")}"/></pattern>`).join("")}</defs>`;
   for (let k = 0; k <= 4; k++) {
     const v = (max * k) / 4, y = H - b - ech(v);
     s += `<line x1="${g}" x2="${W}" y1="${y}" y2="${y}" stroke="var(--bord)"/><text x="${g - 4}" y="${y + 4}" text-anchor="end">${nf(v, 0)}</text>`;
   }
-  const textes = {};
+  const textes = {}, pasDates = Math.max(1, Math.ceil(38 / pas));  // autant de dates que la largeur le permet, la dernière toujours
   jours.forEach((j, i) => {
-    const x = g + i * pas + (pas - lb) / 2;
+    const x = g + i * pas + (pas - lb) / 2, auj = j.jour === aujourdhui;
     let y = H - b;
     const d = j.detail || {};
     for (const c of COUL) for (const t of ["HC", "HP"]) {
@@ -53,14 +56,25 @@ function barresEmpilees(el, jours, { hauteur } = {}) {
       if (v <= 0) continue;
       const h = ech(v);
       y -= h;
-      s += `<rect x="${x}" y="${y}" width="${lb}" height="${h}" fill="${VAR(c, t)}" rx="1" data-bulle="${i}"/>`;
+      s += `<rect x="${x}" y="${y}" width="${lb}" height="${h}" fill="${t === "HC" ? `url(#${pid}${c})` : VAR(c, t)}" rx="1.5" data-bulle="${i}"/>`;
     }
     if (!j.total_kwh) s += `<rect x="${x}" y="${H - b - 2}" width="${lb}" height="2" fill="var(--bord)"/>`;
-    if (jours.length <= 40 && (jours.length <= 16 || i % 2 === 0)) s += `<text x="${x + lb / 2}" y="${H - 6}" text-anchor="middle">${jourFr(j.jour, { day: "2-digit", month: "2-digit" })}</text>`;
+    // Jour en cours entouré ; liseré de la couleur Tempo du jour sous la barre
+    if (auj && j.total_kwh) s += `<rect x="${x - 2}" y="${y - 2}" width="${lb + 4}" height="${H - b - y + 4}" rx="3" fill="none" stroke="var(--accent)" stroke-width="2" pointer-events="none"/>`;
+    if (j.couleur && !horsTempo()) s += `<rect x="${x}" y="${H - b + 4}" width="${lb}" height="4" rx="2" fill="${VAR(j.couleur, "HP")}"/>`;
+    if (jours.length <= 40 && (jours.length - 1 - i) % pasDates === 0) s += `<text x="${x + lb / 2 + 17 > W ? W : x + lb / 2}" y="${H - 5}" text-anchor="${x + lb / 2 + 17 > W ? "end" : "middle"}"${auj ? ' style="fill:var(--accent);font-weight:700"' : ""}>${jourFr(j.jour, { day: "2-digit", month: "2-digit" })}</text>`;
     textes[i] = `<b>${jourFr(j.jour, { weekday: "long", day: "numeric", month: "long" })}</b>${j.couleur ? ` · <span class="t-${j.couleur.toLowerCase()}">${LIB[j.couleur]}</span>` : ""}<br>`
       + `Total ${nf(j.total_kwh, 2)} kWh${ETAT?.option === "BASE" ? "" : ` · HC ${nf(j.hc_kwh, 2)} · HP ${nf(j.hp_kwh, 2)}`}<br>Coût ${eur(j.cout)}`
       + (j.complet ? "" : "<br><i>journée incomplète</i>");
   });
+  // Ligne de moyenne (journées complètes)
+  const pleins = jours.filter((j) => j.complet && j.total_kwh > 0);
+  if (pleins.length >= 5) {
+    const moy = pleins.reduce((n, j) => n + j.total_kwh, 0) / pleins.length, ym = H - b - ech(moy);
+    s += `<line x1="${g}" x2="${W}" y1="${ym}" y2="${ym}" stroke="var(--alerte)" stroke-width="1.5" stroke-dasharray="5 4" pointer-events="none"/>`
+      + `<rect x="${W - 124}" y="1" width="120" height="18" rx="9" fill="var(--carte)" stroke="var(--alerte)" pointer-events="none"/>`
+      + `<text x="${W - 64}" y="14" text-anchor="middle" pointer-events="none" style="fill:var(--alerte);font-weight:600">moyenne ${nf(moy, 1)} kWh</text>`;
+  }
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${s}</svg>`;
   brancherBulles(el, textes);
 }
@@ -110,9 +124,35 @@ async function chargerEtat() {
   } else $("#p-demain").title = ETAT.couleur_demain ? "Couleur reçue par le compteur (STGE)." : "Pas encore annoncée : RTE la publie vers 10 h 40, le compteur la reçoit vers 20 h.";
   $("#p-tarif").textContent = ETAT.ltarf || "—";
   $("#p-sinsts").textContent = `${nf(ETAT.sinsts_va, 0)} VA`;
+  bandeauAccueil();
+}
+// Bandeau d'accueil et anneau de puissance
+function bandeauAccueil() {
+  const h = new Date().getHours(), salut = h < 6 || h >= 18 ? "Bonsoir" : "Bonjour", T = !horsTempo(), t = [];
+  const jour = T && ETAT.couleur_jour, demain = T && ETAT.couleur_demain, tarif = (ETAT.ltarf || "").toUpperCase();
+  $("#ba-titre").innerHTML = jour ? `${salut}, aujourd'hui est un jour <span class="t-${jour.toLowerCase()}">${LIB[jour].toLowerCase()}</span>` : salut;
+  if (ETAT.option !== "BASE" && /\bHC\b|CREUSE/.test(tarif)) t.push("Vous êtes en heures creuses.");
+  else if (ETAT.option !== "BASE" && /\bHP\b|PLEINE/.test(tarif)) t.push("Vous êtes en heures pleines.");
+  if (demain) t.push(`Demain : jour ${LIB[demain].toLowerCase()}.`);
+  if (demain === "ROUGE") t.push("Gardez les gros appareils pour les heures creuses.");
+  $("#ba-texte").textContent = t.join(" ") || "Voici votre consommation en direct.";
+  const va = ETAT.sinsts_va, kva = ETAT.puissance_souscrite_kva, part = va != null && kva ? (va / (kva * 1000)) * 100 : null;
+  $("#an-val").textContent = nf(va, 0);
+  $("#an-txt").textContent = part === null ? "—" : `${nf(part, 0)} % de vos ${nf(kva, Number.isInteger(kva) ? 0 : 1)} kVA`;
+  $("#anneau").style.setProperty("--p", Math.min(100, part || 0));
+  $("#anneau").style.setProperty("--c", part < 60 ? "var(--accent)" : part < 85 ? "var(--alerte)" : "var(--erreur)");
 }
 
 /* ------------------------------------------------------------ tableau de bord */
+/* Mini-courbe de tendance (tuiles du tableau de bord) */
+function spark(vals, couleur) {
+  const v = vals.filter((x) => x !== null && x !== undefined && !Number.isNaN(x));
+  if (v.length < 3) return "";
+  const mx = Math.max(...v), mn = Math.min(...v), W = 100, H = 26, r = mx - mn || 1;
+  const pts = v.map((x, i) => `${((i * W) / (v.length - 1)).toFixed(1)},${(H - 3 - ((x - mn) / r) * (H - 6)).toFixed(1)}`).join(" ");
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${couleur}" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
+}
+
 async function accueil() {
   const [capteur, jours] = await Promise.all([api("api/capteur"), api(`api/jours?direct=1&debut=${iso(new Date(Date.now() - 30 * 864e5))}`)]);
   const a = capteur.attributs;
@@ -121,26 +161,43 @@ async function accueil() {
   const sansDonnee = (v) => (typeof v === "number" && v < 0 ? null : v);
   const evo = (v, txt) => (v ? `<span class="${v > 0 ? "hausse" : "baisse"}">${v > 0 ? "+" : ""}${nf(v, 1)} %</span> ${txt}` : "");
   const hier = jours.find((j) => j.jour === a.yesterdayDate) || jours.filter((j) => j.complet && j.jour < iso(new Date())).slice(-1)[0];
-  const tuile = (l, v, u, s) => `<div class="tuile"><div class="l">${l}</div><div class="v">${v}<small>${u}</small></div><div class="s">${s || ""}</div></div>`;
+  const tuile = (ic, l, v, u, s, sp) => `<div class="tuile"><div class="l" data-ic="${ic}">${l}</div><div class="v">${v}<small>${u}</small></div><div class="s">${s || ""}</div>${sp || ""}</div>`;
+  const pleins = jours.filter((j) => j.complet).map((j) => j.total_kwh), sp = (n) => spark(pleins.slice(-n), "var(--accent)");
   const moisCout = jours.filter((j) => j.jour >= iso(new Date()).slice(0, 8) + "01").reduce((s, j) => s + (j.cout || 0), 0);
   // Journée en cours, recalculée à la demande (au plus une fois par minute)
   const auj = jours.find((j) => j.jour === iso(new Date()));
   const tc = ETAT?.tarif_en_cours, B = ETAT?.option === "BASE";
   const enCours = tc ? `en cours : ${horsTempo() ? tc.tarif : `<span class="t-${tc.couleur.toLowerCase()}">${tc.tarif} ${LIB[tc.couleur]}</span>`}` : "";
   $("#tuiles").innerHTML = [
-    tuile("Aujourd'hui · " + jourFr(iso(new Date()), { weekday: "long" }), nf(auj?.total_kwh, 2), "kWh",
+    tuile("⚡", "Aujourd'hui · " + jourFr(iso(new Date()), { weekday: "long" }), nf(auj?.total_kwh, 2), "kWh",
       pts(eur(auj?.cout), auj?.maj ? `à ${heureFr(auj.maj)}` : "")),
-    B ? "" : tuile("HC / HP aujourd'hui", `${nf(auj?.hc_kwh, 1)} / ${nf(auj?.hp_kwh, 1)}`, "kWh",
+    B ? "" : tuile("🌗", "HC / HP aujourd'hui", `${nf(auj?.hc_kwh, 1)} / ${nf(auj?.hp_kwh, 1)}`, "kWh",
       pts(auj?.couleur && !horsTempo() ? `Jour <span class="t-${auj.couleur.toLowerCase()}">${LIB[auj.couleur]}</span>` : "", enCours)),
-    tuile(hier ? "Hier · " + jourFr(hier.jour, { weekday: "long" }) : "Hier", nf(a.yesterday, 2), "kWh", pts(eur(hier?.cout), evo(a.yesterday_evolution, "vs la veille"))),
-    ETAT?.option === "BASE" ? "" : tuile("HC / HP hier", `${nf(sansDonnee(a.yesterday_HC), 1)} / ${nf(sansDonnee(a.yesterday_HP), 1)}`, "kWh", hier?.couleur ? `Jour <span class="t-${hier.couleur.toLowerCase()}">${LIB[hier.couleur]}</span>` : ""),
-    tuile("Semaine en cours", nf(a.current_week, 1), "kWh", `${nf(a.last_week, 1)} kWh la semaine dernière`),
-    tuile("Mois en cours", nf(a.current_month, 1), "kWh", pts(eur(moisCout), evo(a.current_month_evolution, "sur un an"))),
-    tuile("Mois dernier", nf(a.last_month, 0), "kWh", evo(a.monthly_evolution, "sur un an")),
-    tuile(`Année ${new Date().getFullYear()}`, nf(a.current_year, 0), "kWh", ETAT?.option === "BASE" ? "" : `Part HP : ${a.peak_offpeak_percent >= 0 ? nf(a.peak_offpeak_percent, 1) + " %" : "—"}`),
-    tuile("Puissance max hier", hier?.pmax_va ? nf(hier.pmax_va / 1000, 2) : "—", "kVA", hier?.pmax_heure ? `à ${heureFr(hier.pmax_heure)}` : ""),
+    tuile("📅", hier ? "Hier · " + jourFr(hier.jour, { weekday: "long" }) : "Hier", nf(a.yesterday, 2), "kWh", pts(eur(hier?.cout), evo(a.yesterday_evolution, "vs la veille")), sp(14)),
+    ETAT?.option === "BASE" ? "" : tuile("🌗", "HC / HP hier", `${nf(sansDonnee(a.yesterday_HC), 1)} / ${nf(sansDonnee(a.yesterday_HP), 1)}`, "kWh", hier?.couleur ? `Jour <span class="t-${hier.couleur.toLowerCase()}">${LIB[hier.couleur]}</span>` : ""),
+    tuile("📆", "Semaine en cours", nf(a.current_week, 1), "kWh", `${nf(a.last_week, 1)} kWh la semaine dernière`, sp(7)),
+    tuile("🗓️", "Mois en cours", nf(a.current_month, 1), "kWh", pts(eur(moisCout), evo(a.current_month_evolution, "sur un an")), sp(30)),
+    tuile("⏪", "Mois dernier", nf(a.last_month, 0), "kWh", evo(a.monthly_evolution, "sur un an")),
+    tuile("📈", `Année ${new Date().getFullYear()}`, nf(a.current_year, 0), "kWh", ETAT?.option === "BASE" ? "" : `Part HP : ${a.peak_offpeak_percent >= 0 ? nf(a.peak_offpeak_percent, 1) + " %" : "—"}`),
+    tuile("🔌", "Puissance max hier", hier?.pmax_va ? nf(hier.pmax_va / 1000, 2) : "—", "kVA", hier?.pmax_heure ? `à ${heureFr(hier.pmax_heure)}` : ""),
   ].join("");
+  $("#tuiles").style.setProperty("--colonnes", B ? 4 : 5);
   barresEmpilees($("#graphe-accueil"), jours);
+  saisonTempo(jours).catch((e) => console.error(e));  // à part : les données du réseau peuvent se faire attendre
+}
+// Carte « Ma saison Tempo » (mêmes données que l'onglet Réseau)
+async function saisonTempo(jours) {
+  const box = $("#saison-tempo"), avant = box.hidden;
+  const T = horsTempo() ? null : (await api("api/signaux")).sources?.tempo?.donnees;
+  box.hidden = !T?.utilises || !T?.restants;
+  if (!box.hidden) {
+    box.innerHTML = `<h2>Ma saison Tempo</h2><div class="note">Saison ${esc(T.saison)}</div>` + COUL.map((c) => {
+      const u = T.utilises[c] || 0, rest = T.restants[c] || 0, total = u + rest;
+      return `<div class="rs-ligne"><span class="t-${c.toLowerCase()}"><b>${LIB[c]}</b></span><span>${u} utilisé${u > 1 ? "s" : ""} · <b>${rest} restant${rest > 1 ? "s" : ""}</b> sur ${total}</span></div>`
+        + `<div class="rs-barre"><i style="width:${(100 * u) / Math.max(1, total)}%;background:var(--${c.toLowerCase()}-hp)"></i></div>`;
+    }).join("");
+  }
+  if (box.hidden !== avant) barresEmpilees($("#graphe-accueil"), jours);  // la largeur du graphique a changé
 }
 // Tableau de bord en direct : actualisé chaque minute tant qu'il est affiché (et la page visible)
 setInterval(() => {
