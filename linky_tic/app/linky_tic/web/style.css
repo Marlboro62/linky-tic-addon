@@ -243,3 +243,6 @@ details.mq-cat > summary .compte { margin-left: 6px; }
 .formulaire input[type=checkbox], .formulaire input[type=radio] { width: auto; flex: none; margin: 0; }
 
 .rs-fin-saison { margin-top: 12px; padding: 10px 12px; border: 1px dashed var(--bord); border-radius: 10px; background: var(--carte2); display: grid; gap: 4px; }
+
+/* Utilisateur Home Assistant non administrateur : consultation seule (le serveur refuse aussi les modifications) */
+body.lecture-seule .admin { display: none !important; }

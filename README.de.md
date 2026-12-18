@@ -34,7 +34,7 @@
 
 # Linky TIC
 
-[![Version](https://img.shields.io/badge/version-0.9.9-41BDF5.svg)](linky_tic/CHANGELOG.de.md)
+[![Version](https://img.shields.io/badge/version-0.9.10-41BDF5.svg)](linky_tic/CHANGELOG.de.md)
 [![Lizenz](https://img.shields.io/badge/Lizenz-private%20Nutzung-lightgrey.svg)](LICENSE)
 [![CI](https://img.shields.io/github/actions/workflow/status/Marlboro62/linky-tic-addon/build.yml?branch=main&label=CI)](https://github.com/Marlboro62/linky-tic-addon/actions/workflows/build.yml)
 [![Home Assistant OS](https://img.shields.io/badge/Home%20Assistant-add--on-41BDF5.svg)](https://www.home-assistant.io/addons/)
@@ -209,7 +209,7 @@ Um Linky TIC ohne ZLinky auszuprobieren oder vorzuführen, mit **einem Jahr fikt
 | `debug` | nein | Ausführliches Protokoll. |
 
 **Abschnitt Netzwerk** (optional):
-- **8100**: direkter Zugriff auf die Oberfläche, an Home Assistant vorbei und **ohne Passwort**. Nur in einem vertrauenswürdigen lokalen Netz öffnen.
+- **8100**: direkter Zugriff auf die Oberfläche, an Home Assistant vorbei und **ohne Passwort**, also mit vollem Zugriff auch für Nicht-Administratoren. Nur in einem vertrauenswürdigen lokalen Netz öffnen.
 - **5432**: PostgreSQL für Grafana (`grafana_password`, nur lesen) oder pgAdmin und DBeaver (`admin_password`, lesen und schreiben).
 
 ---
@@ -507,7 +507,7 @@ cd ..\..
 
 ### Versionen
 
-Aktuelle stabile Version: **0.9.9**. Die Nummer ist dieselbe in `config.yaml`, `__init__.py`, `pyproject.toml` (PEP-440-Form) und `CHANGELOG.md`. Details zu jeder Version, Betas eingeschlossen, stehen in [linky_tic/CHANGELOG.md](linky_tic/CHANGELOG.de.md).
+Aktuelle stabile Version: **0.9.10**. Die Nummer ist dieselbe in `config.yaml`, `__init__.py`, `pyproject.toml` (PEP-440-Form) und `CHANGELOG.md`. Details zu jeder Version, Betas eingeschlossen, stehen in [linky_tic/CHANGELOG.md](linky_tic/CHANGELOG.de.md).
 
 ---
 

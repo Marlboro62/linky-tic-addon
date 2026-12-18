@@ -29,6 +29,7 @@
     <span class="pastille" id="p-demain">Demain : —</span>
     <span class="pastille neutre" id="p-tarif">—</span>
     <span class="pastille neutre" id="p-sinsts">— VA</span>
+    <span class="pastille neutre" id="p-lecture" title="Votre profil Home Assistant n'est pas administrateur : consultation seule." hidden>🔒 Lecture seule</span>
     <span class="theme" id="theme" title="Thème de l'interface">
       <button data-theme="auto">Auto</button><button data-theme="sombre">Sombre</button><button data-theme="clair">Clair</button>
     </span>
@@ -46,9 +47,9 @@
   <button data-onglet="comparatif">Comparatif</button>
   <button data-onglet="offres">Offres</button>
   <button data-onglet="reseau">Réseau</button>
-  <button data-onglet="exports">Exports</button>
-  <button data-onglet="etat">État</button>
-  <button data-onglet="config" id="nav-config" hidden>⚙️ Configuration</button>
+  <button data-onglet="exports" class="admin">Exports</button>
+  <button data-onglet="etat" class="admin">État</button>
+  <button data-onglet="config" id="nav-config" class="admin" hidden>⚙️ Configuration</button>
 </nav>
 <main>
   <section id="accueil" class="onglet actif">
@@ -133,7 +134,7 @@
       <p class="note">Montant prélevé chaque mois par le fournisseur, et abonnement mensuel TTC (sur votre facture ou votre échéancier).
         Une nouvelle ligne s'applique à partir de son premier mois, par exemple après un nouvel échéancier.
         Si un abonnement daté existe (offre du catalogue ou grille saisie dans l'onglet Contrat), c'est lui qui compte : celui saisi ici ne sert qu'avant sa date.</p>
-      <form id="f-mensualite" class="barre-outils">
+      <form id="f-mensualite" class="barre-outils admin">
         <label>À partir de <input type="month" name="debut" required></label>
         <label>Mensualité <input name="mensualite" inputmode="decimal" size="8" required> €</label>
         <label>Abonnement <input name="abonnement" inputmode="decimal" size="8" value="0"> €/mois</label>
@@ -143,7 +144,7 @@
       <h3 class="sous-titre">Taux de taxes (détail de la facture)</h3>
       <p class="note">Accise sur l'électricité (c€/kWh HT) et TVA, avec leur date d'application : ils figurent sur la grille tarifaire
         de votre fournisseur. Par défaut, ceux des grilles EDF au 15 septembre 2026.</p>
-      <form id="f-taux" class="barre-outils">
+      <form id="f-taux" class="barre-outils admin">
         <label>À partir du <input type="date" name="debut" required></label>
         <label>Accise <input name="accise" inputmode="decimal" size="6" required> c€/kWh HT</label>
         <label>TVA consommation <input name="tva" inputmode="decimal" size="4" value="20" required> %</label>
@@ -202,7 +203,7 @@
         Après une coupure de relevés, l'énergie de la coupure est comptée le jour où les relevés reprennent.</p></div>
     <div class="carte"><h2>Par année de contrat</h2><div id="pr-annees" class="tableau-defile"></div></div>
     <div class="carte"><h2>Par mois</h2><div id="pr-mois" class="tableau-defile"></div></div>
-    <div class="carte">
+    <div class="carte admin">
       <h2>Contrat de rachat (EDF OA)</h2>
       <p class="note">Le tarif de rachat de votre contrat (« obligation d'achat ») est révisé chaque année à la date
         anniversaire du contrat : ajoutez une ligne par tarif, avec sa date d'effet, d'après votre facture de rachat ou
@@ -227,24 +228,24 @@
   <section id="prix" class="onglet">
     <div class="carte">
       <h2>Mon offre</h2>
-      <p class="note">Choisissez votre fournisseur, votre offre et votre puissance : l'add-on applique les prix du kWh et l'abonnement
+      <p class="note admin">Choisissez votre fournisseur, votre offre et votre puissance : l'add-on applique les prix du kWh et l'abonnement
         de chaque période (historique des grilles compris) et recalcule tous les coûts. Prix issus du catalogue collectif
         <a href="https://github.com/Marlboro62/linky-tic-offres" target="_blank" rel="noopener">linky-tic-offres</a>.</p>
       <div id="o-actuel" class="resume"></div>
-      <div class="barre-outils">
+      <div class="barre-outils admin">
         <label>Fournisseur <select id="o-fournisseur"></select></label>
         <label>Offre <select id="o-offre"></select></label>
         <label>Puissance <select id="o-puissance"></select></label>
       </div>
-      <div id="o-apercu" class="tableau-defile"></div>
-      <div class="barre-outils" style="margin-top:12px">
+      <div id="o-apercu" class="tableau-defile admin"></div>
+      <div class="barre-outils admin" style="margin-top:12px">
         <label><input type="checkbox" id="o-remplacer" checked> Remplacer la grille de prix actuelle</label>
         <button id="o-appliquer">Appliquer cette offre</button> <span id="o-msg"></span>
       </div>
-      <p class="note" id="o-pourquoi"></p>
+      <p class="note admin" id="o-pourquoi"></p>
       <div id="o-abonnements"></div>
     </div>
-    <div class="carte">
+    <div class="carte admin">
       <h2>Saisie manuelle d'une grille</h2>
       <p class="note">Chaque grille s'applique à partir de sa date de début, jusqu'à la suivante : saisissez-en une par changement
         de prix, par exemple d'après votre facture (« Évolution au 01/02/26… »). Les prix du kWh, l'abonnement, ou les deux.
@@ -295,7 +296,7 @@
 
   <section id="reseau" class="onglet">
     <div class="entete-carte"><span class="note" id="rs-maj"></span>
-      <button id="rs-actualiser" class="secondaire">Actualiser</button></div>
+      <button id="rs-actualiser" class="secondaire admin">Actualiser</button></div>
     <div class="carte rs-resume" id="rs-resume"></div>
     <div class="grille-reseau">
       <div class="carte" id="rs-tempo"></div>
@@ -311,7 +312,7 @@
     <div class="carte">
       <div class="entete-carte">
         <h2>Catalogue des offres</h2>
-        <div><span class="note" id="c-info"></span> <button class="secondaire" id="c-actualiser">Actualiser</button></div>
+        <div><span class="note" id="c-info"></span> <button class="secondaire admin" id="c-actualiser">Actualiser</button></div>
       </div>
       <h3 class="sous-titre">Fournisseurs</h3>
       <div class="choix" id="c-fournisseurs"></div>
@@ -319,7 +320,7 @@
       <div class="choix" id="c-types"></div>
       <div class="barre-outils">
         <label><input type="checkbox" id="c-historique"> Afficher les grilles terminées</label>
-        <button id="c-ia" class="ia">✨ Mode IA : proposer des offres</button>
+        <button id="c-ia" class="ia admin">✨ Mode IA : proposer des offres</button>
       </div>
       <div id="c-liste"></div>
     </div>

@@ -38,7 +38,7 @@
 
 # Linky TIC
 
-[![الإصدار](https://img.shields.io/badge/%D8%A7%D9%84%D8%A5%D8%B5%D8%AF%D8%A7%D8%B1-0.9.9-41BDF5.svg)](linky_tic/CHANGELOG.ar.md)
+[![الإصدار](https://img.shields.io/badge/%D8%A7%D9%84%D8%A5%D8%B5%D8%AF%D8%A7%D8%B1-0.9.10-41BDF5.svg)](linky_tic/CHANGELOG.ar.md)
 [![الترخيص](https://img.shields.io/badge/%D8%A7%D9%84%D8%AA%D8%B1%D8%AE%D9%8A%D8%B5-%D8%A7%D8%B3%D8%AA%D8%AE%D8%AF%D8%A7%D9%85%20%D8%B4%D8%AE%D8%B5%D9%8A-lightgrey.svg)](LICENSE)
 [![CI](https://img.shields.io/github/actions/workflow/status/Marlboro62/linky-tic-addon/build.yml?branch=main&label=CI)](https://github.com/Marlboro62/linky-tic-addon/actions/workflows/build.yml)
 [![Home Assistant OS](https://img.shields.io/badge/Home%20Assistant-add--on-41BDF5.svg)](https://www.home-assistant.io/addons/)
@@ -228,7 +228,7 @@ https://github.com/Marlboro62/linky-tic-addon
 | `debug` | لا | سجل مفصّل. |
 
 **قسم الشبكة** (اختياري):
-- **8100**: وصول مباشر إلى الواجهة دون المرور عبر Home Assistant و**دون كلمة مرور**. لا تفتحه إلا على شبكة محلية موثوقة.
+- **8100**: وصول مباشر إلى الواجهة دون المرور عبر Home Assistant و**دون كلمة مرور**، أي بوصول كامل حتى لغير المسؤول. لا تفتحه إلا على شبكة محلية موثوقة.
 - **5432**: PostgreSQL لـ Grafana (`grafana_password`، قراءة فقط) أو لـ pgAdmin وDBeaver (`admin_password`، قراءة وكتابة).
 
 ---
@@ -548,7 +548,7 @@ cd ..\..
 
 ### الإصدارات
 
-الإصدار المستقر الحالي: **0.9.9**. الرقم نفسه في `config.yaml` و`__init__.py` و`pyproject.toml` (بصيغة PEP 440) و`CHANGELOG.md`. تفاصيل كل إصدار، بما فيها الإصدارات التجريبية، في [linky_tic/CHANGELOG.ar.md](linky_tic/CHANGELOG.ar.md).
+الإصدار المستقر الحالي: **0.9.10**. الرقم نفسه في `config.yaml` و`__init__.py` و`pyproject.toml` (بصيغة PEP 440) و`CHANGELOG.md`. تفاصيل كل إصدار، بما فيها الإصدارات التجريبية، في [linky_tic/CHANGELOG.ar.md](linky_tic/CHANGELOG.ar.md).
 
 ---
 

@@ -1,5 +1,5 @@
 name: "Linky TIC"
-version: "0.9.9"
+version: "0.9.10"
 slug: "linky_tic"
 description: "Consommation Tempo par jour, HC/HP, coûts, puissance max, courbe 30 min et facture, à partir de la seule TIC du Linky, lue par un LiXee ZLinky"
 url: "https://github.com/Marlboro62/linky-tic-addon"
@@ -24,6 +24,8 @@ ports_description:
   5432/tcp: "PostgreSQL pour Grafana (grafana_password, lecture seule) ou pgAdmin/DBeaver (admin_password), réseau local uniquement"
 panel_icon: mdi:meter-electric
 panel_title: Linky TIC
+# Menu visible par tous les utilisateurs : les non-administrateurs sont en lecture seule (droits.py)
+panel_admin: false
 # Sauvegarde à chaud (valeur par défaut de « backup ») : juste avant, la base est copiée par pg_dump dans
 # /data/sauvegarde_ha (cohérente) ; les fichiers de PostgreSQL, copiés en marche, ne sont pas gardés.
 # À la restauration, run.sh recrée la base depuis cette copie.

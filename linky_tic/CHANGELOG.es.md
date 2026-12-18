@@ -2,6 +2,14 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 0.9.10
+
+**Menú visible para todos los perfiles, en solo lectura para los no administradores.**
+
+- **Barra lateral**: la entrada «Linky TIC» solo aparecía para los administradores de Home Assistant. Ahora la ven todos los usuarios. Para ocultarla en un perfil, edita la barra lateral de ese perfil.
+- **Solo lectura**: un usuario no administrador consulta el consumo, los costes, la curva, el contrato, la comparación y la red. Las pestañas Exportaciones y Estado y todos los formularios quedan ocultos, y el add-on también rechaza sus cambios. Una etiqueta «Lecture seule» (solo lectura) lo indica.
+- **Sin cambios**: acceso completo para los administradores, por el puerto directo 8100 (sin contraseña, desactivado por defecto) y fuera de Home Assistant OS.
+
 ## 0.9.9
 
 Correcciones de la interfaz.

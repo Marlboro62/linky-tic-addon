@@ -21,6 +21,7 @@ from . import mqtt_export as mq
 from . import sauvegarde as sv
 from . import signaux as sg
 from .decoupage import bornes_jour
+from .droits import ADMIN, Droits
 from .facturation import Taux, abonnement_ttc, detail, kwh_ttc, taux_du
 from .mensuel import Contrat, abonnement_du, ajouter_mois, bilan_periode, contrat_du, fin_de_periode
 from .prix import LignePrix
@@ -149,7 +150,7 @@ def application(service: Service) -> web.Application:
             return web.json_response({"ok": False, "erreur": str(e) or type(e).__name__}, status=503)
         return web.json_response({"ok": True, "tic_en_ligne": service.tic_en_ligne(), "version": __version__})
 
-    app = web.Application(client_max_size=500 * 1024 * 1024)  # archive EDF, export de la base à restaurer
+    app = web.Application(client_max_size=500 * 1024 * 1024, middlewares=[Droits(service).middleware()])  # archive EDF, export de la base à restaurer
     taches: set[asyncio.Task] = set()
 
     def en_fond(coro) -> None:
@@ -169,7 +170,7 @@ def application(service: Service) -> web.Application:
                             headers={"Cache-Control": "no-cache"})
 
     async def etat(req: web.Request) -> web.Response:
-        return repondre({
+        donnees = {
             **service.resume_instantane(),
             "releves": await service.base.compter(),
             "taille_base": await service.base.taille() if hasattr(service.base, "taille") else None,
@@ -177,7 +178,11 @@ def application(service: Service) -> web.Application:
             "statistiques_jusqua": await service.base.lire_etat("statistiques_jusqua"),
             "journal": service.journal[-60:][::-1],
             "aujourd_hui": aujourd_hui(),
-        })
+            "lecture_seule": not req[ADMIN],
+        }
+        if not req[ADMIN]:  # journal et source (adresse du broker) : pour l'administrateur
+            donnees.update(journal=[], source_etat=None)
+        return repondre(donnees)
 
     async def jours(req: web.Request) -> web.Response:
         fin = _date(req, "fin", aujourd_hui())
@@ -512,7 +517,7 @@ def application(service: Service) -> web.Application:
     # ---------------------------------------------------------------- signaux publics
 
     async def signaux(req: web.Request) -> web.Response:
-        if req.query.get("actualiser") == "1":
+        if req.query.get("actualiser") == "1" and req[ADMIN]:
             await service.actualiser_signaux(force=True)
         elif not service.signaux:
             await service.actualiser_signaux()

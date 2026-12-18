@@ -79,6 +79,8 @@ const libOption = () => ({ TEMPO: "Tempo", HC: "heures creuses", BASE: "base" })
 async function chargerEtat() {
   ETAT = await api("api/etat");
   $("#bandeau-demo").hidden = !ETAT.mode_demo;
+  document.body.classList.toggle("lecture-seule", !!ETAT.lecture_seule);  // masque les éléments « admin »
+  $("#p-lecture").hidden = !ETAT.lecture_seule;
   $("#nav-config").hidden = !ETAT.autonome || ETAT.mode_demo;
   if (ETAT.eait != null) $("#nav-production").hidden = false;
   if (ETAT.autonome && ETAT.configure === false && !ETAT.mode_demo && !document.getElementById("config").classList.contains("actif")) ouvrir("config");
@@ -404,10 +406,12 @@ $("#a-debut").addEventListener("change", (ev) => {
 
 // Début de période gardé aussi par l'add-on (solde et régularisation publiés en MQTT, même sans navigateur ouvert)
 function enregistrerDebutPeriode(v) {
+  if (ETAT?.lecture_seule) return;  // le choix reste propre à ce navigateur
   fetch("api/reglages", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ debut_periode: v }) })
     .catch((e) => console.error(e));
 }
-api("api/reglages").then((r) => {
+api("api/reglages").then(async (r) => {
+  await etatPret;
   const local = localStorage.getItem("lt-debut");
   if (local && local !== r.debut_periode) enregistrerDebutPeriode(local);
   else if (!local && r.debut_periode && r.debut_periode !== CONSO.debut) {
@@ -520,7 +524,7 @@ function dessinerFacturation(b) {
 async function tauxTaxes() {
   const L = await api("api/taxes");
   $("#l-taux").innerHTML = `<table><thead><tr><th>À partir du</th><th>Accise (c€/kWh HT)</th><th>TVA consommation</th><th>TVA abonnement</th><th></th></tr></thead><tbody>`
-    + L.map((t) => `<tr><td>${dateFr(t.debut)}</td><td>${nf(t.accise, 3)}</td><td>${nf(t.tva, 1)} %</td><td>${nf(t.tva_abonnement, 1)} %</td><td>${L.length > 1 ? `<button class="danger" data-suppr-t="${t.debut}">Supprimer</button>` : ""}</td></tr>`).join("") + "</tbody></table>";
+    + L.map((t) => `<tr><td>${dateFr(t.debut)}</td><td>${nf(t.accise, 3)}</td><td>${nf(t.tva, 1)} %</td><td>${nf(t.tva_abonnement, 1)} %</td><td>${L.length > 1 ? `<button class="danger admin" data-suppr-t="${t.debut}">Supprimer</button>` : ""}</td></tr>`).join("") + "</tbody></table>";
   $("#l-taux").querySelectorAll("[data-suppr-t]").forEach((bt) => bt.onclick = async () => {
     if (!confirm(`Supprimer les taux du ${dateFr(bt.dataset.supprT)} ?`)) return;
     await api(`api/taxes/${bt.dataset.supprT}`, { method: "DELETE" });
@@ -540,7 +544,7 @@ async function mensualites() {
   const L = await api("api/mensualites");
   $("#l-mensualites").innerHTML = L.length
     ? `<table><thead><tr><th>À partir de</th><th>Mensualité</th><th>Abonnement / mois</th><th></th></tr></thead><tbody>`
-      + L.map((c) => `<tr><td>${moisFr(c.debut)}</td><td>${eur(c.mensualite)}</td><td>${c.abonnement ? eur(c.abonnement) : "—"}</td><td><button class="danger" data-suppr-m="${c.debut}">Supprimer</button></td></tr>`).join("") + "</tbody></table>"
+      + L.map((c) => `<tr><td>${moisFr(c.debut)}</td><td>${eur(c.mensualite)}</td><td>${c.abonnement ? eur(c.abonnement) : "—"}</td><td><button class="danger admin" data-suppr-m="${c.debut}">Supprimer</button></td></tr>`).join("") + "</tbody></table>"
     : "<p class=\"note\">Aucune mensualité enregistrée.</p>";
   $("#l-mensualites").querySelectorAll("[data-suppr-m]").forEach((bt) => bt.onclick = async () => {
     if (!confirm(`Supprimer la mensualité de ${moisFr(bt.dataset.supprM)} ?`)) return;
@@ -659,7 +663,7 @@ $("#o-appliquer").onclick = async () => {
 async function offres(recharger = true) {
   if (recharger || !CAT.resume) CAT.resume = await api("api/offres/resume");
   const R = CAT.resume;
-  $("#c-info").innerHTML = `Catalogue ${R.source}, du ${R.genere_le ? new Date(R.genere_le).toLocaleDateString("fr-FR") : "?"}${R.contributions_locales ? ` · ${R.contributions_locales} contribution(s) locale(s) <a href="#" id="c-oublier">annuler</a>` : ""}`;
+  $("#c-info").innerHTML = `Catalogue ${R.source}, du ${R.genere_le ? new Date(R.genere_le).toLocaleDateString("fr-FR") : "?"}${R.contributions_locales ? ` · ${R.contributions_locales} contribution(s) locale(s) <a href="#" id="c-oublier" class="admin">annuler</a>` : ""}`;
   const oublier = $("#c-oublier");
   if (oublier) oublier.onclick = async (ev) => {
     ev.preventDefault();
@@ -1048,7 +1052,7 @@ async function prix() {
       + grilles.map((g) => `<tr><td>${g.debut === "2000-01-01" ? "toujours (grille initiale)" : jourFr(g.debut, { day: "numeric", month: "long", year: "numeric" })}</td>`
         + SERIES_AFF().map(([c, t]) => `<td>${g.prix ? nf(g.prix[c][t], 4) : "—"}</td>`).join("")
         + `<td>${g.abonnement != null ? eur(g.abonnement) + "/mois" : "—"}</td>`
-        + `<td><button class="secondaire" data-copier="${g.debut}">Reprendre</button> <button class="danger" data-suppr="${g.debut}">Supprimer</button></td></tr>`).join("") + "</tbody></table>"
+        + `<td><button class="secondaire admin" data-copier="${g.debut}">Reprendre</button> <button class="danger admin" data-suppr="${g.debut}">Supprimer</button></td></tr>`).join("") + "</tbody></table>"
     : "<p class=\"note\">Aucune grille : les coûts ne sont pas calculés.</p>";
   $("#l-prix").querySelectorAll("[data-suppr]").forEach((b) => b.onclick = async () => {
     if (!confirm(`Supprimer la grille du ${b.dataset.suppr} (prix et abonnement) ? Les coûts seront recalculés.`)) return;
@@ -1242,6 +1246,7 @@ $("#cf-enregistrer").onclick = async () => {
 
 const VUES = { production, accueil, conso, mois, offres, comparatif: comparatifVue, reseau: reseauVue, exports: exportsVue, jours, courbe, puissance, prix, etat, config };
 function ouvrir(nom) {
+  if (ETAT?.lecture_seule && $(`nav [data-onglet="${nom}"]`)?.classList.contains("admin")) nom = "accueil";
   document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("actif", b.dataset.onglet === nom));
   document.querySelectorAll(".onglet").forEach((s) => s.classList.toggle("actif", s.id === nom));
   // « #/etat » et non « #etat » : aucune section ne porte cet identifiant, le navigateur ne fait donc pas défiler la page

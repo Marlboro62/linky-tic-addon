@@ -2,6 +2,14 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 0.9.10
+
+**Menu visible par tous les profils, en lecture seule pour les non-administrateurs.**
+
+- **Barre latérale** : l'entrée « Linky TIC » n'apparaissait que pour les administrateurs de Home Assistant. Tous les utilisateurs la voient maintenant. Pour la masquer sur un profil, modifiez la barre latérale de ce profil.
+- **Lecture seule** : un utilisateur non administrateur consulte la consommation, les coûts, la courbe, le contrat, le comparatif et le réseau. Les onglets Exports et État et toutes les saisies sont masqués, et l'add-on refuse aussi ses modifications. Une pastille « Lecture seule » le signale.
+- **Inchangé** : accès complet pour les administrateurs, par le port direct 8100 (sans mot de passe, désactivé par défaut) et hors Home Assistant OS.
+
 ## 0.9.9
 
 Corrections de l'interface.

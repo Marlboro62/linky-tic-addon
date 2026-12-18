@@ -2,6 +2,14 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 0.9.10
+
+**Menü für alle Profile sichtbar, für Nicht-Administratoren schreibgeschützt.**
+
+- **Seitenleiste**: Der Eintrag „Linky TIC“ erschien nur für Administratoren von Home Assistant. Jetzt sehen ihn alle Benutzer. Um ihn für ein Profil auszublenden, die Seitenleiste dieses Profils bearbeiten.
+- **Nur Lesen**: Ein Benutzer ohne Administratorrechte sieht Verbrauch, Kosten, Lastkurve, Vertrag, Vergleich und Netz. Die Tabs Exporte und Status sowie alle Eingaben sind ausgeblendet, und das Add-on lehnt seine Änderungen ebenfalls ab. Ein Hinweis „Lecture seule“ (nur Lesen) zeigt es an.
+- **Unverändert**: voller Zugriff für Administratoren, über den direkten Port 8100 (ohne Passwort, standardmäßig deaktiviert) und außerhalb von Home Assistant OS.
+
 ## 0.9.9
 
 Korrekturen der Oberfläche.

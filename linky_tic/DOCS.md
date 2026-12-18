@@ -39,6 +39,8 @@ Dans l'espace client EDF, « Télécharger mes données » fournit une archive `
 
 ## Interface
 
+Le panneau est visible par tous les utilisateurs de Home Assistant. Un utilisateur **non administrateur** est en **lecture seule** : les onglets Exports et État et les saisies sont masqués, et l'add-on refuse ses modifications. Pour retirer le menu d'un profil, modifiez la barre latérale de ce profil.
+
 Panneau **Linky TIC** de la barre latérale :
 - **Tableau de bord** : hier, semaine, mois, année, puissance max, 30 derniers jours par couleur et par tarif ;
 - **Consommation** : par année civile et, en dessous, par période de contrat (date de début du contrat réglable, par exemple 13/10 : chaque période repart à cette date), en kWh ou en euros. La page présente l'évolution par rapport à N-1, la répartition HC/HP et par couleur, des comparaisons mensuelles, HC/HP sur 12 mois glissants et les pics de puissance max ;
@@ -141,7 +143,7 @@ Cet accès est en lecture seule, sur le réseau local uniquement, sans SSL.
 
 **Comparateur d'offres de JC144** : l'onglet Courbe 30 min exporte un CSV `conso-courbe-30min_…` que le [comparateur](https://github.com/JC144/EDF_Simulateur_Prix) lit directement. Ne le renommez pas. Seuls les jours complets sont exportés.
 
-**Port 8100** : accès direct à l'interface, sans l'ingress de Home Assistant et **sans mot de passe**. Ne l'ouvrez que sur un réseau local de confiance.
+**Port 8100** : accès direct à l'interface, sans l'ingress de Home Assistant et **sans mot de passe** : la lecture seule des non-administrateurs ne s'y applique pas. Ne l'ouvrez que sur un réseau local de confiance.
 
 ## Mode démo
 

@@ -2,6 +2,14 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 0.9.10
+
+**Menu visible to every profile, read-only for non-administrators.**
+
+- **Sidebar**: the “Linky TIC” entry only appeared for Home Assistant administrators. All users now see it. To hide it for a profile, edit that profile's sidebar.
+- **Read-only**: a non-administrator can view consumption, costs, the load curve, the contract, the comparison and the grid. The Exports and Status tabs and all input forms are hidden, and the add-on also refuses their changes. A “Lecture seule” (read-only) badge shows it.
+- **Unchanged**: full access for administrators, through the direct port 8100 (no password, disabled by default) and outside Home Assistant OS.
+
 ## 0.9.9
 
 Interface fixes.
