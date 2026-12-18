@@ -56,6 +56,7 @@ options:
   entite_ccasn: sensor.lixee_ccasn
   entite_pref: sensor.lixee_pref
   entite_prm: sensor.lixee_site_id
+  prm: ""
   nom_capteur: ""
   nb_jours: 31
   publier_capteur: true
@@ -94,6 +95,7 @@ schema:
   entite_ccasn: str?
   entite_pref: str?
   entite_prm: str
+  prm: "match(^([0-9]{14})?$)?"
   nom_capteur: str?
   nb_jours: int(7,365)
   puissance_souscrite_kva: float?

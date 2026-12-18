@@ -400,6 +400,7 @@
           <label><input type="radio" name="source" value="ha"> Entités de Home Assistant</label>
         </div>
         <label>Option tarifaire du compteur <select name="option_tarifaire"><option value="auto">Lue sur le compteur (automatique)</option><option value="TEMPO">Tempo</option><option value="HC">Heures creuses (HC/HP)</option><option value="BASE">Base</option></select><span class="aide note">À forcer seulement si la TIC ne l'indique pas</span></label>
+        <label>PRM <span class="note">(facultatif)</span> <input name="prm" inputmode="numeric" maxlength="20" placeholder="14 chiffres" autocomplete="off"><span class="aide note">Sur la facture ; à saisir seulement si la TIC ne le donne pas</span></label>
         <h3 style="grid-column:1/-1;margin:8px 0 0">Zigbee2MQTT</h3>
         <label>Broker MQTT <input name="zlinky_mqtt_hote" placeholder="192.168.1.9"><span class="aide note">Celui où Zigbee2MQTT publie le ZLinky</span></label>
         <label>Port <input name="zlinky_mqtt_port" type="number" min="1" max="65535" value="1883"></label>

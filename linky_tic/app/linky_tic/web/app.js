@@ -1215,7 +1215,7 @@ async function config() {
   $("#cf-bienvenue").hidden = c.configure;
   $("#cf-etat").textContent = c.configure ? `Source : ${c.source === "mqtt" ? "Zigbee2MQTT" : "Home Assistant"}` : "Pas encore configuré";
   for (const r of f.querySelectorAll("input[name=source]")) r.checked = r.value === (c.source || "mqtt");
-  for (const k of ["zlinky_mqtt_hote", "zlinky_mqtt_port", "zlinky_mqtt_topic", "zlinky_mqtt_utilisateur", "ha_url"]) f[k].value = c[k] ?? "";
+  for (const k of ["zlinky_mqtt_hote", "zlinky_mqtt_port", "zlinky_mqtt_topic", "zlinky_mqtt_utilisateur", "ha_url", "prm"]) f[k].value = c[k] ?? "";
   f.zlinky_mqtt_tls.checked = !!c.zlinky_mqtt_tls;
   f.option_tarifaire.value = c.option_tarifaire || "auto";
   f.zlinky_mqtt_mot_de_passe.value = ""; f.ha_jeton.value = "";
@@ -1224,7 +1224,7 @@ async function config() {
 }
 function lireConfig() {
   const f = $("#f-config"), o = { source: f.querySelector("input[name=source]:checked")?.value, zlinky_mqtt_tls: f.zlinky_mqtt_tls.checked, option_tarifaire: f.option_tarifaire.value };
-  for (const k of ["zlinky_mqtt_hote", "zlinky_mqtt_port", "zlinky_mqtt_topic", "zlinky_mqtt_utilisateur", "zlinky_mqtt_mot_de_passe", "ha_url", "ha_jeton"]) o[k] = f[k].value.trim();
+  for (const k of ["zlinky_mqtt_hote", "zlinky_mqtt_port", "zlinky_mqtt_topic", "zlinky_mqtt_utilisateur", "zlinky_mqtt_mot_de_passe", "ha_url", "ha_jeton", "prm"]) o[k] = f[k].value.trim();
   return o;
 }
 const posterConfig = (chemin, o) => api(chemin, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(o) });

@@ -15,9 +15,10 @@ from typing import Any
 import aiohttp
 
 from . import source_mqtt as smq
+from .config import lire_prm
 
 CLES_SOURCE = ("source", "zlinky_mqtt_hote", "zlinky_mqtt_port", "zlinky_mqtt_utilisateur", "zlinky_mqtt_mot_de_passe",
-               "zlinky_mqtt_topic", "zlinky_mqtt_tls", "ha_url", "ha_jeton", "option_tarifaire")
+               "zlinky_mqtt_topic", "zlinky_mqtt_tls", "ha_url", "ha_jeton", "option_tarifaire", "prm")
 
 
 def lire(chemin: str) -> dict[str, Any]:
@@ -56,6 +57,7 @@ def valider(d: dict[str, Any], anciens: dict[str, Any]) -> dict[str, Any]:
     v["zlinky_mqtt_tls"] = bool(d.get("zlinky_mqtt_tls"))
     o = str(d.get("option_tarifaire") or "auto").strip()
     v["option_tarifaire"] = o.upper() if o.upper() in ("TEMPO", "HC", "BASE") else "auto"
+    v["prm"] = lire_prm(d.get("prm"))
     v["ha_url"] = str(d.get("ha_url") or "").strip().rstrip("/")
     if v["ha_url"] and not v["ha_url"].startswith(("http://", "https://")):
         raise ValueError("Adresse de Home Assistant attendue sous la forme http://192.168.1.10:8123")

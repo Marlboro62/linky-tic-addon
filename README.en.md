@@ -193,6 +193,7 @@ To try or show Linky TIC without a ZLinky, on **one year of fictitious data**: a
 | `entite_*` | `sensor.lixee_…` | ZLinky entities (see requirements). `entite_eait` (production) is optional. |
 | `nom_capteur` | empty | Name of the published sensor. If empty: `sensor.tic_linky_<PRM>_consumption`. Keep `linky_<PRM>_` in the name so the card shows the PRM. |
 | `nb_jours` | 31 | Number of days in the sensor attributes (7 to 365). |
+| `prm` | empty | 14-digit PRM, if the TIC does not give it (Eco-Devices…). Replaces the one from `entite_prm`. |
 | `puissance_souscrite_kva` | empty | Overrides the power read from PREF. |
 | `publier_capteur` | yes | Publishes the sensor in the card format. |
 | `publier_statistiques` | yes | Publishes the Energy dashboard statistics. |

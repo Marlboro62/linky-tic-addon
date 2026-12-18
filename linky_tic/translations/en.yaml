@@ -16,6 +16,7 @@ configuration:
   entite_ccasn: {name: "Load curve (CCASN)", description: "Active power load curve point, every 30 minutes, in W"}
   entite_pref: {name: "Reference power (PREF)", description: "Subscribed power, in kVA"}
   entite_prm: {name: "PRM number (ADSC / PRM)", description: "Entity giving the delivery point number"}
+  prm: {name: "PRM entered by hand", description: "Optional: the 14 digits of the delivery point (on the bill), if the TIC does not give them (Eco-Devices, historical teleinfo). Replaces the value of the entity above."}
   nom_capteur: {name: "Name of the published sensor", description: "Empty: sensor.tic_linky_<PRM>_consumption. The name must contain \"linky_<PRM>_\" for the card to show the PRM."}
   nb_jours: {name: "Published days", description: "Number of days in the sensor attributes (dailyweek…)"}
   puissance_souscrite_kva: {name: "Subscribed power (kVA)", description: "Optional: replaces the value read from PREF"}

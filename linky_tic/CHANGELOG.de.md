@@ -2,6 +2,13 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 0.9.11-beta4
+
+Beta: vor der 0.9.11 auszuprobieren.
+
+- **PRM von Hand eingegeben** (optionale Option `prm`): für Quellen, die die Nummer der Lieferstelle nicht liefern, etwa ein Eco-Devices. Der Sensor der Linky-Karte und der MQTT-Export verwenden dann diese Nummer. Außerhalb von Home Assistant OS steht das Feld im Tab Konfiguration.
+- **Eco-Devices**: Die Dokumentation erklärt, wie seine Sensoren anstelle des ZLinky gelesen werden.
+
 ## 0.9.11-beta3
 
 Beta: vor der 0.9.11 auszuprobieren.

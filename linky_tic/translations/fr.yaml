@@ -16,6 +16,7 @@ configuration:
   entite_ccasn: {name: "Courbe de charge (CCASN)", description: "Point de courbe de charge active soutirée, toutes les 30 minutes, en W"}
   entite_pref: {name: "Puissance de référence (PREF)", description: "Puissance souscrite, en kVA"}
   entite_prm: {name: "Numéro de PRM (ADSC / PRM)", description: "Entité qui donne le numéro du point de livraison"}
+  prm: {name: "PRM saisi à la main", description: "Facultatif : les 14 chiffres du point de livraison (sur la facture), si la TIC ne les donne pas (Eco-Devices, téléinfo historique). Remplace la valeur de l'entité ci-dessus."}
   nom_capteur: {name: "Nom du capteur publié", description: "Vide : sensor.tic_linky_<PRM>_consumption. Le nom doit contenir « linky_<PRM>_ » pour que la carte affiche le PRM."}
   nb_jours: {name: "Jours publiés", description: "Nombre de jours dans les attributs du capteur (dailyweek…)"}
   puissance_souscrite_kva: {name: "Puissance souscrite (kVA)", description: "Facultatif : remplace la valeur lue dans PREF"}

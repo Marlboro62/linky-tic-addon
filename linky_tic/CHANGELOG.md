@@ -2,6 +2,13 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 0.9.11-beta4
+
+Bêta : à essayer avant la 0.9.11.
+
+- **PRM saisi à la main** (option `prm`, facultative) : pour les sources qui ne donnent pas le numéro du point de livraison, comme un Eco-Devices. Le capteur de la carte Linky et l'export MQTT utilisent alors ce numéro. Hors Home Assistant OS, le champ est dans l'onglet Configuration.
+- **Eco-Devices** : la documentation explique comment lire ses capteurs à la place du ZLinky.
+
 ## 0.9.11-beta3
 
 Bêta : à essayer avant la 0.9.11.

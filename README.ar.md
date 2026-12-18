@@ -212,6 +212,7 @@ https://github.com/Marlboro62/linky-tic-addon
 | `entite_*` | `sensor.lixee_…` | كيانات ZLinky (انظر المتطلبات). `entite_eait` (الإنتاج) اختياري. |
 | `nom_capteur` | فارغ | اسم المستشعر المنشور. إن كان فارغًا: `sensor.tic_linky_<PRM>_consumption`. أبقِ `linky_<PRM>_` في الاسم لتعرض البطاقة رقم PRM. |
 | `nb_jours` | 31 | عدد الأيام في سمات المستشعر (من 7 إلى 365). |
+| `prm` | فارغ | رقم PRM من 14 رقمًا، إذا لم تعطه TIC ‏(Eco-Devices…). يحلّ محل رقم `entite_prm`. |
 | `puissance_souscrite_kva` | فارغ | يحلّ محل القدرة المقروءة من PREF. |
 | `publier_capteur` | نعم | ينشر المستشعر بصيغة البطاقة. |
 | `publier_statistiques` | نعم | ينشر إحصاءات لوحة الطاقة. |

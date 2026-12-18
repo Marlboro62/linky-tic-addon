@@ -76,7 +76,7 @@ class Service:
         self.cfg = cfg
         self.base = base
         self.ha = ha
-        self.prm: str | None = None
+        self.prm: str | None = (not cfg.mode_demo and cfg.prm) or None  # saisi à la main : prioritaire sur la TIC
         self.puissance_kva: float | None = cfg.puissance_souscrite_kva
         self.instantane: dict[str, Any] = {}
         self.derniere_tic: datetime | None = None  # dernière valeur valide reçue du ZLinky
@@ -241,6 +241,10 @@ class Service:
         v = nombre(valeur)
         return None if v is None else v * self._facteurs.get(g, 1.0)
 
+    @property
+    def _prm_saisi(self) -> bool:
+        return bool(self.cfg.prm) and not self.cfg.mode_demo
+
     async def lire_etats_initiaux(self) -> None:
         for s in await self.ha.etats():
             g = self._grandeur_de.get(s["entity_id"])
@@ -251,7 +255,7 @@ class Service:
         await self.charger_option()
         await self.noter_ngtf(self.instantane.get("ngtf", {}).get("etat"))
         prm = self.instantane.get("prm", {}).get("etat")
-        if prm and str(prm).strip().isdigit():
+        if prm and str(prm).strip().isdigit() and not self._prm_saisi:
             self.prm = str(prm).strip()
         if self.puissance_kva is None:
             self.puissance_kva = nombre(self.instantane.get("pref", {}).get("etat"))
@@ -366,7 +370,7 @@ class Service:
             ancien = (self.instantane.get(g) or {}).get("etat")
             if ancien is not None and str(ancien) == str(etat):
                 continue
-            if g == "prm" and str(etat).strip().isdigit() and self.prm != str(etat).strip():
+            if g == "prm" and not self._prm_saisi and str(etat).strip().isdigit() and self.prm != str(etat).strip():
                 self.prm = str(etat).strip()
                 self.noter(f"Compteur {self.prm} (Zigbee2MQTT)")
             # Zigbee2MQTT publie la valeur actuelle du compteur : la première aussi est fiable (pas de restauration)

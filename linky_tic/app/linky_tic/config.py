@@ -3,12 +3,16 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from .source_mqtt import SourceMqtt
 from .tarifs import INDEX_TEMPO_DEFAUT
+
+log = logging.getLogger(__name__)
 
 ENTITES_DEFAUT = {
     "easf01": "sensor.lixee_easf01",
@@ -46,6 +50,7 @@ class Config:
     publier_capteur: bool = True
     publier_statistiques: bool = True
     puissance_souscrite_kva: float | None = None  # vide : lue dans PREF
+    prm: str = ""  # saisi à la main, si la TIC ne le donne pas ; vide : lu dans l'entité PRM
     debug: bool = False
     # Catalogue des offres (dépôt public linky-tic-offres)
     url_catalogue: str = "https://raw.githubusercontent.com/Marlboro62/linky-tic-offres/main/catalogue.json"
@@ -87,6 +92,14 @@ class Config:
         return {e: g for g in self.entites if (e := self.entite(g))}
 
 
+def lire_prm(valeur: object) -> str:
+    """Numéro de point de livraison : 14 chiffres, espaces et points tolérés. Vide s'il manque, sinon ValueError."""
+    s = re.sub(r"[\s.]", "", str(valeur or ""))
+    if s and not re.fullmatch(r"[0-9]{14}", s):
+        raise ValueError("PRM : 14 chiffres attendus, comme sur la facture")
+    return s
+
+
 def charger(chemin: str = "/data/options.json") -> Config:
     opts: dict = {}
     p = Path(os.environ.get("LINKY_TIC_OPTIONS", chemin))
@@ -102,6 +115,10 @@ def charger(chemin: str = "/data/options.json") -> Config:
     c.publier_statistiques = bool(opts.get("publier_statistiques", True))
     kva = opts.get("puissance_souscrite_kva")
     c.puissance_souscrite_kva = float(kva) if kva not in (None, "", 0) else None
+    try:
+        c.prm = lire_prm(opts.get("prm"))
+    except ValueError as e:
+        log.warning("%s : option ignorée", e)
     c.debug = bool(opts.get("debug", False))
     c.url_catalogue = (opts.get("url_catalogue") or c.url_catalogue).strip()
     c.rte_tempo = bool(opts.get("rte_tempo", True))

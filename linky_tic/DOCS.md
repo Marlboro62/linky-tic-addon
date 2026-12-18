@@ -103,6 +103,7 @@ Au premier démarrage, aucune grille n'est définie : choisissez votre offre dan
 | `entite_eait` | Facultatif : index de production. Il est enregistré, mais pas encore exploité. |
 | `nom_capteur` | Nom du capteur publié. S'il est vide, l'add-on utilise `sensor.tic_linky_<PRM>_consumption`. Gardez `linky_<PRM>_` dans le nom, pour que la carte affiche le PRM. |
 | `nb_jours` | Nombre de jours dans les attributs du capteur. |
+| `prm` | PRM à 14 chiffres (sur la facture), si la TIC ne le donne pas. Remplace celui de `entite_prm`. |
 | `puissance_souscrite_kva` | Remplace la valeur lue dans PREF. |
 | `publier_capteur`, `publier_statistiques` | Désactivez-les pour un essai sans rien écrire dans Home Assistant. |
 | `url_catalogue` | Catalogue collectif des offres, téléchargé une fois par jour. Vide : seulement le catalogue livré avec l'add-on. |
@@ -154,6 +155,24 @@ Option `mode_demo` : l'add-on tourne sur un an de **données fictives** (PRM `00
 Onglet **État**, carte « Corriger la base » : imposer la couleur Tempo d'un jour (ou revenir à celle du compteur), afficher puis supprimer des relevés aberrants sur une période, recalculer une période. Chaque correction est notée dans le journal et suivie du recalcul des jours concernés.
 
 **Accès complet** : option `admin_password` et port 5432. pgAdmin ou DBeaver s'y connectent avec l'utilisateur `linky_admin` sur la base `linky_tic`, en lecture-écriture, sur le réseau local uniquement. Téléchargez la base avant toute modification.
+
+## Sans ZLinky : Eco-Devices ou autre téléinfo
+
+Linky TIC lit des entités de Home Assistant : elles peuvent venir d'un autre lecteur de TIC, par exemple un **Eco-Devices** de GCE avec l'[intégration ecodevices](https://github.com/Aohzan/ecodevices). Vérifié avec des capteurs simulés, pas encore avec un vrai Eco-Devices. En Tempo :
+
+| Option | Entité de la téléinfo |
+|---|---|
+| `entite_easf01`, `entite_easf02` | total jour bleu HC, bleu HP |
+| `entite_easf03`, `entite_easf04` | total jour blanc HC, blanc HP |
+| `entite_easf05`, `entite_easf06` | total jour rouge HC, rouge HP |
+| `entite_sinsts` | puissance de la téléinfo (VA) |
+| `option_tarifaire` | `TEMPO` |
+| `prm` | vos 14 chiffres (sur la facture) |
+| `puissance_souscrite_kva` | votre puissance souscrite |
+
+En heures creuses, `entite_easf01` est l'index HC et `entite_easf02` l'index HP, avec `option_tarifaire` sur `HC` ; en base, `entite_easf01` seul, avec `BASE`. Laissez `source` sur `ha`, gardez `entite_prm` et videz les autres options `entite_…` facultatives.
+
+Les index en Wh sont convertis automatiquement et l'historique de Home Assistant est repris. Sans STGE ni LTARF, il n'y a ni tarif en cours ni couleur du jour en direct (la couleur des jours vient des index), et la courbe est calculée d'après les index. Une installation suit un seul compteur.
 
 ## Sauvegardes
 

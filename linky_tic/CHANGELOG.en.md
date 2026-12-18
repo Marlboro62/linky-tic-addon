@@ -2,6 +2,13 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 0.9.11-beta4
+
+Beta: to be tried before 0.9.11.
+
+- **PRM entered by hand** (optional `prm` option): for sources that do not give the delivery point number, such as an Eco-Devices. The Linky card sensor and the MQTT export then use this number. Outside Home Assistant OS, the field is in the Configuration tab.
+- **Eco-Devices**: the documentation explains how to read its sensors instead of the ZLinky.
+
 ## 0.9.11-beta3
 
 Beta: to be tried before 0.9.11.
