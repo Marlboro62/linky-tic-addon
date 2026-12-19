@@ -2,6 +2,18 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 0.9.11
+
+**Datenbank auf mehrere NAS gesichert, Eco-Devices live gelesen, laufender Tag in der Karte.** Enthält die Betas 1 bis 5.
+
+- **Direkte Sicherung über CIFS/SMB und NFS** (Tab État): die Ordneradresse angeben, `\\192.168.1.22\Partage\linky_tic` oder `192.168.1.22:/volume1/Partage/linky_tic`. Weder in Home Assistant noch auf dem Proxmox-Host muss etwas eingebunden werden.
+- **Mehrere Ziele**: bis zu 20 (Synology, OpenMediaVault, Windows, WebDAV, USB-Platte…), jedes mit eigener Häufigkeit und Anzahl an Kopien, gleichzeitig bedient. Fällt eines aus, werden die anderen trotzdem bedient; nach einer Stunde folgt ein neuer Versuch. Eine vorhandene WebDAV-Einstellung wird übernommen.
+- **Genaue Meldungen**: falsches Passwort, Freigabe nicht gefunden, fehlende Rechte, Platte voll, Kopie auf der lokalen Platte geblieben…
+- **Eco-Devices**: Er kann den ZLinky ersetzen. Aktueller Tarif, Farben von heute und morgen, Tarifoption und Vertragsleistung werden aus seiner Leistungsentität gelesen (Option `entite_sinsts`). Siehe Dokumentation.
+- **PRM von Hand eingegeben** (optionale Option `prm`), für Quellen, die sie nicht liefern.
+- **Laufender Tag ohne MQTT**: neuer Sensor `sensor.tic_linky_<PRM>_today` (kWh seit Mitternacht, Kosten, HC/HP, Farbe), alle 5 Minuten aktualisiert und von der Karte `content-card-linky-new` 0.19.0 gelesen.
+- **Menü für ein Profil ohne Administratorrechte weiterhin unsichtbar** nach dem Update: „In der Seitenleiste anzeigen“ auf der Add-on-Seite aus- und wieder einschalten oder Home Assistant neu starten.
+
 ## 0.9.11-beta5
 
 Beta: vor der 0.9.11 auszuprobieren.

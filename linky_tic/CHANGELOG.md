@@ -2,6 +2,18 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 0.9.11
+
+**Base sauvegardée sur plusieurs NAS, Eco-Devices lu en direct, journée en cours dans la carte.** Reprend les bêtas 1 à 5.
+
+- **Sauvegarde directe en CIFS/SMB et en NFS** (onglet État) : donnez l'adresse du dossier, `\\192.168.1.22\Partage\linky_tic` ou `192.168.1.22:/volume1/Partage/linky_tic`. Rien à monter dans Home Assistant ni sur l'hôte Proxmox.
+- **Plusieurs destinations** : jusqu'à 20 (Synology, OpenMediaVault, Windows, WebDAV, disque USB…), chacune avec sa fréquence et son nombre de copies, servies en même temps. Si l'une est en panne, les autres sont servies quand même et elle est retentée une heure plus tard. L'envoi WebDAV déjà réglé est repris.
+- **Messages précis** : mot de passe refusé, partage introuvable, droits insuffisants, disque plein, copie restée sur le disque local…
+- **Eco-Devices** : il peut remplacer le ZLinky. Le tarif en cours, la couleur du jour et celle de demain, l'option tarifaire et la puissance souscrite sont lus dans son entité de puissance (option `entite_sinsts`). Voir la documentation.
+- **PRM saisi à la main** (option `prm`, facultative), pour les sources qui ne le donnent pas.
+- **Journée en cours sans MQTT** : nouveau capteur `sensor.tic_linky_<PRM>_today` (kWh depuis minuit, coût, HC/HP, couleur), mis à jour toutes les 5 minutes et lu par la carte `content-card-linky-new` 0.19.0.
+- **Menu toujours invisible pour un profil non administrateur** après la mise à jour : désactivez puis réactivez « Afficher dans la barre latérale » sur la page de l'add-on, ou redémarrez Home Assistant.
+
 ## 0.9.11-beta5
 
 Bêta : à essayer avant la 0.9.11.

@@ -2,6 +2,18 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 0.9.11
+
+**Database backed up to several NAS, Eco-Devices read live, current day in the card.** Includes betas 1 to 5.
+
+- **Direct backup over CIFS/SMB and NFS** (État tab): enter the folder address, `\\192.168.1.22\Partage\linky_tic` or `192.168.1.22:/volume1/Partage/linky_tic`. Nothing to mount in Home Assistant or on the Proxmox host.
+- **Several destinations**: up to 20 (Synology, OpenMediaVault, Windows, WebDAV, USB drive…), each with its own frequency and number of copies, served at the same time. If one is down, the others are still served and it is retried an hour later. An existing WebDAV setting is kept.
+- **Precise messages**: wrong password, share not found, insufficient rights, disk full, copy left on the local disk…
+- **Eco-Devices**: it can replace the ZLinky. The current rate, today's and tomorrow's colours, the tariff option and the subscribed power are read from its power entity (`entite_sinsts` option). See the documentation.
+- **PRM entered by hand** (optional `prm` option), for sources that do not give it.
+- **Current day without MQTT**: new sensor `sensor.tic_linky_<PRM>_today` (kWh since midnight, cost, off-peak/peak, colour), updated every 5 minutes and read by the `content-card-linky-new` card 0.19.0.
+- **Menu still hidden for a non-administrator profile** after the update: turn “Show in sidebar” off and on again on the add-on page, or restart Home Assistant.
+
 ## 0.9.11-beta5
 
 Beta: to be tried before 0.9.11.

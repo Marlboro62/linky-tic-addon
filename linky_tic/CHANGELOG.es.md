@@ -2,6 +2,18 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 0.9.11
+
+**Base guardada en varios NAS, Eco-Devices leído en directo, día en curso en la tarjeta.** Incluye las betas 1 a 5.
+
+- **Copia directa por CIFS/SMB y NFS** (pestaña État): indica la dirección de la carpeta, `\\192.168.1.22\Partage\linky_tic` o `192.168.1.22:/volume1/Partage/linky_tic`. No hay que montar nada en Home Assistant ni en el host Proxmox.
+- **Varios destinos**: hasta 20 (Synology, OpenMediaVault, Windows, WebDAV, disco USB…), cada uno con su frecuencia y su número de copias, servidos a la vez. Si uno falla, los demás se sirven igualmente y se reintenta una hora después. Se conserva el envío WebDAV ya configurado.
+- **Mensajes precisos**: contraseña rechazada, recurso no encontrado, permisos insuficientes, disco lleno, copia que se quedó en el disco local…
+- **Eco-Devices**: puede sustituir al ZLinky. La tarifa actual, los colores de hoy y de mañana, la opción tarifaria y la potencia contratada se leen en su entidad de potencia (opción `entite_sinsts`). Consulta la documentación.
+- **PRM introducido a mano** (opción `prm`, facultativa), para las fuentes que no lo dan.
+- **Día en curso sin MQTT**: nuevo sensor `sensor.tic_linky_<PRM>_today` (kWh desde medianoche, coste, HC/HP, color), actualizado cada 5 minutos y leído por la tarjeta `content-card-linky-new` 0.19.0.
+- **Menú todavía invisible para un perfil no administrador** tras la actualización: desactiva y vuelve a activar «Mostrar en la barra lateral» en la página del complemento, o reinicia Home Assistant.
+
 ## 0.9.11-beta5
 
 Beta: para probar antes de la 0.9.11.
