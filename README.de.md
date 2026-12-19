@@ -180,6 +180,8 @@ Um Linky TIC ohne ZLinky auszuprobieren oder vorzuführen, mit **einem Jahr fikt
 
 **Updates**: **Add-on Store › ⋮ › Nach Updates suchen**, dann die neue Version installieren.
 
+**Betas ausprobieren** (optional): das Repository `https://github.com/Marlboro62/linky-tic-addon#beta` im Store hinzufügen. „Linky TIC (bêta)“ wird **neben** der stabilen Version installiert, mit eigener Datenbank und eigenen Einstellungen. Um nichts doppelt zu schreiben, veröffentlicht sie weder den Kartensensor noch die Energie-Statistiken, außer Sie aktivieren diese Optionen.
+
 **Zigbee2MQTT auf einem anderen Server**: Mit der Option `source: mqtt` liest Linky TIC den ZLinky **direkt aus dem Zigbee2MQTT-Topic** (standardmäßig `zigbee2mqtt/Lixee`), mit Broker und Zugangsdaten aus den Optionen `zlinky_mqtt_*`. Home Assistant wird weiterhin für Sensor, Energie-Statistiken und Benachrichtigungen genutzt.
 
 **Proxmox (LXC)**: Linky TIC mit einem Befehl und ohne Rückfragen in einem Container installieren, mit [linky-tic-proxmox](https://github.com/Marlboro62/linky-tic-proxmox/blob/main/README.de.md). Beim ersten Öffnen der Oberfläche fragt der Reiter **Configuration**, wo der ZLinky gelesen wird (Zigbee2MQTT oder Home Assistant); Home Assistant ist dort optional.
