@@ -7,7 +7,7 @@
 Beta: to be tried before 0.9.11.
 
 - **PRM entered by hand** (optional `prm` option): for sources that do not give the delivery point number, such as an Eco-Devices. The Linky card sensor and the MQTT export then use this number. Outside Home Assistant OS, the field is in the Configuration tab.
-- **Eco-Devices**: the documentation explains how to read its sensors instead of the ZLinky.
+- **Eco-Devices**: the current rate (peak or off-peak), today's and tomorrow's colours, the tariff option and the subscribed power are read from the power entity (“Téléinfo 1”, `entite_sinsts` option). The documentation explains how to read its sensors instead of the ZLinky.
 
 ## 0.9.11-beta3
 

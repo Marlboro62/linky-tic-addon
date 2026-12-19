@@ -38,6 +38,7 @@ from .mensuel import abonnement_du, ajouter_mois, bilan_mois, bilan_periode, con
 from .moteur import DemiHeure, Donnees, Jour, calculer
 from .offres import Catalogue, catalogue_valide
 from .prix import LignePrix
+from . import teleinfo as ti
 from .stge import couleur_demain, decoder_stge
 from .tarifs import (COULEUR_EN, COULEURS, INDEX_PAR_OPTION, PARIS, TARIFS, jour_tempo, lire_ltarf,
                      option_depuis_ngtf, pres_du_changement_de_jour)
@@ -96,6 +97,10 @@ class Service:
         self._contenu_cache: tuple[datetime, dict] | None = None  # partagé par l'export MQTT et les notifications
         self.source_etat: dict[str, Any] = {}  # source Zigbee2MQTT : connexion au broker
         self._option_detectee: str | None = None  # option lue dans NGTF (mémorisée en base)
+        # Eco-Devices : grandeurs lues dans les attributs de l'entité de puissance, faute d'entité qui les donne
+        self._par_teleinfo: set[str] = set()
+        self._teleinfo_jour: date | None = None  # dernier jour Tempo dont la couleur a été notée
+        self._teleinfo_demain: tuple[date, str | None] | None = None  # (jour Tempo de la lecture, couleur du suivant)
         self._rte_en_echec = False
         self.catalogue = Catalogue(Path(cfg.cache_catalogue) if cfg.cache_catalogue else None)
 
@@ -246,12 +251,16 @@ class Service:
         return bool(self.cfg.prm) and not self.cfg.mode_demo
 
     async def lire_etats_initiaux(self) -> None:
+        puissance: dict | None = None
         for s in await self.ha.etats():
             g = self._grandeur_de.get(s["entity_id"])
             if g:
                 self._noter_unite(g, (s.get("attributes") or {}).get("unit_of_measurement"))
                 self.instantane[g] = {"etat": s["state"], "instant": s.get("last_changed")}
                 self._noter_tic(s["state"], s.get("last_updated") or s.get("last_changed"))
+                self._par_teleinfo.discard(g)
+                if g == "sinsts":
+                    puissance = s
         await self.charger_option()
         await self.noter_ngtf(self.instantane.get("ngtf", {}).get("etat"))
         prm = self.instantane.get("prm", {}).get("etat")
@@ -259,6 +268,8 @@ class Service:
             self.prm = str(prm).strip()
         if self.puissance_kva is None:
             self.puissance_kva = nombre(self.instantane.get("pref", {}).get("etat"))
+        if puissance:
+            await self._lire_teleinfo(puissance)
         self.noter(f"Compteur {self.prm or 'PRM inconnu'}, puissance souscrite {self.puissance_kva or '?'} kVA")
 
     async def initialiser_grille(self) -> None:
@@ -357,7 +368,34 @@ class Service:
         if "unit_of_measurement" in (nouvel.get("attributes") or {}):
             self._noter_unite(g, nouvel["attributes"]["unit_of_measurement"])
         self._noter_tic(etat, nouvel.get("last_updated") or nouvel.get("last_changed"))
+        self._par_teleinfo.discard(g)
         await self._traiter_valeur(g, etat, instant, (d.get("old_state") or {}).get("state"))
+        if g == "sinsts":
+            await self._lire_teleinfo(nouvel)
+
+    async def _lire_teleinfo(self, entite: dict) -> None:
+        """Eco-Devices : tarif en cours, option, puissance souscrite et couleur de demain, lus dans les attributs de
+        l'entité de puissance. Une entité dédiée qui donne une valeur (entite_ltarf…) reste prioritaire."""
+        t = ti.lire(entite.get("attributes"))
+        quand = entite.get("last_updated") or entite.get("last_changed")
+        if not t:
+            return
+        instant = datetime.fromisoformat(quand) if quand else maintenant()
+        jt = jour_tempo(instant)
+        stable = not pres_du_changement_de_jour(instant)
+        if stable:
+            self._teleinfo_demain = (jt, t.demain)
+        for g, v in (("ngtf", t.ngtf), ("pref", t.pref), ("ltarf", t.ltarf)):
+            ancien = (self.instantane.get(g) or {}).get("etat")
+            if v is None or (g not in self._par_teleinfo and ancien not in (None, "", "unknown", "unavailable")):
+                continue
+            self._par_teleinfo.add(g)
+            # Le tarif change à 6 h, quand la couleur n'est pas encore sûre : il est noté une seconde fois dans la journée
+            if ancien == v and not (g == "ltarf" and stable and self._teleinfo_jour != jt):
+                continue
+            await self._traiter_valeur(g, v, instant, "")
+            if g == "ltarf" and stable:
+                self._teleinfo_jour = jt
 
     async def sur_valeurs_mqtt(self, valeurs: dict[str, str]) -> None:
         """Message du ZLinky lu dans Zigbee2MQTT : seules les valeurs qui ont changé sont enregistrées (Zigbee2MQTT
@@ -1446,7 +1484,9 @@ class Service:
 
         s = decoder_stge(v("stge"))
         ltarf = lire_ltarf(v("ltarf"))
-        demain, source_demain = couleur_demain(s, self.rte_couleurs, maintenant())
+        t_demain = self._teleinfo_demain
+        lue = t_demain[1] if t_demain and self.tempo and t_demain[0] == jour_tempo(maintenant()) else None
+        demain, source_demain = couleur_demain(s, self.rte_couleurs, maintenant(), lue)
         return {
             "prm": self.prm,
             "puissance_souscrite_kva": self.puissance_kva,
@@ -1454,7 +1494,7 @@ class Service:
             "ltarf": v("ltarf"),
             "tarif_en_cours": {"couleur": ltarf[0], "tarif": ltarf[1]} if ltarf else None,
             "ngtf": v("ngtf"),
-            "couleur_jour": s.couleur_jour if s else None,
+            "couleur_jour": s.couleur_jour if s else ltarf[0] if ltarf else None,
             "couleur_demain": demain,
             "couleur_demain_source": source_demain,
             "stge": s.__dict__ if s else None,

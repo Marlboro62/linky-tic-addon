@@ -165,14 +165,12 @@ Linky TIC lit des entités de Home Assistant : elles peuvent venir d'un autre le
 | `entite_easf01`, `entite_easf02` | total jour bleu HC, bleu HP |
 | `entite_easf03`, `entite_easf04` | total jour blanc HC, blanc HP |
 | `entite_easf05`, `entite_easf06` | total jour rouge HC, rouge HP |
-| `entite_sinsts` | puissance de la téléinfo (VA) |
-| `option_tarifaire` | `TEMPO` |
+| `entite_sinsts` | puissance de la téléinfo (VA), par exemple « Téléinfo 1 » |
 | `prm` | vos 14 chiffres (sur la facture) |
-| `puissance_souscrite_kva` | votre puissance souscrite |
 
-En heures creuses, `entite_easf01` est l'index HC et `entite_easf02` l'index HP, avec `option_tarifaire` sur `HC` ; en base, `entite_easf01` seul, avec `BASE`. Laissez `source` sur `ha`, gardez `entite_prm` et videz les autres options `entite_…` facultatives.
+En heures creuses, `entite_easf01` est l'index HC et `entite_easf02` l'index HP ; en base, `entite_easf01` seul. Laissez `source` sur `ha`, gardez `entite_prm` et videz les autres options `entite_…` facultatives.
 
-Les index en Wh sont convertis automatiquement et l'historique de Home Assistant est repris. Sans STGE ni LTARF, il n'y a ni tarif en cours ni couleur du jour en direct (la couleur des jours vient des index), et la courbe est calculée d'après les index. Une installation suit un seul compteur.
+Les index en Wh sont convertis automatiquement et l'historique de Home Assistant est repris. Avec un Eco-Devices, `entite_sinsts` suffit pour lire aussi, dans ses attributs, le tarif en cours (HP ou HC), la couleur du jour et celle de demain, l'option tarifaire et la puissance souscrite. `option_tarifaire` et `puissance_souscrite_kva`, si vous les remplissez, restent prioritaires. Avec une autre téléinfo, remplissez ces deux options ; sans LTARF, la couleur des jours vient des index. La couleur des jours d'avant l'installation vient aussi des index, et la courbe est calculée d'après les index. Une installation suit un seul compteur.
 
 ## Sauvegardes
 

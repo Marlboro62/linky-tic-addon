@@ -7,7 +7,7 @@
 Bêta : à essayer avant la 0.9.11.
 
 - **PRM saisi à la main** (option `prm`, facultative) : pour les sources qui ne donnent pas le numéro du point de livraison, comme un Eco-Devices. Le capteur de la carte Linky et l'export MQTT utilisent alors ce numéro. Hors Home Assistant OS, le champ est dans l'onglet Configuration.
-- **Eco-Devices** : la documentation explique comment lire ses capteurs à la place du ZLinky.
+- **Eco-Devices** : le tarif en cours (HP ou HC), la couleur du jour et celle de demain, l'option tarifaire et la puissance souscrite sont lus dans l'entité de puissance (« Téléinfo 1 », option `entite_sinsts`). La documentation explique comment lire ses capteurs à la place du ZLinky.
 
 ## 0.9.11-beta3
 

@@ -83,10 +83,13 @@ def decoder_stge(valeur: str | int | None) -> Stge | None:
 
 
 
-def couleur_demain(stge: Stge | None, rte: Mapping[date, str], maintenant: datetime) -> tuple[str | None, str | None]:
+def couleur_demain(stge: Stge | None, rte: Mapping[date, str], maintenant: datetime,
+                   teleinfo: str | None = None) -> tuple[str | None, str | None]:
     """Couleur du prochain jour Tempo (celui qui commence au prochain 6 h) et sa source :
-    « compteur » (STGE, reçue d'Enedis vers 20 h) d'abord, sinon « rte » (annonce publiée vers 10 h 40)."""
+    « compteur » (STGE ou DEMAIN de la téléinfo, reçue d'Enedis vers 20 h) d'abord, sinon « rte » (annonce publiée vers 10 h 40)."""
     if stge and stge.couleur_demain:
         return stge.couleur_demain, "compteur"
+    if teleinfo:
+        return teleinfo, "compteur"
     c = rte.get(jour_tempo(maintenant) + timedelta(days=1))
     return (c, "rte") if c else (None, None)
