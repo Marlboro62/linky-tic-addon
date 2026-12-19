@@ -51,7 +51,7 @@ class EcoDevices(FauxHA):
         return {}
 
 
-@pytest.mark.parametrize("prm, capteurs", [("", []), (PRM, [f"sensor.tic_linky_{PRM}_consumption"])])
+@pytest.mark.parametrize("prm, capteurs", [("", []), (PRM, [f"sensor.tic_linky_{PRM}_today", f"sensor.tic_linky_{PRM}_consumption"])])
 def test_eco_devices(monkeypatch, prm, capteurs):
     monkeypatch.setattr(svc, "aujourd_hui", lambda: date(2026, 12, 8))
     cfg = Config(prm=prm, option_tarifaire="TEMPO", puissance_souscrite_kva=9)

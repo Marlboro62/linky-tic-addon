@@ -122,6 +122,8 @@ type: custom:content-card-linky-new
 entity: sensor.tic_linky_<PRM>_consumption
 ```
 
+La journée en cours (kWh depuis minuit, coût, HC/HP, couleur) est dans un second capteur, `sensor.tic_linky_<PRM>_today`, mis à jour toutes les 5 minutes. La carte le trouve seule à partir de sa version 0.19.0, sans MQTT : laissez son option `today` vide.
+
 Un capteur existant d'une autre intégration n'est pas touché : les deux peuvent coexister le temps de comparer.
 
 ## Exports et Grafana
