@@ -203,6 +203,29 @@ https://github.com/Marlboro62/linky-tic-addon
 
 **Proxmox (LXC)**: ثبّت Linky TIC في حاوية، بأمر واحد ودون أي سؤال، باستخدام [linky-tic-proxmox](https://github.com/Marlboro62/linky-tic-proxmox/blob/main/README.ar.md). عند فتح الواجهة لأول مرة، يسأل تبويب **Configuration** من أين يُقرأ ZLinky (Zigbee2MQTT أو Home Assistant)؛ وHome Assistant هنا اختياري.
 
+**Docker (Home Assistant Container)**: من دون Supervisor، لا يستطيع Home Assistant تثبيت الإضافات. شغّل Linky TIC في حاوية خاصة به باستخدام ملف `docker-compose.yml` التالي:
+
+</div>
+
+```yaml
+services:
+  linky-tic:
+    image: ghcr.io/marlboro62/amd64-linky-tic:0.9.10  # Raspberry Pi 64-bit: aarch64-linky-tic
+    container_name: linky-tic
+    restart: unless-stopped  # required: Linky TIC restarts after a settings change
+    ports:
+      - "8099:8099"
+    volumes:
+      - ./linky-tic:/data
+```
+
+<div dir="rtl">
+
+- نفّذ `docker compose up -d` ثم افتح `http://ADDRESS:8099`: يسأل تبويب **Configuration** من أين يُقرأ ZLinky. بالنسبة إلى Home Assistant، أدخل عنوانه ورمز وصول طويل الأمد (يُنشأ من ملفك الشخصي).
+- تُكتب بقية خيارات الجدول أدناه في `linky-tic/options.json`، مثل `{"entite_easf01": "sensor.my_index"}` إذا كانت كياناتك تحمل أسماء أخرى؛ ثم نفّذ `docker compose restart`.
+- التحديث: ضع رقم [أحدث إصدار مستقر](https://github.com/Marlboro62/linky-tic-addon/releases/latest) في `image` ثم نفّذ `docker compose up -d` مجددًا. قد يشير الوسم `latest` إلى إصدار تجريبي.
+- الواجهة **بلا كلمة مرور**: أبقِ المنفذ 8099 داخل شبكتك المحلية.
+
 ---
 
 ## الإعداد (تبويب «الإعداد» في الإضافة)

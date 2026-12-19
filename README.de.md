@@ -184,6 +184,25 @@ Um Linky TIC ohne ZLinky auszuprobieren oder vorzuführen, mit **einem Jahr fikt
 
 **Proxmox (LXC)**: Linky TIC mit einem Befehl und ohne Rückfragen in einem Container installieren, mit [linky-tic-proxmox](https://github.com/Marlboro62/linky-tic-proxmox/blob/main/README.de.md). Beim ersten Öffnen der Oberfläche fragt der Reiter **Configuration**, wo der ZLinky gelesen wird (Zigbee2MQTT oder Home Assistant); Home Assistant ist dort optional.
 
+**Docker (Home Assistant Container)**: Ohne Supervisor kann Home Assistant keine Add-ons installieren. Linky TIC in einem eigenen Container starten, mit dieser `docker-compose.yml`:
+
+```yaml
+services:
+  linky-tic:
+    image: ghcr.io/marlboro62/amd64-linky-tic:0.9.10  # Raspberry Pi 64 Bit: aarch64-linky-tic
+    container_name: linky-tic
+    restart: unless-stopped  # erforderlich: Linky TIC startet nach geänderten Einstellungen neu
+    ports:
+      - "8099:8099"
+    volumes:
+      - ./linky-tic:/data
+```
+
+- `docker compose up -d` ausführen, dann `http://ADRESSE:8099` öffnen: Der Reiter **Configuration** fragt, wo der ZLinky gelesen wird. Für Home Assistant dessen Adresse und ein langlebiges Zugriffstoken angeben (im eigenen Profil zu erstellen).
+- Die übrigen Optionen der Tabelle unten stehen in `linky-tic/options.json`, zum Beispiel `{"entite_easf01": "sensor.mein_index"}`, wenn Ihre Entitäten anders heißen; danach `docker compose restart` ausführen.
+- Update: die Nummer der [neuesten stabilen Version](https://github.com/Marlboro62/linky-tic-addon/releases/latest) in `image` eintragen, dann erneut `docker compose up -d` ausführen. Das Tag `latest` kann eine Beta sein.
+- Die Oberfläche hat **kein Passwort**: Port 8099 nur im lokalen Netzwerk verwenden.
+
 ---
 
 ## Konfiguration (Reiter „Konfiguration“ des Add-ons)
