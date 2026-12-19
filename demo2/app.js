@@ -99,8 +99,6 @@ async function chargerEtat() {
   if (ETAT.eait != null) $("#nav-production").hidden = false;
   if (ETAT.autonome && ETAT.configure === false && !ETAT.mode_demo && !document.getElementById("config").classList.contains("actif")) ouvrir("config");
   $("#prm").textContent = ETAT.prm ? `PRM ${ETAT.prm} · ${nf(ETAT.puissance_souscrite_kva, 0)} kVA` : "";
-  const p = (el, lib, c) => { el.className = "pastille " + (c || ""); el.textContent = `${lib} : ${c ? LIB[c] : "non annoncé"}`; };
-  $("#p-jour").hidden = $("#p-demain").hidden = horsTempo();
   // Légendes des graphiques et titres : sans couleur hors Tempo
   document.querySelectorAll(".legende i[class^='c-']").forEach((i) => {
     const [, c, t] = i.className.split("-"), sp = i.parentElement;
@@ -116,15 +114,56 @@ async function chargerEtat() {
     o.textContent = `${o.value.toUpperCase()} ${LIB_OPT[o.value] || "(non utilisé)"}`;
   });
   $("#titre-repartition").parentElement.hidden = ETAT.option === "BASE";  // une seule série : rien à répartir
-  p($("#p-jour"), "Aujourd'hui", ETAT.couleur_jour);
-  p($("#p-demain"), "Demain", ETAT.couleur_demain);
-  if (ETAT.couleur_demain_source === "rte") {
-    $("#p-demain").textContent += " (annonce RTE)";
-    $("#p-demain").title = "Couleur annoncée par RTE ; le compteur la recevra d'Enedis vers 20 h.";
-  } else $("#p-demain").title = ETAT.couleur_demain ? "Couleur reçue par le compteur (STGE)." : "Pas encore annoncée : RTE la publie vers 10 h 40, le compteur la reçoit vers 20 h.";
-  $("#p-tarif").textContent = ETAT.ltarf || "—";
-  $("#p-sinsts").textContent = `${nf(ETAT.sinsts_va, 0)} VA`;
+  entete();
   bandeauAccueil();
+}
+// En-tête : TIC en ligne, capsule Tempo, tarif en cours, charge de la puissance, liseré à la couleur du jour
+const icone = (n) => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+function entete() {
+  const T = !horsTempo(), jour = T ? ETAT.couleur_jour : null, demain = T ? ETAT.couleur_demain : null, rte = ETAT.couleur_demain_source === "rte";
+  const tic = $("#p-tic");
+  tic.hidden = ETAT.tic_en_ligne === undefined;
+  tic.classList.toggle("ko", !ETAT.tic_en_ligne);
+  tic.lastElementChild.innerHTML = ETAT.tic_en_ligne ? '<span class="long">TIC en ligne</span><span class="court">En ligne</span>' : "TIC hors ligne";
+  tic.title = ETAT.tic_derniere ? `Dernière valeur reçue le ${new Date(ETAT.tic_derniere).toLocaleString("fr-FR")}` : "";
+  const c = (lib, x) => `<i class="puce ${x || "AUCUNE"}"></i>${lib} <b>${x ? LIB[x] : "non annoncé"}</b>`;
+  $("#p-tempo").hidden = !T;
+  $("#p-tempo").className = `capsule ${jour || ""}`;
+  $("#p-jour").innerHTML = c("Aujourd'hui", jour);
+  $("#p-demain").innerHTML = c("Demain", demain) + (demain && rte ? ' <small class="long">RTE</small>' : "");
+  $("#p-demain").title = !demain ? "Pas encore annoncée : RTE la publie vers 10 h 40, le compteur la reçoit vers 20 h."
+    : rte ? "Couleur annoncée par RTE ; le compteur la recevra d'Enedis vers 20 h." : "Couleur reçue par le compteur.";
+  document.documentElement.style.setProperty("--lisere", jour ? `var(--${jour.toLowerCase()}-hp)` : "var(--accent)");
+  const tc = ETAT.tarif_en_cours, brut = (ETAT.ltarf || "").trim(), creuse = tc ? tc.tarif === "HC" : /\bHC\b|CREUSE/i.test(brut);
+  $("#p-tarif").innerHTML = !brut ? "—" : icone(ETAT.option === "BASE" ? "eclair" : creuse ? "lune" : "soleil")
+    + (tc && T ? `<span>${tc.tarif}<span class="long"> ${LIB[tc.couleur]}</span></span>` : `<span>${esc(brut)}</span>`);
+  $("#p-tarif").title = creuse ? "Heures creuses" : "Tarif en cours";
+  const va = ETAT.sinsts_va, kva = ETAT.puissance_souscrite_kva, part = va != null && kva ? (va / (kva * 1000)) * 100 : null, jauge = $("#p-sinsts");
+  $("#p-va").textContent = `${nf(va, 0)} VA`;
+  $("#p-part").textContent = part === null ? "" : ` · ${nf(part, 0)} %`;
+  jauge.title = part === null ? "Puissance instantanée" : `${nf(part, 0)} % de la puissance souscrite (${nf(kva, Number.isInteger(kva) ? 0 : 1)} kVA)`;
+  jauge.style.setProperty("--p", `${Math.min(100, part || 0)}%`);
+  jauge.style.setProperty("--c", part < 60 ? "var(--accent)" : part < 85 ? "var(--alerte)" : "var(--erreur)");
+  $("#choix-entete").hidden = !ETAT.mode_demo;
+}
+// Pastilles d'alerte des onglets : rouge sur Réseau (EcoWatt, jour PP, demain rouge, panne Enedis), jaune sur État (TIC, sauvegardes)
+async function alertes() {
+  const auj = iso(new Date()), dem = iso(new Date(Date.now() + 864e5)), R = [], E = [];
+  const s = (await api("api/signaux").catch(() => ({}))).sources || {}, quand = (j) => (j === auj ? "aujourd'hui" : "demain");
+  for (const j of s.ecowatt?.donnees?.jours || []) if ((j.jour === auj || j.jour === dem) && j.niveau >= 2) R.push(`EcoWatt ${j.niveau >= 3 ? "rouge" : "orange"} ${quand(j.jour)}`);
+  for (const j of s.pp?.donnees?.jours || []) if ((j.jour === auj || j.jour === dem) && j.statut === "pp") R.push(`Jour de pointe (PP) ${quand(j.jour)}`);
+  if (!horsTempo() && ETAT?.couleur_demain === "ROUGE") R.push("Demain : jour rouge");
+  if ((s.enedis?.donnees?.services || []).some((x) => x.statut === "down")) R.push("Un service Enedis est en panne");
+  if (ETAT && !ETAT.lecture_seule) {
+    if (ETAT.tic_en_ligne === false) E.push("TIC hors ligne");
+    for (const d of (await api("api/sauvegardes").catch(() => ({}))).destinations || []) if (d.erreur) E.push(`Sauvegarde en échec : ${d.nom || d.type}`);
+  }
+  // Démo : les pastilles sont montrées même sans alerte
+  if (ETAT?.mode_demo) { if (!R.length) R.push("Exemple d'alerte (mode démo)"); if (!E.length) E.push("Exemple d'alerte (mode démo)"); }
+  for (const [o, l, n] of [["reseau", R, "rouge"], ["etat", E, "jaune"]]) {
+    const b = $(`nav [data-onglet="${o}"]`), tete = b.closest(".groupe")?.querySelector(".tete");
+    for (const x of [b, tete]) if (x) { if (l.length) { x.dataset.alerte = n; x.title = l.join(" · "); } else { delete x.dataset.alerte; x.title = ""; } }
+  }
 }
 // Bandeau d'accueil et anneau de puissance
 function bandeauAccueil() {
@@ -1304,13 +1343,45 @@ $("#cf-enregistrer").onclick = async () => {
 const VUES = { production, accueil, conso, mois, offres, comparatif: comparatifVue, reseau: reseauVue, exports: exportsVue, jours, courbe, puissance, prix, etat, config };
 function ouvrir(nom) {
   if (ETAT?.lecture_seule && $(`nav [data-onglet="${nom}"]`)?.classList.contains("admin")) nom = "accueil";
-  document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("actif", b.dataset.onglet === nom));
+  document.querySelectorAll("nav [data-onglet]").forEach((b) => b.classList.toggle("actif", b.dataset.onglet === nom));
+  document.querySelectorAll("nav .groupe").forEach((g) => g.classList.toggle("actif", !!g.querySelector(".menu .actif")));
+  fermerMenus();
+  if (document.documentElement.dataset.entete === "A") {  // barre plus large que l'écran : l'onglet choisi reste visible
+    const n = $("nav"), b = $("nav [data-onglet].actif");
+    if (b && n.scrollWidth > n.clientWidth) n.scrollLeft = b.offsetLeft - (n.clientWidth - b.offsetWidth) / 2;
+  }
   document.querySelectorAll(".onglet").forEach((s) => s.classList.toggle("actif", s.id === nom));
   // « #/etat » et non « #etat » : aucune section ne porte cet identifiant, le navigateur ne fait donc pas défiler la page
   history.replaceState(null, "", `#/${nom}`);
   VUES[nom]().catch((e) => console.error(e));
 }
-document.querySelectorAll("nav button").forEach((b) => b.onclick = () => ouvrir(b.dataset.onglet));
+document.querySelectorAll("nav [data-onglet]").forEach((b) => b.onclick = () => ouvrir(b.dataset.onglet));
+// Version B : menus déroulants (clic, Échap, clic ailleurs ; flèches pour passer d'une entrée à l'autre)
+function fermerMenus(sauf) {
+  document.querySelectorAll("nav .groupe.ouvert").forEach((g) => {
+    if (g !== sauf) { g.classList.remove("ouvert"); g.querySelector(".tete").setAttribute("aria-expanded", "false"); }
+  });
+}
+document.querySelectorAll("nav .groupe").forEach((g) => {
+  const tete = g.querySelector(".tete");
+  tete.onclick = () => { fermerMenus(g); tete.setAttribute("aria-expanded", String(g.classList.toggle("ouvert"))); };
+  g.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape") { fermerMenus(); tete.focus(); return; }
+    if (!g.classList.contains("ouvert") || !["ArrowDown", "ArrowUp"].includes(ev.key)) return;
+    ev.preventDefault();
+    const l = [...g.querySelectorAll(".menu button")].filter((b) => b.offsetParent), i = l.indexOf(document.activeElement);
+    l[(i + (ev.key === "ArrowDown" ? 1 : -1) + l.length + (i < 0 && ev.key === "ArrowUp" ? 1 : 0)) % l.length]?.focus();
+  });
+});
+document.addEventListener("click", (ev) => { if (!ev.target.closest("nav .groupe")) fermerMenus(); });
+// Démo : essai des deux en-têtes
+function choisirEntete(v) {
+  document.documentElement.dataset.entete = v;
+  fermerMenus();
+  document.querySelectorAll("#choix-entete button").forEach((b) => b.classList.toggle("actif", b.dataset.v === v));
+}
+document.querySelectorAll("#choix-entete button").forEach((b) => b.onclick = () => { localStorage.setItem("linky_tic_entete", b.dataset.v); choisirEntete(b.dataset.v); });
+choisirEntete(document.documentElement.dataset.entete);
 $("#j-charger").onclick = () => jours();
 $("#j-csv").onclick = exporterCsv;
 $("#c-jour").onchange = () => courbe();
@@ -1320,17 +1391,23 @@ const etatPret = chargerEtat().catch(() => {});
 // Onglet Production : affiché dès qu'une production est relevée (index EAIT en direct ou historique importé)
 api("api/production").then((p) => { if (p.disponible) $("#nav-production").hidden = false; }).catch(() => {});  // l'option du compteur (Tempo, base, HC) règle les écrans
 setInterval(() => chargerEtat().catch(() => {}), 30000);
+etatPret.then(alertes).catch((e) => console.error(e));
+setInterval(() => alertes().catch(() => {}), 300000);
 
 /* ------------------------------------------------------------ thème */
-function marquerTheme() {
-  const choix = document.documentElement.dataset.choixTheme || "auto";
-  document.querySelectorAll("#theme button").forEach((b) => b.classList.toggle("actif", b.dataset.theme === choix));
+const THEMES = { auto: ["auto", "automatique"], sombre: ["lune", "sombre"], clair: ["soleil", "clair"] };
+{
+  // Un seul bouton : automatique → sombre → clair
+  const ordre = Object.keys(THEMES), choix = document.documentElement.dataset.choixTheme || "auto", t = $("#theme");
+  const suivant = ordre[(ordre.indexOf(choix) + 1) % ordre.length];
+  t.innerHTML = icone((THEMES[choix] || THEMES.auto)[0]);
+  t.title = `Thème ${(THEMES[choix] || THEMES.auto)[1]} (cliquer : ${THEMES[suivant][1]})`;
+  t.setAttribute("aria-label", t.title);
+  t.onclick = () => {
+    localStorage.setItem("linky_tic_theme", suivant);
+    location.reload();  // les graphiques sont redessinés avec les couleurs du thème
+  };
 }
-document.querySelectorAll("#theme button").forEach((b) => b.onclick = () => {
-  localStorage.setItem("linky_tic_theme", b.dataset.theme);
-  location.reload();  // les graphiques sont redessinés avec les couleurs du thème
-});
-marquerTheme();
 
 /* ------------------------------------------------------------ corrections de la base */
 const postJson = (o) => ({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(o) });
