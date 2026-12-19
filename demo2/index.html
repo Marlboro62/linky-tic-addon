@@ -17,9 +17,6 @@
     }
     document.documentElement.dataset.theme = t;
     document.documentElement.dataset.choixTheme = choix;
-    // En-tête : A (tous les onglets) ou B (onglets groupés), au choix dans la démo
-    var v = (/[?&]entete=([AB])/.exec(location.search) || [])[1] || localStorage.getItem("linky_tic_entete");
-    document.documentElement.dataset.entete = v === "B" ? "B" : "A";
   })();
 </script>
 </head>
@@ -44,15 +41,13 @@
   <symbol id="i-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></symbol>
   <symbol id="i-bas" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
 </svg>
-<div id="choix-entete" class="choix-entete" hidden>En-tête à l'essai :
-  <button data-v="A">A · barre complète</button><button data-v="B">B · onglets groupés</button></div>
 <header>
-  <div class="marque"><svg class="ic eclair" aria-hidden="true"><use href="#i-eclair"/></svg> Linky TIC <small id="prm"></small></div>
+  <div class="marque"><svg class="ic eclair" aria-hidden="true"><use href="#i-eclair"/></svg> Linky TIC</div>
   <div class="pastilles">
     <span class="tic" id="p-tic" hidden><i></i><span></span></span>
     <span class="capsule" id="p-tempo" hidden><span id="p-jour"></span><span class="fleche" aria-hidden="true">→</span><span id="p-demain"></span></span>
     <span class="pastille neutre" id="p-tarif">—</span>
-    <span class="pastille neutre jauge" id="p-sinsts"><span><b id="p-va">— VA</b><span id="p-part"></span></span><span class="piste"><i></i></span></span>
+    <span class="pastille neutre jauge" id="p-sinsts"><b id="p-va">— VA</b><span class="piste"><i></i></span></span>
     <span class="pastille neutre" id="p-lecture" title="Votre profil Home Assistant n'est pas administrateur : consultation seule." hidden>🔒 Lecture seule</span>
     <button class="theme" id="theme" type="button"></button>
   </div>

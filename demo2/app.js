@@ -98,7 +98,6 @@ async function chargerEtat() {
   $("#nav-config").hidden = !ETAT.autonome || ETAT.mode_demo;
   if (ETAT.eait != null) $("#nav-production").hidden = false;
   if (ETAT.autonome && ETAT.configure === false && !ETAT.mode_demo && !document.getElementById("config").classList.contains("actif")) ouvrir("config");
-  $("#prm").textContent = ETAT.prm ? `PRM ${ETAT.prm} · ${nf(ETAT.puissance_souscrite_kva, 0)} kVA` : "";
   // Légendes des graphiques et titres : sans couleur hors Tempo
   document.querySelectorAll(".legende i[class^='c-']").forEach((i) => {
     const [, c, t] = i.className.split("-"), sp = i.parentElement;
@@ -124,27 +123,25 @@ function entete() {
   const tic = $("#p-tic");
   tic.hidden = ETAT.tic_en_ligne === undefined;
   tic.classList.toggle("ko", !ETAT.tic_en_ligne);
-  tic.lastElementChild.innerHTML = ETAT.tic_en_ligne ? '<span class="long">TIC en ligne</span><span class="court">En ligne</span>' : "TIC hors ligne";
-  tic.title = ETAT.tic_derniere ? `Dernière valeur reçue le ${new Date(ETAT.tic_derniere).toLocaleString("fr-FR")}` : "";
+  tic.lastElementChild.textContent = ETAT.tic_en_ligne ? "En ligne" : "Hors ligne";
+  tic.title = "TIC du compteur. " + (ETAT.tic_derniere ? `Dernière valeur reçue le ${new Date(ETAT.tic_derniere).toLocaleString("fr-FR")}.` : "");
   const c = (lib, x) => `<i class="puce ${x || "AUCUNE"}"></i>${lib} <b>${x ? LIB[x] : "non annoncé"}</b>`;
   $("#p-tempo").hidden = !T;
   $("#p-tempo").className = `capsule ${jour || ""}`;
   $("#p-jour").innerHTML = c("Aujourd'hui", jour);
-  $("#p-demain").innerHTML = c("Demain", demain) + (demain && rte ? ' <small class="long">RTE</small>' : "");
+  $("#p-demain").innerHTML = c("Demain", demain);
   $("#p-demain").title = !demain ? "Pas encore annoncée : RTE la publie vers 10 h 40, le compteur la reçoit vers 20 h."
     : rte ? "Couleur annoncée par RTE ; le compteur la recevra d'Enedis vers 20 h." : "Couleur reçue par le compteur.";
   document.documentElement.style.setProperty("--lisere", jour ? `var(--${jour.toLowerCase()}-hp)` : "var(--accent)");
   const tc = ETAT.tarif_en_cours, brut = (ETAT.ltarf || "").trim(), creuse = tc ? tc.tarif === "HC" : /\bHC\b|CREUSE/i.test(brut);
   $("#p-tarif").innerHTML = !brut ? "—" : icone(ETAT.option === "BASE" ? "eclair" : creuse ? "lune" : "soleil")
-    + (tc && T ? `<span>${tc.tarif}<span class="long"> ${LIB[tc.couleur]}</span></span>` : `<span>${esc(brut)}</span>`);
+    + (tc && T ? `<span>${tc.tarif}</span>` : `<span>${esc(brut)}</span>`);
   $("#p-tarif").title = creuse ? "Heures creuses" : "Tarif en cours";
   const va = ETAT.sinsts_va, kva = ETAT.puissance_souscrite_kva, part = va != null && kva ? (va / (kva * 1000)) * 100 : null, jauge = $("#p-sinsts");
   $("#p-va").textContent = `${nf(va, 0)} VA`;
-  $("#p-part").textContent = part === null ? "" : ` · ${nf(part, 0)} %`;
   jauge.title = part === null ? "Puissance instantanée" : `${nf(part, 0)} % de la puissance souscrite (${nf(kva, Number.isInteger(kva) ? 0 : 1)} kVA)`;
   jauge.style.setProperty("--p", `${Math.min(100, part || 0)}%`);
   jauge.style.setProperty("--c", part < 60 ? "var(--accent)" : part < 85 ? "var(--alerte)" : "var(--erreur)");
-  $("#choix-entete").hidden = !ETAT.mode_demo;
 }
 // Pastilles d'alerte des onglets : rouge sur Réseau (EcoWatt, jour PP, demain rouge, panne Enedis), jaune sur État (TIC, sauvegardes)
 async function alertes() {
@@ -1346,17 +1343,13 @@ function ouvrir(nom) {
   document.querySelectorAll("nav [data-onglet]").forEach((b) => b.classList.toggle("actif", b.dataset.onglet === nom));
   document.querySelectorAll("nav .groupe").forEach((g) => g.classList.toggle("actif", !!g.querySelector(".menu .actif")));
   fermerMenus();
-  if (document.documentElement.dataset.entete === "A") {  // barre plus large que l'écran : l'onglet choisi reste visible
-    const n = $("nav"), b = $("nav [data-onglet].actif");
-    if (b && n.scrollWidth > n.clientWidth) n.scrollLeft = b.offsetLeft - (n.clientWidth - b.offsetWidth) / 2;
-  }
   document.querySelectorAll(".onglet").forEach((s) => s.classList.toggle("actif", s.id === nom));
   // « #/etat » et non « #etat » : aucune section ne porte cet identifiant, le navigateur ne fait donc pas défiler la page
   history.replaceState(null, "", `#/${nom}`);
   VUES[nom]().catch((e) => console.error(e));
 }
 document.querySelectorAll("nav [data-onglet]").forEach((b) => b.onclick = () => ouvrir(b.dataset.onglet));
-// Version B : menus déroulants (clic, Échap, clic ailleurs ; flèches pour passer d'une entrée à l'autre)
+// Menus déroulants (clic, Échap, clic ailleurs ; flèches pour passer d'une entrée à l'autre)
 function fermerMenus(sauf) {
   document.querySelectorAll("nav .groupe.ouvert").forEach((g) => {
     if (g !== sauf) { g.classList.remove("ouvert"); g.querySelector(".tete").setAttribute("aria-expanded", "false"); }
@@ -1374,14 +1367,6 @@ document.querySelectorAll("nav .groupe").forEach((g) => {
   });
 });
 document.addEventListener("click", (ev) => { if (!ev.target.closest("nav .groupe")) fermerMenus(); });
-// Démo : essai des deux en-têtes
-function choisirEntete(v) {
-  document.documentElement.dataset.entete = v;
-  fermerMenus();
-  document.querySelectorAll("#choix-entete button").forEach((b) => b.classList.toggle("actif", b.dataset.v === v));
-}
-document.querySelectorAll("#choix-entete button").forEach((b) => b.onclick = () => { localStorage.setItem("linky_tic_entete", b.dataset.v); choisirEntete(b.dataset.v); });
-choisirEntete(document.documentElement.dataset.entete);
 $("#j-charger").onclick = () => jours();
 $("#j-csv").onclick = exporterCsv;
 $("#c-jour").onchange = () => courbe();

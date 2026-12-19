@@ -2,7 +2,7 @@ name: Tests et construction
 
 on:
   push:
-    branches: [main]
+    branches: [main, beta]  # beta : versions d'essai, proposées seulement à ceux qui ajoutent le dépôt « …#beta »
   pull_request:
   workflow_dispatch:
 
@@ -79,7 +79,7 @@ jobs:
   # une version déjà publiée n'est jamais écrasée, il faut changer la version de config.yaml pour en publier une autre.
   publication:
     needs: construction
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/beta')
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -126,7 +126,7 @@ jobs:
           provenance: false
           tags: |
             ${{ steps.v.outputs.image }}:${{ steps.v.outputs.version }}
-            ${{ steps.v.outputs.image }}:latest
+            ${{ github.ref == 'refs/heads/main' && format('{0}:latest', steps.v.outputs.image) || '' }}
           labels: |
             io.hass.version=${{ steps.v.outputs.version }}
             io.hass.arch=${{ matrix.arch }}

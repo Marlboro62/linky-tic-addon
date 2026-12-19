@@ -199,6 +199,8 @@ https://github.com/Marlboro62/linky-tic-addon
 
 **التحديثات**: **متجر الإضافات › ⋮ › البحث عن تحديثات**، ثم ثبّت الإصدار الجديد.
 
+**تجربة الإصدارات التجريبية** (اختياري): أضف المستودع `https://github.com/Marlboro62/linky-tic-addon#beta` في المتجر. يُثبَّت «Linky TIC (bêta)» **إلى جانب** الإصدار المستقر، بقاعدة بيانات وإعدادات خاصة به. ولتجنب الكتابة المزدوجة، لا ينشر مستشعر البطاقة ولا إحصاءات الطاقة إلا إذا فعّلت هذين الخيارين.
+
 **Zigbee2MQTT على خادم آخر**: مع الخيار `source: mqtt`، يقرأ Linky TIC جهاز ZLinky **مباشرةً من موضوع Zigbee2MQTT** (افتراضيًا `zigbee2mqtt/Lixee`)، باستخدام الوسيط وبيانات الدخول من خيارات `zlinky_mqtt_*`. يبقى Home Assistant مستخدمًا للمستشعر وإحصاءات الطاقة والإشعارات.
 
 **Proxmox (LXC)**: ثبّت Linky TIC في حاوية، بأمر واحد ودون أي سؤال، باستخدام [linky-tic-proxmox](https://github.com/Marlboro62/linky-tic-proxmox/blob/main/README.ar.md). عند فتح الواجهة لأول مرة، يسأل تبويب **Configuration** من أين يُقرأ ZLinky (Zigbee2MQTT أو Home Assistant)؛ وHome Assistant هنا اختياري.
