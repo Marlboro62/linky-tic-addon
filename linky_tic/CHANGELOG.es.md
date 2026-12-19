@@ -2,6 +2,12 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 0.9.11-beta5
+
+Beta: para probar antes de la 0.9.11.
+
+- **Día en curso sin MQTT**: nuevo sensor `sensor.tic_linky_<PRM>_today`, con el consumo desde medianoche, su coste, el detalle HC/HP y el color, actualizado cada 5 minutos. La tarjeta `content-card-linky-new` 0.19.0 lo encuentra sola.
+
 ## 0.9.11-beta4
 
 Beta: para probar antes de la 0.9.11.

@@ -210,4 +210,27 @@ def construire_attributs(
     return hier_kwh, attributs
 
 
-__all__ = ["construire_attributs", "courbes", "evolution", "jour_tempo"]
+def attributs_jour(r: Mapping[str, Any], prm: str) -> dict[str, Any]:
+    """Attributs du capteur de la journée en cours (mêmes noms que l'entité MQTT « Consommation aujourd'hui »)."""
+    def arrondi(cle: str, n: int) -> float | None:
+        return None if r.get(cle) is None else round(r[cle], n)
+
+    heure = r.get("pmax_heure")
+    return {
+        "unit_of_measurement": "kWh",
+        "device_class": "energy",
+        "icon": "mdi:lightning-bolt",
+        "friendly_name": f"Linky {prm} (TIC) aujourd'hui",
+        "jour": r["jour"].isoformat(),
+        "hc_kwh": arrondi("hc_kwh", 3),
+        "hp_kwh": arrondi("hp_kwh", 3),
+        "cout": arrondi("cout", 2),
+        "cout_hc": arrondi("cout_hc", 2),
+        "cout_hp": arrondi("cout_hp", 2),
+        "couleur": r.get("couleur"),
+        "pmax_va": r.get("pmax_va"),
+        "pmax_heure": heure.astimezone(PARIS).strftime("%Y-%m-%dT%H:%M:00") if heure else None,
+    }
+
+
+__all__ = ["attributs_jour", "construire_attributs", "courbes", "evolution", "jour_tempo"]

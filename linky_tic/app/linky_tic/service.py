@@ -33,7 +33,7 @@ from . import rte
 from . import signaux as sg
 from . import sauvegarde as sv
 from .catalogue_offres import valider
-from .format_carte import construire_attributs
+from .format_carte import attributs_jour, construire_attributs
 from .mensuel import abonnement_du, ajouter_mois, bilan_mois, bilan_periode, contrat_du
 from .moteur import DemiHeure, Donnees, Jour, calculer
 from .offres import Catalogue, catalogue_valide
@@ -1398,6 +1398,20 @@ class Service:
             return n if n.startswith("sensor.") else f"sensor.{n}"
         return f"sensor.tic_linky_{self.prm or 'inconnu'}_consumption"
 
+    @property
+    def nom_capteur_jour(self) -> str:
+        """Journée en cours : sensor.tic_linky_<PRM>_today, à côté du capteur de consommation."""
+        return f"{self.nom_capteur.removesuffix('_consumption')}_today"
+
+    async def etat_aujourdhui(self) -> tuple[float, dict[str, Any]] | None:
+        """(état, attributs) de la journée en cours ; None sans relevé depuis minuit. Capteur à part : mis à jour toutes
+        les 5 minutes, il évite de réécrire à chaque fois tout l'historique de la carte dans la base de Home Assistant."""
+        auj = aujourd_hui()
+        r = next(iter(await self.base.jours(auj, auj)), None)
+        if not r or r["total_kwh"] is None:
+            return None
+        return round(r["total_kwh"], 2), attributs_jour(r, self.prm or "")
+
     async def jours_modele(self, debut: date, fin: date) -> dict[date, Jour]:
         out = {}
         for r in await self.base.jours(debut, fin):
@@ -1427,7 +1441,10 @@ class Service:
         if self.cfg.publier_capteur and self.prm:
             etat, attributs = await self.attributs_carte()
             try:
-                await self.ha.ecrire_etat(self.nom_capteur, etat, attributs)
+                jour = await self.etat_aujourdhui()
+                if jour:
+                    await self.ha.ecrire_etat(self.nom_capteur_jour, *jour)
+                await self.ha.ecrire_etat(self.nom_capteur, etat, {**attributs, "today_entity": self.nom_capteur_jour})
             except ErreurHA as e:
                 self.noter(str(e), "erreur")
         if self.cfg.publier_statistiques:

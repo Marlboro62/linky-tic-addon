@@ -2,6 +2,12 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 0.9.11-beta5
+
+Bêta : à essayer avant la 0.9.11.
+
+- **Journée en cours sans MQTT** : nouveau capteur `sensor.tic_linky_<PRM>_today`, avec la consommation depuis minuit, son coût, le détail HC/HP et la couleur, mis à jour toutes les 5 minutes. La carte `content-card-linky-new` 0.19.0 le trouve seule.
+
 ## 0.9.11-beta4
 
 Bêta : à essayer avant la 0.9.11.
