@@ -2,6 +2,16 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 0.9.12-beta1
+
+Bêta : à essayer avant la 0.9.12. **Nouvel affichage.**
+
+- **Onglets regroupés** : cinq entrées au lieu de treize (Tableau de bord, Mes données, Contrat, Réseau, Système), avec menus déroulants. Tout tient sur un téléphone.
+- **En-tête** : couleur Tempo du jour et du lendemain, état de la TIC, tarif en cours et charge par rapport à la puissance souscrite. Un seul bouton pour le thème. Le PRM est dans l'onglet État.
+- **Pastilles d'alerte** : rouge sur Réseau (EcoWatt, jour de pointe, demain rouge, panne Enedis), jaune sur Système (TIC hors ligne, sauvegarde en échec).
+- **Tableau de bord** : message d'accueil, jauge de puissance, saison Tempo, tendances, heures creuses rayées et ligne de moyenne sur le graphique.
+- **Branche bêta** : les bêtas ne sont plus proposées à tout le monde. Cette version s'installe à côté de la version stable ; `publier_capteur` et `publier_statistiques` y sont désactivés par défaut.
+
 ## 0.9.11
 
 **Base sauvegardée sur plusieurs NAS, Eco-Devices lu en direct, journée en cours dans la carte.** Reprend les bêtas 1 à 5.

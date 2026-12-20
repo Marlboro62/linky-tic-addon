@@ -2,6 +2,16 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 0.9.12-beta1
+
+Beta: para probar antes de la 0.9.12. **Nuevo aspecto.**
+
+- **Pestañas agrupadas**: cinco entradas en vez de trece (Tableau de bord, Mes données, Contrat, Réseau, Système), con menús desplegables. Todo cabe en un teléfono.
+- **Cabecera**: color Tempo de hoy y de mañana, estado de la TIC, tarifa actual y carga respecto a la potencia contratada. Un solo botón para el tema. El PRM está en la pestaña État.
+- **Puntos de alerta**: rojo en Réseau (EcoWatt, día de punta, mañana rojo, avería de Enedis), amarillo en Système (TIC desconectada, copia fallida).
+- **Panel**: saludo, indicador de potencia, temporada Tempo, tendencias, horas valle rayadas y línea de media en el gráfico.
+- **Rama beta**: las betas ya no se ofrecen a todos. Esta versión se instala junto a la estable; `publier_capteur` y `publier_statistiques` están desactivados por defecto.
+
 ## 0.9.11
 
 **Base guardada en varios NAS, Eco-Devices leído en directo, día en curso en la tarjeta.** Incluye las betas 1 a 5.

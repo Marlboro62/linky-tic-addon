@@ -2,6 +2,16 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 0.9.12-beta1
+
+Beta: to try before 0.9.12. **New look.**
+
+- **Grouped tabs**: five entries instead of thirteen (Tableau de bord, Mes données, Contrat, Réseau, Système), with drop-down menus. Everything fits on a phone.
+- **Header**: today's and tomorrow's Tempo colours, TIC status, current rate and load against the subscribed power. A single theme button. The PRM is in the État tab.
+- **Alert dots**: red on Réseau (EcoWatt, peak day, red day tomorrow, Enedis outage), yellow on Système (TIC offline, failed backup).
+- **Dashboard**: greeting, power gauge, Tempo season, trends, hatched off-peak hours and an average line on the chart.
+- **Beta branch**: betas are no longer offered to everyone. This version installs next to the stable one; `publier_capteur` and `publier_statistiques` are off by default.
+
 ## 0.9.11
 
 **Database backed up to several NAS, Eco-Devices read live, current day in the card.** Includes betas 1 to 5.

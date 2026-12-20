@@ -2,6 +2,16 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 0.9.12-beta1
+
+Beta: vor der 0.9.12 auszuprobieren. **Neue Oberfläche.**
+
+- **Gruppierte Tabs**: fünf Einträge statt dreizehn (Tableau de bord, Mes données, Contrat, Réseau, Système) mit Aufklappmenüs. Alles passt auf ein Telefon.
+- **Kopfzeile**: Tempo-Farbe von heute und morgen, TIC-Status, aktueller Tarif und Auslastung der Vertragsleistung. Ein einziger Knopf für das Design. Die PRM steht im Tab État.
+- **Warnpunkte**: rot bei Réseau (EcoWatt, Spitzentag, morgen rot, Enedis-Störung), gelb bei Système (TIC offline, Sicherung fehlgeschlagen).
+- **Übersicht**: Begrüßung, Leistungsanzeige, Tempo-Saison, Trends, schraffierte Nebenzeiten und Durchschnittslinie im Diagramm.
+- **Beta-Zweig**: Betas werden nicht mehr allen angeboten. Diese Version wird neben der stabilen installiert; `publier_capteur` und `publier_statistiques` sind standardmäßig aus.
+
 ## 0.9.11
 
 **Datenbank auf mehrere NAS gesichert, Eco-Devices live gelesen, laufender Tag in der Karte.** Enthält die Betas 1 bis 5.
