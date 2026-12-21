@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.0.1
+
+- **Import des Enedis-Verlaufs**: Die originale Excel-Datei wird auch dann akzeptiert, wenn Logo und Kopf die Tabelle verschieben. Sie muss nicht mehr von Hand bereinigt werden.
+
 ## 2.0.0
 
 **Neue Oberfläche, rote Tage früher angekündigt, Sensoren ohne MQTT.** Enthält die Betas 0.9.12. Einstellungen, Datenbank und Sensoren bleiben unverändert.

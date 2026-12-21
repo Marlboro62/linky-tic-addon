@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.0.1
+
+- **Enedis history import**: the original Excel file is accepted even when the logo and header shift the table. There is no need to clean it by hand any more.
+
 ## 2.0.0
 
 **New look, red days announced earlier, sensors without MQTT.** Includes the 0.9.12 betas. Your settings, database and sensors do not change.
