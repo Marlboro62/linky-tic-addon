@@ -189,7 +189,7 @@ ENTITES: list[tuple] = [
     ("pp_aujourdhui", "sensor", "reseau/pp", "Jour PP aujourd'hui", "aujourdhui", None, None, None, "mdi:transmission-tower", "attr"),
     ("pp_demain", "sensor", "reseau/pp", "Jour PP demain", "demain", None, None, None, "mdi:transmission-tower-export", ""),
     ("pp_apres_demain", "sensor", "reseau/pp", "Jour PP après-demain", "apres_demain", None, None, None, "mdi:transmission-tower-export", ""),
-    ("rouge_annonce", "sensor", "instantane", "Prochain jour rouge annoncé", "rouge_annonce.jour", None, "date", None, "mdi:calendar-alert", "tempo"),
+    ("rouge_annonce", "sensor", "instantane", "Prochain jour rouge annoncé", "rouge_annonce_jour", None, "date", None, "mdi:calendar-alert", "tempo"),
     ("pp_restants", "sensor", "reseau/pp", "Jours PP restants", "restants", _J, None, None, "mdi:calendar-alert", ""),
     ("ecowatt_aujourdhui", "sensor", "reseau/ecowatt", "EcoWatt aujourd'hui", "aujourdhui", None, None, None, "mdi:leaf-circle", "attr"),
     ("ecowatt_demain", "sensor", "reseau/ecowatt", "EcoWatt demain", "demain", None, None, None, "mdi:leaf-circle-outline", ""),
@@ -320,6 +320,9 @@ def enrichir(contenu: dict[str, Any], aujourdhui: date) -> dict[str, Any]:
 
     j0, j1, j2 = (  # aujourd'hui, demain, après-demain
         (aujourdhui + timedelta(days=k)).isoformat() for k in range(3))
+    inst = contenu.get("instantane")
+    if isinstance(inst, dict):
+        inst["rouge_annonce_jour"] = (inst.get("rouge_annonce") or {}).get("jour")
     tempo = contenu.get("reseau/tempo")
     if isinstance(tempo, dict):
         part = ((tempo.get("fin_de_saison") or {}).get("rouges") or {}).get("part")
