@@ -2,6 +2,11 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 2.0.2
+
+- **Fausse alerte après minuit** : l'alerte « Jour Tempo ROUGE demain » (ou BLANC) repartait vers minuit pour le mauvais jour. Le jour Tempo change à 6 h, l'alerte en tient maintenant compte.
+- **En-tête de minuit à 6 h** : « Jusqu'à 6 h » et « Ensuite » remplacent « Aujourd'hui » et « Demain », qui étaient trompeurs.
+
 ## 2.0.1
 
 - **Import de l'historique Enedis** : le fichier Excel d'origine est accepté même quand le logo et l'en-tête décalent le tableau. Il n'est plus nécessaire de le nettoyer à la main.
