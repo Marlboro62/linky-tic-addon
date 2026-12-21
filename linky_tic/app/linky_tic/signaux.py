@@ -77,13 +77,65 @@ def jours_feries(annee: int) -> set[date]:
     return {date(annee, m, j) for m, j in fixes} | {p + timedelta(days=1), p + timedelta(days=39), p + timedelta(days=50)}
 
 
+def rouge_possible(j: date) -> bool:
+    """Jour où un rouge peut tomber : du lundi au vendredi, du 1er novembre au 31 mars, hors jours fériés et, depuis le
+    1er novembre 2026 (délibération CRE 2026-189), hors 24 et 31 décembre."""
+    return ((j.month >= 11 or j.month <= 3) and j.weekday() < 5 and (j.month, j.day) not in ((12, 24), (12, 31))
+            and j not in jours_feries(j.year))
+
+
+NB_ROUGES_NOVEMBRE, NB_ROUGES_AVANT_JANVIER = 3, 6
+
+
+def couleurs_possibles(j: date, calendrier: Mapping[date, str]) -> list[str]:
+    """Couleurs qu'un jour à venir peut encore prendre, d'après les règles et les jours déjà tirés de la saison :
+    dimanche toujours bleu ; rouges limités à 22 par saison, 3 en novembre et 6 avant janvier ; blancs à 43."""
+    d0, d1, _ = saison_tempo(j)
+    tires = {k: c for k, c in calendrier.items() if d0 <= k <= d1}
+    rouges = [k for k, c in tires.items() if c == "ROUGE"]
+    out = ["BLEU"]
+    if j.weekday() != 6 and sum(1 for c in tires.values() if c == "BLANC") < NB_BLANCS:
+        out.append("BLANC")
+    if (rouge_possible(j) and len(rouges) < NB_ROUGES
+            and not (j.month == 11 and len(rouges) >= NB_ROUGES_NOVEMBRE)
+            and not (j.month == 12 and len(rouges) >= NB_ROUGES_AVANT_JANVIER)):
+        out.append("ROUGE")
+    return out
+
+
+def jours_a_venir(tempo: Mapping[str, Any] | None, pp: Mapping[str, Any] | None, jour: date, nombre: int = 14) -> list[dict[str, Any]]:
+    """Aujourd'hui et les jours suivants : couleur publiée par RTE, sinon rouge annoncé par un signal PP, sinon couleurs
+    encore possibles. Un jour PP est un jour rouge Tempo depuis le 1er novembre 2026 ; la couleur de RTE l'emporte."""
+    calendrier = {date.fromisoformat(j): c for j, c in ((tempo or {}).get("calendrier") or {}).items()}
+    statuts = {j["jour"]: j["statut"] for j in (pp or {}).get("jours") or []} | {j: "pp" for j in (pp or {}).get("jours_pp") or []}
+    out = []
+    for k in range(nombre):
+        j = jour + timedelta(days=k)
+        couleur, statut = calendrier.get(j), statuts.get(j.isoformat())
+        possibles = [couleur] if couleur else couleurs_possibles(j, calendrier)
+        annonce = not couleur and statut == "pp"
+        if annonce:
+            possibles = ["ROUGE"]
+        elif not couleur and statut == "non_pp":
+            possibles = [c for c in possibles if c != "ROUGE"]
+        out.append({"jour": j.isoformat(), "couleur": couleur, "possibles": possibles, "rouge_annonce": annonce, "pp": statut})
+    return out
+
+
+def rouge_annonce(jours: list[dict[str, Any]], jour: date) -> dict[str, Any] | None:
+    """Premier jour rouge annoncé par un signal PP et pas encore publié en couleur : {"jour", "dans"} (en jours)."""
+    for j in jours:
+        if j["rouge_annonce"] and (dans := (date.fromisoformat(j["jour"]) - jour).days) > 0:
+            return {"jour": j["jour"], "dans": dans}
+    return None
+
+
 def fin_de_saison(restants: Mapping[str, int], dernier_connu: date, fin_saison: date) -> dict[str, Any]:
     """Jours rouges et blancs restants face aux jours où ils peuvent encore tomber (règles Tempo de RTE) :
-    rouge du lundi au vendredi, hors jours fériés, du 1er novembre au 31 mars ; blanc tous les jours sauf le
+    rouge du lundi au vendredi, hors jours fériés, 24 et 31 décembre, du 1er novembre au 31 mars ; blanc tous les jours sauf le
     dimanche, jusqu'à la fin de la saison. Donne la part des jours possibles qui seront de cette couleur."""
     debut = dernier_connu + timedelta(days=1)
     fin_rouges = date(fin_saison.year, 3, 31)
-    feries = jours_feries(debut.year) | jours_feries(fin_saison.year)
 
     def jours(fin: date, possible) -> int:
         n, j = 0, debut
@@ -92,7 +144,7 @@ def fin_de_saison(restants: Mapping[str, int], dernier_connu: date, fin_saison: 
             j += timedelta(days=1)
         return n
 
-    rouges_possibles = jours(fin_rouges, lambda j: (j.month >= 11 or j.month <= 3) and j.weekday() < 5 and j not in feries)
+    rouges_possibles = jours(fin_rouges, rouge_possible)
     blancs_possibles = jours(fin_saison, lambda j: j.weekday() != 6)
 
     def bilan(n: int, possibles: int, jours_semaine: int) -> dict[str, Any]:

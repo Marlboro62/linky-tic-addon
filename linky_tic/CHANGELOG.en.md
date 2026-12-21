@@ -2,6 +2,16 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 0.9.12-beta2
+
+Beta: to try before the stable version. **Red days announced earlier, sensors without MQTT.**
+
+- **Red day announced**: since November 2026, a PP day is a Tempo red day. As soon as RTE signals it, often two days ahead, a badge shows it in the header and a notification is sent. The official colour takes over once published.
+- **Next 14 days** (Réseau tab, and 7 days on the dashboard): published colour, announced red day, or colours still possible under RTE's calendar and quotas.
+- **Sensors without MQTT** (Exports tab): about sixty sensors written directly to Home Assistant, or a YAML configuration to paste. The MQTT mode is unchanged, and nothing is added by default.
+- **New sensors**: “Jour PP après-demain” and “Prochain jour rouge annoncé”.
+- **End of season**: 24 and 31 December no longer count as possible red days.
+
 ## 0.9.12-beta1
 
 Beta: to try before 0.9.12. **New look.**

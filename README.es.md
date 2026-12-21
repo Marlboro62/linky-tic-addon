@@ -360,6 +360,10 @@ Parámetros que hay que indicar:
 
 El primer envío transmite todo el historial. Después, los últimos 3 días se reenvían en cada pasada, como mínimo cada 15 minutos. Los botones **Tester la connexion** y **Exporter maintenant** comprueban la configuración.
 
+### Sensores sin MQTT
+
+La tarjeta **Capteurs Home Assistant** (pestaña Exports) crea unos sesenta sensores, incluso sin bróker: **MQTT**, **Direct** (escritos por el complemento, nada que instalar) o **YAML** (texto para pegar en `configuration.yaml`). Por defecto no se añade ninguno. Detalles en la [documentación](linky_tic/DOCS.md) (en francés).
+
 ### MQTT
 
 En la tarjeta **MQTT** de la pestaña **Exports**, todos los datos del complemento se publican en JSON en un bróker, como mensajes retenidos (retain), bajo `<prefijo>/<PRM>/` (por defecto `linky_tic/<PRM>/`):

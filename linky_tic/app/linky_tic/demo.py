@@ -152,6 +152,9 @@ class HADemo:
     async def ecrire_etat(self, entite, etat, attributs) -> None:
         pass
 
+    async def supprimer_etat(self, entite) -> None:
+        pass
+
     async def importer_statistiques(self, meta, lignes) -> None:
         pass
 

@@ -111,7 +111,7 @@ def test_publication_et_lecture_sur_un_broker(boucle_selecteur, monkeypatch):
                 base = FausseBase()
                 s = svc.Service(Config(), base, FauxHA())
                 s.prm = "12345678901234"
-                s.signaux = {"tempo": {"donnees": {"saison": "2026-2027", "aujourdhui": "BLANC", "calendrier": {"x": 1}}, "maj": "t"}}
+                s.signaux = {"tempo": {"donnees": {"saison": "2026-2027", "aujourdhui": "BLANC", "calendrier": {"2026-12-08": "BLANC"}}, "maj": "t"}}
                 await base.ecrire_etat("mqtt", {"actif": True, "broker_ha": False, "hote": "127.0.0.1", "port": port,
                                                 "prefixe": "test/linky", "prefixe_decouverte": "test/ha", "qos": 1})
                 dernier = await asyncio.wait_for(s.publier_mqtt(), timeout=30)

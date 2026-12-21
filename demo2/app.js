@@ -133,6 +133,13 @@ function entete() {
   $("#p-demain").title = !demain ? "Pas encore annoncée : RTE la publie vers 10 h 40, le compteur la reçoit vers 20 h."
     : rte ? "Couleur annoncée par RTE ; le compteur la recevra d'Enedis vers 20 h." : "Couleur reçue par le compteur.";
   document.documentElement.style.setProperty("--lisere", jour ? `var(--${jour.toLowerCase()}-hp)` : "var(--accent)");
+  // Rouge annoncé par un signal PP, avant la couleur officielle de RTE (publiée la veille)
+  const ra = ETAT.rouge_annonce, pr = $("#p-rouge");
+  pr.hidden = !ra;
+  if (ra) {
+    pr.textContent = `${ra.dans === 1 ? "Demain" : cap(jourFr(ra.jour, { weekday: "short", day: "numeric" }))} : rouge annoncé`;
+    pr.title = "RTE a signalé ce jour comme jour de pointe (PP), donc jour rouge Tempo. La couleur officielle est publiée la veille.";
+  }
   const tc = ETAT.tarif_en_cours, brut = (ETAT.ltarf || "").trim(), creuse = tc ? tc.tarif === "HC" : /\bHC\b|CREUSE/i.test(brut);
   $("#p-tarif").innerHTML = !brut ? "—" : icone(ETAT.option === "BASE" ? "eclair" : creuse ? "lune" : "soleil")
     + (tc && T ? `<span>${tc.tarif}</span>` : `<span>${esc(brut)}</span>`);
@@ -150,6 +157,7 @@ async function alertes() {
   for (const j of s.ecowatt?.donnees?.jours || []) if ((j.jour === auj || j.jour === dem) && j.niveau >= 2) R.push(`EcoWatt ${j.niveau >= 3 ? "rouge" : "orange"} ${quand(j.jour)}`);
   for (const j of s.pp?.donnees?.jours || []) if ((j.jour === auj || j.jour === dem) && j.statut === "pp") R.push(`Jour de pointe (PP) ${quand(j.jour)}`);
   if (!horsTempo() && ETAT?.couleur_demain === "ROUGE") R.push("Demain : jour rouge");
+  if (ETAT?.rouge_annonce) R.push(`Jour rouge annoncé ${jourFr(ETAT.rouge_annonce.jour, { weekday: "long", day: "numeric", month: "long" })}`);
   if ((s.enedis?.donnees?.services || []).some((x) => x.statut === "down")) R.push("Un service Enedis est en panne");
   if (ETAT && !ETAT.lecture_seule) {
     if (ETAT.tic_en_ligne === false) E.push("TIC hors ligne");
@@ -170,7 +178,9 @@ function bandeauAccueil() {
   if (ETAT.option !== "BASE" && /\bHC\b|CREUSE/.test(tarif)) t.push("Vous êtes en heures creuses.");
   else if (ETAT.option !== "BASE" && /\bHP\b|PLEINE/.test(tarif)) t.push("Vous êtes en heures pleines.");
   if (demain) t.push(`Demain : jour ${LIB[demain].toLowerCase()}.`);
-  if (demain === "ROUGE") t.push("Gardez les gros appareils pour les heures creuses.");
+  const ra = T && ETAT.rouge_annonce;
+  if (ra) t.push(`${ra.dans === 1 ? "Demain" : cap(jourFr(ra.jour, { weekday: "long", day: "numeric", month: "long" }))} : jour rouge annoncé par RTE.`);
+  if (demain === "ROUGE" || ra?.dans === 1) t.push("Gardez les gros appareils pour les heures creuses.");
   $("#ba-texte").textContent = t.join(" ") || "Voici votre consommation en direct.";
   const va = ETAT.sinsts_va, kva = ETAT.puissance_souscrite_kva, part = va != null && kva ? (va / (kva * 1000)) * 100 : null;
   $("#an-val").textContent = nf(va, 0);
@@ -222,16 +232,25 @@ async function accueil() {
   saisonTempo(jours).catch((e) => console.error(e));  // à part : les données du réseau peuvent se faire attendre
 }
 // Carte « Ma saison Tempo » (mêmes données que l'onglet Réseau)
+// Couleurs publiées, rouges annoncés et couleurs encore possibles des prochains jours
+function joursAVenir(l) {
+  const txt = (j) => (j.couleur ? `jour ${LIB[j.couleur].toLowerCase()} (publié par RTE)` : j.rouge_annonce ? "rouge annoncé (signal PP)"
+    : j.possibles.length === 1 ? "bleu certain" : `${j.possibles.map((c) => LIB[c].toLowerCase()).join(", ").replace(/, ([^,]*)$/, " ou $1")} possible`);
+  return `<div class="av-jours">${l.map((j) => `<div class="av-jour ${j.couleur || j.rouge_annonce ? "sur" : ""}" title="${cap(jourFr(j.jour, { weekday: "long", day: "numeric", month: "long" }))} : ${txt(j)}">
+    <small>${jourFr(j.jour, { weekday: "short" })}</small><b>${jourFr(j.jour, { day: "numeric" })}</b>
+    <span class="av-c">${j.possibles.map((c) => `<i class="${c}"></i>`).join("")}</span><em>${j.couleur ? LIB[j.couleur] : j.rouge_annonce ? "Annoncé" : j.possibles.length === 1 ? "Certain" : "Possible"}</em></div>`).join("")}</div>
+    <p class="note">Plein : couleur publiée par RTE ou rouge annoncé par un signal PP. Clair : couleurs encore possibles d'après le calendrier (dimanche toujours bleu, pas de rouge le week-end, les jours fériés, les 24 et 31 décembre) et les jours déjà tirés. Seule la couleur publiée par RTE fait foi.</p>`;
+}
 async function saisonTempo(jours) {
   const box = $("#saison-tempo"), avant = box.hidden;
-  const T = horsTempo() ? null : (await api("api/signaux")).sources?.tempo?.donnees;
+  const sig = horsTempo() ? {} : await api("api/signaux"), T = sig.sources?.tempo?.donnees;
   box.hidden = !T?.utilises || !T?.restants;
   if (!box.hidden) {
     box.innerHTML = `<h2>Ma saison Tempo</h2><div class="note">Saison ${esc(T.saison)}</div>` + COUL.map((c) => {
       const u = T.utilises[c] || 0, rest = T.restants[c] || 0, total = u + rest;
       return `<div class="rs-ligne"><span class="t-${c.toLowerCase()}"><b>${LIB[c]}</b></span><span>${u} utilisé${u > 1 ? "s" : ""} · <b>${rest} restant${rest > 1 ? "s" : ""}</b> sur ${total}</span></div>`
         + `<div class="rs-barre"><i style="width:${(100 * u) / Math.max(1, total)}%;background:var(--${c.toLowerCase()}-hp)"></i></div>`;
-    }).join("");
+    }).join("") + (sig.a_venir?.length ? `<h3 class="sous-titre">7 prochains jours</h3>${joursAVenir(sig.a_venir.slice(0, 7))}` : "");
   }
   if (box.hidden !== avant) barresEmpilees($("#graphe-accueil"), jours);  // la largeur du graphique a changé
 }
@@ -863,7 +882,7 @@ function carteExport(t, c) {
   <div class="etat-export">${e.dernier ? `Dernier export : ${new Date(e.dernier).toLocaleString("fr-FR")} · ${e.resultat === "ok" ? `<span class="baisse">réussi</span>, ${e.lignes} points depuis le ${dateFr(e.depuis)}` : `<span class="hausse">${esc(e.resultat)}</span>`}` : "Jamais exporté."}</div>
   <h3 class="sous-titre">Métriques présentes <button class="secondaire" data-action="metriques" style="margin-left:8px">Actualiser</button></h3><div data-metriques class="note">—</div></div>`;
 }
-async function exportsVue(...args) { mqttUI().catch((e) => console.error(e)); return exportsVueBase(...args); }
+async function exportsVue(...args) { capteursUI().catch((e) => console.error(e)); mqttUI().catch((e) => console.error(e)); return exportsVueBase(...args); }
 async function exportsVueBase() { dessinerExports(await api("api/exports")); }
 function dessinerExports(L) {
   $("#x-cartes").innerHTML = Object.keys(EXPORTS).map((t) => carteExport(t, L[t])).join("");
@@ -1669,6 +1688,9 @@ async function reseauVue(actualiser) {
     <tr><th>Demain</th><td>${pastilleTempo(tp?.demain)}</td><td>${ejpRes(ej?.demain)}</td><td>${ppRes(dem0)}</td><td>${ewRes(dem0)}</td><td></td></tr>
   </tbody></table>`;
 
+  $("#rs-a-venir").hidden = !r.a_venir?.length;
+  if (r.a_venir?.length) $("#rs-a-venir").innerHTML = `<h2>📆 Tempo : 14 prochains jours</h2>${joursAVenir(r.a_venir)}`;
+
   // Tempo
   const t = S.tempo?.donnees;
   $("#rs-tempo").innerHTML = `<h2>🎨 Tempo</h2>` + (t ? `<div class="rs-sous">Saison ${esc(t.saison)} · RTE</div>
@@ -1819,6 +1841,48 @@ function lireMqtt() {
     broker_ha: f.broker_ha.checked, tls: f.tls.checked, retain: f.retain.checked, actif: f.actif.checked };
 }
 const postMqtt = (o) => ({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(o) });
+/* Capteurs Home Assistant : aucun, MQTT, direct (API) ou YAML */
+let CH = null;
+const chMode = () => $("#ch-modes input:checked")?.value || "aucun";
+function capteursAfficher() {
+  const m = chMode();
+  $("#ch-yaml-bloc").hidden = m !== "yaml";
+  $("#ch-prefixe-l").hidden = !["rest", "yaml"].includes(m);
+}
+async function capteursUI() {
+  CH = await api("api/capteurs");
+  const i = $(`#ch-modes input[value="${CH.mode}"]`);
+  if (i) i.checked = true;
+  $("#ch-prefixe").value = CH.prefixe;
+  $("#ch-yaml").textContent = CH.yaml;
+  $("#ch-etat").textContent = CH.mode === "rest" && CH.dernier ? `${CH.nombre} capteurs · mis à jour à ${heureFr(CH.dernier)}` : "";
+  const l = [];
+  if (CH.erreur) l.push(`<span class="hausse">Échec : ${esc(CH.erreur)}</span>`);
+  if (CH.mode === "rest" && CH.ignores.length) l.push(`${CH.ignores.length} capteur(s) laissé(s) de côté, car une autre intégration fournit déjà le même nom : ${CH.ignores.map((e) => `<code>${esc(e)}</code>`).join(" ")}`);
+  $("#ch-statut").innerHTML = l.join("<br>");
+  $("#ch-statut").hidden = !l.length;
+  capteursAfficher();
+}
+document.querySelectorAll("#ch-modes input").forEach((i) => i.onchange = capteursAfficher);
+$("#ch-enregistrer").onclick = async () => {
+  const s = $("#ch-statut"), b = $("#ch-enregistrer"), m = chMode();
+  if (CH && CH.mode !== m && ["mqtt", "rest"].includes(CH.mode) && !confirm("Les capteurs du mode actuel seront retirés de Home Assistant. Continuer ?")) return;
+  s.hidden = false; s.textContent = "Changement en cours…"; b.disabled = true;
+  try {
+    const r = await api("api/capteurs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode: m, prefixe: $("#ch-prefixe").value }) });
+    if (r.ok) { await capteursUI(); mqttUI().catch(() => {}); }
+    const plus = r.ok ? s.innerHTML : "";
+    s.hidden = false;
+    s.innerHTML = `<span class="${r.ok ? "baisse" : "hausse"}">${esc(r.message)}</span>${plus ? `<br>${plus}` : ""}`;
+  } catch (e) { s.textContent = e.message; } finally { b.disabled = false; }
+};
+$("#ch-copier").onclick = async () => {
+  try { await navigator.clipboard.writeText($("#ch-yaml").textContent); $("#ch-copie").textContent = "Copié."; }
+  catch (e) {  // page sans HTTPS : pas d'accès au presse-papiers, le texte est sélectionné
+    getSelection().selectAllChildren($("#ch-yaml")); $("#ch-copie").textContent = "Texte sélectionné : Ctrl + C pour copier.";
+  }
+};
+
 $("#mq-enregistrer").onclick = async () => {
   try { await api("api/mqtt", postMqtt(lireMqtt())); await mqttUI(); $("#mq-statut").insertAdjacentHTML("afterbegin", "Enregistré.<br>"); }
   catch (e) { $("#mq-statut").textContent = e.message; }

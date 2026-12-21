@@ -54,6 +54,8 @@ Thème **glossy vert**, sombre ou clair : choix **Auto** (suit Home Assistant), 
 
 ## Réseau
 
+**Tempo, 14 prochains jours** : couleur publiée par RTE, rouge annoncé par un signal PP, ou couleurs encore possibles. Depuis le 1er novembre 2026, un jour PP est un jour rouge Tempo : RTE le signale souvent deux jours avant, donc avant la couleur officielle, publiée la veille. Les couleurs possibles suivent les règles : dimanche toujours bleu, pas de rouge le week-end, les jours fériés, les 24 et 31 décembre ni d'avril à octobre, 3 rouges au plus en novembre, 6 avant janvier et 22 par saison. « En attente » ne veut pas dire bleu. Seule la couleur publiée par RTE fait foi.
+
 Onglet **Réseau**, lu directement aux sources publiques, sans compte :
 - **Tempo** (RTE) : aujourd'hui, demain, jours utilisés et restants de la saison ;
 - **EJP** (EDF) : aujourd'hui, demain, jours tirés et restants. Le calendrier réel sert aussi au comparatif ;
@@ -68,7 +70,7 @@ Onglet **Comparatif** : votre consommation réelle de la période (par défaut l
 
 ## Notifications et puissance souscrite
 
-- **Notifications** (onglet État) : jour rouge ou blanc demain, jour PP ou EJP demain, EcoWatt orange ou rouge, mensualité dépassée, puissance proche de la limite, ZLinky muet. Une seule fois par alerte, en notification persistante ou vers `notify.mobile_app_…`.
+- **Notifications** (onglet État) : jour rouge ou blanc demain, jour rouge annoncé deux jours avant, jour PP ou EJP demain, EcoWatt orange ou rouge, mensualité dépassée, puissance proche de la limite, ZLinky muet. Une seule fois par alerte, en notification persistante ou vers `notify.mobile_app_…`.
 - **Puissance souscrite** (onglet Puissance) : maximum sur un an, jours au-dessus de 90 % et 100 %, conseil et écart d'abonnement.
 - Les heures creuses du comparatif sont lues sur le compteur (index distributeur du STGE). Un tableau de bord Grafana prêt à importer est fourni (`grafana/linky-tic.json` du dépôt).
 
@@ -134,6 +136,17 @@ Un capteur existant d'une autre intégration n'est pas touché : les deux peuven
   - `linky_tic_heure` : par heure, avec les tags `couleur` et `tarif` ;
   - `linky_tic_courbe` : par demi-heure, avec la puissance moyenne, les kWh et le coût.
 - **Fréquence** : tout l'historique au premier envoi, puis les 3 derniers jours à chaque passage (15 min au minimum).
+
+**Capteurs Home Assistant** (onglet Exports) : une soixantaine de capteurs pour vos tableaux de bord et automatisations, au choix :
+
+| Mode | Pour qui | À savoir |
+|---|---|---|
+| **Aucun** (par défaut) | vous utilisez seulement la carte Linky | rien n'est ajouté |
+| **MQTT** | vous avez un broker (Mosquitto) | un appareil « Linky TIC » complet |
+| **Direct, sans MQTT** | vous n'avez pas de broker | rien à installer ; les capteurs reviennent après un redémarrage de Home Assistant, mais ne se renomment pas dans son interface |
+| **YAML, sans MQTT** | vous n'avez pas de broker et voulez de vrais capteurs | texte à coller une fois dans `configuration.yaml`, puis redémarrer |
+
+En changeant de mode, les capteurs de l'ancien mode **MQTT** ou **Direct** sont retirés ; ceux du mode YAML disparaissent quand vous retirez le texte. Un capteur du même nom fourni par une autre intégration n'est jamais écrasé. Pour un second compteur, changez le **préfixe** (par exemple `linky_pac`). En mode YAML, Home Assistant lit `/api/capteurs/valeurs` : l'interface n'a pas de mot de passe hors Home Assistant OS, gardez-la sur votre réseau local.
 
 **MQTT** (onglet Exports) : toutes les informations en JSON sous `linky_tic/<PRM>/` (consommation, instantané, mensuel, réseau, comparatif), en messages conservés. Le broker de Home Assistant (Mosquitto) est utilisé par défaut, avec ses identifiants automatiques ; un autre broker peut être saisi (hôte, port, identifiants, TLS). La carte « Messages MQTT » relit le broker. Avec la **découverte Home Assistant** (cochée par défaut), Home Assistant crée l'appareil « Linky TIC » et ses entités. Derrière un pont Mosquitto, faites entrer `linky_tic/<PRM>/#` et `homeassistant/+/linky_tic_<PRM>/+/config` (sens `in`).
 

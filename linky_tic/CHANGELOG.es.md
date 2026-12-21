@@ -2,6 +2,16 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 0.9.12-beta2
+
+Beta: para probar antes de la versión estable. **Días rojos anunciados antes, sensores sin MQTT.**
+
+- **Día rojo anunciado**: desde noviembre de 2026, un día PP es un día rojo Tempo. En cuanto RTE lo señala, a menudo dos días antes, aparece un aviso en la cabecera y se envía una notificación. El color oficial prevalece en cuanto se publica.
+- **Próximos 14 días** (pestaña Réseau, y 7 días en el panel): color publicado, rojo anunciado o colores aún posibles según el calendario y las cuotas de RTE.
+- **Sensores sin MQTT** (pestaña Exports): unos sesenta sensores escritos directamente en Home Assistant, o una configuración YAML para pegar. El modo MQTT no cambia y no se añade nada por defecto.
+- **Nuevos sensores**: «Jour PP après-demain» y «Prochain jour rouge annoncé».
+- **Fin de temporada**: el 24 y el 31 de diciembre ya no cuentan como posibles días rojos.
+
 ## 0.9.12-beta1
 
 Beta: para probar antes de la 0.9.12. **Nuevo aspecto.**

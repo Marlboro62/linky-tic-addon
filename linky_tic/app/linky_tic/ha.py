@@ -144,6 +144,13 @@ class ClientHA:
             meta = {k: v for k, v in metadonnees.items() if k not in ("mean_type", "unit_class")}
             await self.commande("recorder/import_statistics", metadata=meta, stats=lignes)
 
+    async def supprimer_etat(self, entite: str) -> None:
+        assert self._session is not None
+        async with self._session.delete(f"{self.url_rest}/states/{entite}", headers={"Authorization": f"Bearer {self.jeton}"},
+                                        timeout=aiohttp.ClientTimeout(total=30)) as r:
+            if r.status >= 300 and r.status != 404:  # 404 : déjà absente (redémarrage de Home Assistant)
+                raise ErreurHA(f"Suppression de {entite} refusée : HTTP {r.status} {await r.text()}")
+
     async def ecrire_etat(self, entite: str, etat: Any, attributs: dict) -> None:
         assert self._session is not None
         async with self._session.post(

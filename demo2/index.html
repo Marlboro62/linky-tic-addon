@@ -46,6 +46,7 @@
   <div class="pastilles">
     <span class="tic" id="p-tic" hidden><i></i><span></span></span>
     <span class="capsule" id="p-tempo" hidden><span id="p-jour"></span><span class="fleche" aria-hidden="true">→</span><span id="p-demain"></span></span>
+    <span class="pastille ROUGE" id="p-rouge" hidden></span>
     <span class="pastille neutre" id="p-tarif">—</span>
     <span class="pastille neutre jauge" id="p-sinsts"><b id="p-va">— VA</b><span class="piste"><i></i></span></span>
     <span class="pastille neutre" id="p-lecture" title="Votre profil Home Assistant n'est pas administrateur : consultation seule." hidden>🔒 Lecture seule</span>
@@ -343,6 +344,7 @@
     <div class="entete-carte"><span class="note" id="rs-maj"></span>
       <button id="rs-actualiser" class="secondaire admin">Actualiser</button></div>
     <div class="carte rs-resume" id="rs-resume"></div>
+    <div class="carte" id="rs-a-venir" hidden></div>
     <div class="grille-reseau">
       <div class="carte" id="rs-tempo"></div>
       <div class="carte" id="rs-ejp"></div>
@@ -390,6 +392,28 @@
   </section>
 
   <section id="exports" class="onglet">
+    <div class="carte">
+      <div class="entete-carte"><h2>🏠 Capteurs Home Assistant</h2><span class="note" id="ch-etat"></span></div>
+      <p class="note">Une soixantaine de capteurs (consommation, coûts, couleurs Tempo, jours PP, EcoWatt…) à utiliser dans vos tableaux de bord et automatisations.
+        Les capteurs de la carte Linky et les statistiques Énergie ne changent pas, quel que soit le mode.</p>
+      <div class="ch-modes" id="ch-modes" role="radiogroup" aria-label="Mode des capteurs">
+        <label><input type="radio" name="ch-mode" value="aucun"><span><b>Aucun</b><small>Seulement les capteurs de la carte Linky.</small></span></label>
+        <label><input type="radio" name="ch-mode" value="mqtt"><span><b>MQTT</b><small>Un appareil « Linky TIC » complet. Il faut un broker (Mosquitto).</small></span></label>
+        <label><input type="radio" name="ch-mode" value="rest"><span><b>Direct, sans MQTT</b><small>Rien à installer. Les capteurs reviennent quelques secondes après un redémarrage de Home Assistant, mais ne se modifient pas dans son interface.</small></span></label>
+        <label><input type="radio" name="ch-mode" value="yaml"><span><b>YAML, sans MQTT</b><small>Une configuration à coller une fois dans Home Assistant. Les capteurs se renomment et se rangent par pièce.</small></span></label>
+      </div>
+      <div class="barre-outils">
+        <label id="ch-prefixe-l">Préfixe <input id="ch-prefixe" placeholder="linky_tic" title="Début du nom des capteurs. À changer pour un second compteur, par exemple linky_pac"></label>
+        <button id="ch-enregistrer">Enregistrer</button>
+      </div>
+      <div id="ch-statut" class="etat-export" hidden></div>
+      <div id="ch-yaml-bloc" hidden>
+        <p class="note">Collez ce texte dans <code>configuration.yaml</code> (ou dans un fichier de <code>packages</code>), puis redémarrez Home Assistant. S'il contient déjà une section <code>rest:</code>, ajoutez seulement les lignes qui suivent la première.
+          Si l'adresse de <code>resource</code> ne répond pas, remplacez-la par celle de Linky TIC sur votre réseau local.</p>
+        <p><button class="secondaire" id="ch-copier">Copier</button> <span class="note" id="ch-copie"></span></p>
+        <pre id="ch-yaml"></pre>
+      </div>
+    </div>
     <p class="note">Envoie les jours, les heures (par couleur et tarif) et la courbe 30 min vers une base de séries temporelles,
       pour Grafana par exemple. La première fois, tout l'historique est envoyé ; ensuite, les 3 derniers jours à chaque passage
       (les points déjà présents sont remplacés). Mesures : <code>linky_tic_jour</code>, <code>linky_tic_heure</code>, <code>linky_tic_courbe</code>.</p>

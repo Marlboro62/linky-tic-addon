@@ -77,8 +77,8 @@ def test_fin_de_saison_tempo():
     # Demain (10/12) connu : décompte à partir du 11/12 ; rouges du lundi au vendredi hors fériés jusqu'au 31/03
     b = sg.fin_de_saison({"ROUGE": 18, "BLANC": 31}, date(2026, 12, 10), date(2027, 8, 31))
     r = b["rouges"]
-    # 11/12/2026 → 31/03/2027 : 79 jours du lundi au vendredi, moins le 25/12, le 01/01 et le 29/03 (lundi de Pâques)
-    assert (r["jours_possibles"], r["part"], r["par_semaine"]) == (76, 0.237, 1.2)
+    # 11/12/2026 → 31/03/2027 : 79 jours du lundi au vendredi, moins le 24, 25 et 31/12, le 01/01 et le 29/03
+    assert (r["jours_possibles"], r["part"], r["par_semaine"]) == (74, 0.243, 1.2)
     assert b["blancs"]["jours_possibles"] == 226 and b["a_partir_du"] == date(2026, 12, 11)
     # Hors période rouge (été) : aucun jour possible, part inconnue
     ete = sg.fin_de_saison({"ROUGE": 0, "BLANC": 2}, date(2027, 6, 1), date(2027, 8, 31))

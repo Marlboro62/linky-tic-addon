@@ -12,11 +12,13 @@ from typing import Any
 from aiohttp import web
 
 import aiohttp
+import socket
 
 from . import __version__
 from . import configuration as conf
 from . import exports as exp
 from . import jc144
+from . import capteurs as cap
 from . import mqtt_export as mq
 from . import sauvegarde as sv
 from . import signaux as sg
@@ -526,11 +528,27 @@ def application(service: Service) -> web.Application:
         lignes = await service.base.jours(jour, jour)
         if lignes and lignes[0].get("total_kwh") is not None:
             conso = lignes[0]["total_kwh"]
-        return repondre({"sources": service.signaux, "conso_aujourdhui": conso,
+        return repondre({"sources": service.signaux, "a_venir": service.jours_a_venir(), "conso_aujourdhui": conso,
                          "niveau_carbone": sg.niveau_carbone(((service.signaux.get("carbone") or {}).get("donnees") or {}).get("actuel")),
                          "cle_ecowatt": bool(service.cfg.rte_ecowatt_cle)})
 
     # ---------------------------------------------------------------- export MQTT
+
+    async def capteurs_lire(req: web.Request) -> web.Response:
+        c = await service.config_capteurs()
+        # Adresse lue par Home Assistant : nom de l'add-on sur le réseau interne, sinon celle du navigateur
+        url = f"http://{req.host}" if service.cfg.autonome or service.cfg.mode_demo else f"http://{socket.gethostname()}:{service.cfg.port_web}"
+        return repondre({**{k: v for k, v in c.items() if k != "entites"}, "nombre": len(c["entites"]), "ha_connecte": service.ha.connecte.is_set(),
+                         "yaml": cap.yaml(service.entites_ha(), url, service.prm or "inconnu", c["prefixe"])})
+
+    async def capteurs_enregistrer(req: web.Request) -> web.Response:
+        try:
+            return repondre({"ok": True, "message": await service.enregistrer_capteurs(await req.json())})
+        except Exception as e:  # noqa: BLE001
+            return repondre({"ok": False, "message": str(e) or type(e).__name__})
+
+    async def capteurs_valeurs(req: web.Request) -> web.Response:
+        return repondre(await service.valeurs_capteurs())
 
     async def mqtt_lire_config(req: web.Request) -> web.Response:
         etat = await service.base.lire_etat("mqtt", {}) or {}
@@ -733,6 +751,9 @@ def application(service: Service) -> web.Application:
     app.router.add_get("/api/import/edf/controle", import_edf_controle)
     app.router.add_get("/api/comparatif", comparatif)
     app.router.add_get("/api/signaux", signaux)
+    app.router.add_get("/api/capteurs", capteurs_lire)
+    app.router.add_post("/api/capteurs", capteurs_enregistrer)
+    app.router.add_get("/api/capteurs/valeurs", capteurs_valeurs)
     app.router.add_get("/api/mqtt", mqtt_lire_config)
     app.router.add_post("/api/mqtt", mqtt_enregistrer)
     app.router.add_post("/api/mqtt/tester", mqtt_tester)

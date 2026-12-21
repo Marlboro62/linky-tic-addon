@@ -56,6 +56,7 @@ async def principal() -> None:
     exports = asyncio.create_task(service.boucle_exports())  # noqa: F841
     sauvegardes = asyncio.create_task(service.boucle_sauvegarde())  # noqa: F841
     mqtt = asyncio.create_task(service.boucle_mqtt())  # noqa: F841
+    capteurs = asyncio.create_task(service.boucle_capteurs())  # noqa: F841
     notifications = asyncio.create_task(service.boucle_notifications())  # noqa: F841
     if not cfg.configure:
         log.warning("Linky TIC n'est pas encore configuré : ouvrez l'interface (port %s) pour choisir la source "
