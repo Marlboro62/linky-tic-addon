@@ -2,6 +2,10 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 2.0.3
+
+- **Journée en cours en direct** : la consommation et le coût du jour n'avançaient que par heures entières, et rien ne s'affichait avant 1 h du matin. Ils suivent maintenant chaque relevé du compteur, dans le tableau de bord, la carte Linky et MQTT.
+
 ## 2.0.2
 
 - **Fausse alerte après minuit** : l'alerte « Jour Tempo ROUGE demain » (ou BLANC) repartait vers minuit pour le mauvais jour. Le jour Tempo change à 6 h, l'alerte en tient maintenant compte.

@@ -107,6 +107,15 @@ def prolonger(index: Mapping[str, list[Releve]]) -> dict[str, list[Releve]]:
     return {c: [*l, (fin, l[-1][1])] if l and l[-1][0] < fin else l for c, l in index.items()}
 
 
+def heure_en_cours(releves: list[Releve], fin: datetime) -> tuple[datetime, float] | None:
+    """(début de l'heure, kWh déjà consommés) pour l'heure entamée au dernier relevé ; None si elle est entière."""
+    if not releves or releves[-1][0] >= fin:
+        return None
+    h = tronquer(releves[-1][0], HEURE)
+    avant = valeur_a(releves, h, [r[0] for r in releves])
+    return None if avant is None or releves[-1][0] == h else (h, round(max(0.0, releves[-1][1] - avant), 6))
+
+
 def bornes_jour(jour: date) -> tuple[datetime, datetime]:
     """Minuit à minuit, heure de Paris (23 ou 25 heures aux changements d'heure)."""
     debut = datetime.combine(jour, time(0), PARIS)

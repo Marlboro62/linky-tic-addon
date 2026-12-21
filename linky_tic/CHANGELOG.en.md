@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.0.3
+
+- **Current day live**: today's consumption and cost only advanced by whole hours, and nothing was shown before 1 a.m. They now follow each meter reading, on the dashboard, the Linky card and MQTT.
+
 ## 2.0.2
 
 - **False alert after midnight**: the “Jour Tempo ROUGE demain” (or BLANC) alert was sent again around midnight for the wrong day. The Tempo day changes at 6 a.m., and the alert now takes this into account.
