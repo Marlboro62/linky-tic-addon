@@ -2,6 +2,10 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 2.0.1
+
+- **Import de l'historique Enedis** : le fichier Excel d'origine est accepté même quand le logo et l'en-tête décalent le tableau. Il n'est plus nécessaire de le nettoyer à la main.
+
 ## 2.0.0
 
 **Nouvel affichage, jours rouges annoncés plus tôt, capteurs sans MQTT.** Reprend les bêtas 0.9.12. Vos réglages, votre base et vos capteurs ne changent pas.

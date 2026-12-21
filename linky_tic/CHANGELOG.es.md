@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.0.1
+
+- **Importación del historial de Enedis**: se acepta el archivo Excel original aunque el logotipo y la cabecera desplacen la tabla. Ya no hace falta limpiarlo a mano.
+
 ## 2.0.0
 
 **Nuevo aspecto, días rojos anunciados antes, sensores sin MQTT.** Incluye las betas 0.9.12. Tus ajustes, tu base y tus sensores no cambian.
