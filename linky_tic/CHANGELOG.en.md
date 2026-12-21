@@ -2,6 +2,11 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.0.2
+
+- **False alert after midnight**: the “Jour Tempo ROUGE demain” (or BLANC) alert was sent again around midnight for the wrong day. The Tempo day changes at 6 a.m., and the alert now takes this into account.
+- **Header from midnight to 6 a.m.**: “Jusqu'à 6 h” (until 6 a.m.) and “Ensuite” (then) replace “Aujourd'hui” and “Demain”, which were misleading.
+
 ## 2.0.1
 
 - **Enedis history import**: the original Excel file is accepted even when the logo and header shift the table. There is no need to clean it by hand any more.

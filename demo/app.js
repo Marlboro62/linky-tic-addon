@@ -117,6 +117,8 @@ async function chargerEtat() {
   bandeauAccueil();
 }
 // En-tête : TIC en ligne, capsule Tempo, tarif en cours, charge de la puissance, liseré à la couleur du jour
+// De minuit à 6 h, le jour Tempo de la veille continue : « aujourd'hui » et « demain » seraient trompeurs
+const nuitTempo = () => !horsTempo() && new Date().getHours() < 6;
 const icone = (n) => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 function entete() {
   const T = !horsTempo(), jour = T ? ETAT.couleur_jour : null, demain = T ? ETAT.couleur_demain : null, rte = ETAT.couleur_demain_source === "rte";
@@ -128,8 +130,8 @@ function entete() {
   const c = (lib, x) => `<i class="puce ${x || "AUCUNE"}"></i>${lib} <b>${x ? LIB[x] : "non annoncé"}</b>`;
   $("#p-tempo").hidden = !T;
   $("#p-tempo").className = `capsule ${jour || ""}`;
-  $("#p-jour").innerHTML = c("Aujourd'hui", jour);
-  $("#p-demain").innerHTML = c("Demain", demain);
+  $("#p-jour").innerHTML = c(nuitTempo() ? "Jusqu'à 6 h" : "Aujourd'hui", jour);
+  $("#p-demain").innerHTML = c(nuitTempo() ? "Ensuite" : "Demain", demain);
   $("#p-demain").title = !demain ? "Pas encore annoncée : RTE la publie vers 10 h 40, le compteur la reçoit vers 20 h."
     : rte ? "Couleur annoncée par RTE ; le compteur la recevra d'Enedis vers 20 h." : "Couleur reçue par le compteur.";
   document.documentElement.style.setProperty("--lisere", jour ? `var(--${jour.toLowerCase()}-hp)` : "var(--accent)");
@@ -156,7 +158,7 @@ async function alertes() {
   const s = (await api("api/signaux").catch(() => ({}))).sources || {}, quand = (j) => (j === auj ? "aujourd'hui" : "demain");
   for (const j of s.ecowatt?.donnees?.jours || []) if ((j.jour === auj || j.jour === dem) && j.niveau >= 2) R.push(`EcoWatt ${j.niveau >= 3 ? "rouge" : "orange"} ${quand(j.jour)}`);
   for (const j of s.pp?.donnees?.jours || []) if ((j.jour === auj || j.jour === dem) && j.statut === "pp") R.push(`Jour de pointe (PP) ${quand(j.jour)}`);
-  if (!horsTempo() && ETAT?.couleur_demain === "ROUGE") R.push("Demain : jour rouge");
+  if (!horsTempo() && ETAT?.couleur_demain === "ROUGE") R.push(nuitTempo() ? "À partir de 6 h : jour rouge" : "Demain : jour rouge");
   if (ETAT?.rouge_annonce) R.push(`Jour rouge annoncé ${jourFr(ETAT.rouge_annonce.jour, { weekday: "long", day: "numeric", month: "long" })}`);
   if ((s.enedis?.donnees?.services || []).some((x) => x.statut === "down")) R.push("Un service Enedis est en panne");
   if (ETAT && !ETAT.lecture_seule) {
@@ -174,10 +176,10 @@ async function alertes() {
 function bandeauAccueil() {
   const h = new Date().getHours(), salut = h < 6 || h >= 18 ? "Bonsoir" : "Bonjour", T = !horsTempo(), t = [];
   const jour = T && ETAT.couleur_jour, demain = T && ETAT.couleur_demain, tarif = (ETAT.ltarf || "").toUpperCase();
-  $("#ba-titre").innerHTML = jour ? `${salut}, aujourd'hui est un jour <span class="t-${jour.toLowerCase()}">${LIB[jour].toLowerCase()}</span>` : salut;
+  $("#ba-titre").innerHTML = !jour ? salut : nuitTempo() ? `${salut}, jour <span class="t-${jour.toLowerCase()}">${LIB[jour].toLowerCase()}</span> jusqu'à 6 h` : `${salut}, aujourd'hui est un jour <span class="t-${jour.toLowerCase()}">${LIB[jour].toLowerCase()}</span>`;
   if (ETAT.option !== "BASE" && /\bHC\b|CREUSE/.test(tarif)) t.push("Vous êtes en heures creuses.");
   else if (ETAT.option !== "BASE" && /\bHP\b|PLEINE/.test(tarif)) t.push("Vous êtes en heures pleines.");
-  if (demain) t.push(`Demain : jour ${LIB[demain].toLowerCase()}.`);
+  if (demain) t.push(`${nuitTempo() ? "À partir de 6 h" : "Demain"} : jour ${LIB[demain].toLowerCase()}.`);
   const ra = T && ETAT.rouge_annonce;
   if (ra) t.push(`${ra.dans === 1 ? "Demain" : cap(jourFr(ra.jour, { weekday: "long", day: "numeric", month: "long" }))} : jour rouge annoncé par RTE.`);
   if (demain === "ROUGE" || ra?.dans === 1) t.push("Gardez les gros appareils pour les heures creuses.");

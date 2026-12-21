@@ -2,6 +2,11 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.0.2
+
+- **Falsche Meldung nach Mitternacht**: Die Meldung „Jour Tempo ROUGE demain“ (oder BLANC) wurde gegen Mitternacht erneut für den falschen Tag gesendet. Der Tempo-Tag wechselt um 6 Uhr, was nun berücksichtigt wird.
+- **Kopfzeile von Mitternacht bis 6 Uhr**: „Jusqu'à 6 h“ (bis 6 Uhr) und „Ensuite“ (danach) ersetzen „Aujourd'hui“ und „Demain“, die irreführend waren.
+
 ## 2.0.1
 
 - **Import des Enedis-Verlaufs**: Die originale Excel-Datei wird auch dann akzeptiert, wenn Logo und Kopf die Tabelle verschieben. Sie muss nicht mehr von Hand bereinigt werden.

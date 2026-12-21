@@ -2,6 +2,11 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.0.2
+
+- **Falsa alerta después de medianoche**: la alerta «Jour Tempo ROUGE demain» (o BLANC) volvía a enviarse hacia medianoche para el día equivocado. El día Tempo cambia a las 6 h y la alerta ya lo tiene en cuenta.
+- **Cabecera de medianoche a las 6 h**: «Jusqu'à 6 h» (hasta las 6 h) y «Ensuite» (después) sustituyen a «Aujourd'hui» y «Demain», que inducían a error.
+
 ## 2.0.1
 
 - **Importación del historial de Enedis**: se acepta el archivo Excel original aunque el logotipo y la cabecera desplacen la tabla. Ya no hace falta limpiarlo a mano.
