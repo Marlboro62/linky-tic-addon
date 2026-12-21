@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.0.3
+
+- **Día en curso en directo**: el consumo y el coste del día solo avanzaban por horas completas y no se mostraba nada antes de la 1 h. Ahora siguen cada lectura del contador, en el panel, la tarjeta Linky y MQTT.
+
 ## 2.0.2
 
 - **Falsa alerta después de medianoche**: la alerta «Jour Tempo ROUGE demain» (o BLANC) volvía a enviarse hacia medianoche para el día equivocado. El día Tempo cambia a las 6 h y la alerta ya lo tiene en cuenta.

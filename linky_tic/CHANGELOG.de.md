@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.0.3
+
+- **Laufender Tag live**: Verbrauch und Kosten des Tages stiegen nur in ganzen Stunden, und vor 1 Uhr wurde nichts angezeigt. Sie folgen nun jeder Zählerablesung, in der Übersicht, der Linky-Karte und MQTT.
+
 ## 2.0.2
 
 - **Falsche Meldung nach Mitternacht**: Die Meldung „Jour Tempo ROUGE demain“ (oder BLANC) wurde gegen Mitternacht erneut für den falschen Tag gesendet. Der Tempo-Tag wechselt um 6 Uhr, was nun berücksichtigt wird.
