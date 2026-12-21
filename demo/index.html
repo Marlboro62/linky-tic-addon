@@ -22,43 +22,90 @@
 </head>
 <body>
 <div id="bandeau-demo" class="bandeau-demo" hidden>🧪 <b>Mode démo</b> : toutes les données affichées sont fictives (PRM 00000000000000). Rien n'est lu ni écrit dans Home Assistant.</div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-accueil" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></symbol>
+  <symbol id="i-eclair" viewBox="0 0 24 24"><path d="M13 2 3 14h8l-1 8 11-13h-8z"/></symbol>
+  <symbol id="i-mois" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/></symbol>
+  <symbol id="i-jours" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+  <symbol id="i-courbe" viewBox="0 0 24 24"><path d="M2 12h4l3-9 6 18 3-9h4"/></symbol>
+  <symbol id="i-puissance" viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.3 19a10 10 0 1 1 17.4 0"/></symbol>
+  <symbol id="i-soleil" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-prix" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></symbol>
+  <symbol id="i-comparatif" viewBox="0 0 24 24"><path d="M5 20v-7M12 20V4M19 20v-11"/></symbol>
+  <symbol id="i-offres" viewBox="0 0 24 24"><path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z"/><path d="M7.5 7.5h.01"/></symbol>
+  <symbol id="i-reseau" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20"/></symbol>
+  <symbol id="i-exports" viewBox="0 0 24 24"><path d="M12 16V3M7 8l5-5 5 5M4 21h16"/></symbol>
+  <symbol id="i-etat" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m8.5 12 2.5 2.5 4.5-5"/></symbol>
+  <symbol id="i-config" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h8M16 18h4"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="14" cy="18" r="2"/></symbol>
+  <symbol id="i-lune" viewBox="0 0 24 24"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z"/></symbol>
+  <symbol id="i-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></symbol>
+  <symbol id="i-bas" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+</svg>
 <header>
-  <div class="marque"><span class="eclair">⚡</span> Linky TIC <small id="prm"></small></div>
+  <div class="marque"><svg class="ic eclair" aria-hidden="true"><use href="#i-eclair"/></svg> Linky TIC</div>
   <div class="pastilles">
-    <span class="pastille" id="p-jour">Aujourd'hui : —</span>
-    <span class="pastille" id="p-demain">Demain : —</span>
+    <span class="tic" id="p-tic" hidden><i></i><span></span></span>
+    <span class="capsule" id="p-tempo" hidden><span id="p-jour"></span><span class="fleche" aria-hidden="true">→</span><span id="p-demain"></span></span>
+    <span class="pastille ROUGE" id="p-rouge" hidden></span>
     <span class="pastille neutre" id="p-tarif">—</span>
-    <span class="pastille neutre" id="p-sinsts">— VA</span>
-    <span class="theme" id="theme" title="Thème de l'interface">
-      <button data-theme="auto">Auto</button><button data-theme="sombre">Sombre</button><button data-theme="clair">Clair</button>
-    </span>
+    <span class="pastille neutre jauge" id="p-sinsts"><b id="p-va">— VA</b><span class="piste"><i></i></span></span>
+    <span class="pastille neutre" id="p-lecture" title="Votre profil Home Assistant n'est pas administrateur : consultation seule." hidden>🔒 Lecture seule</span>
+    <button class="theme" id="theme" type="button"></button>
   </div>
 </header>
 <nav>
-  <button data-onglet="accueil" class="actif">Tableau de bord</button>
-  <button data-onglet="conso">Consommation</button>
-  <button data-onglet="mois">Par mois</button>
-  <button data-onglet="jours">Jours</button>
-  <button data-onglet="courbe">Courbe 30 min</button>
-  <button data-onglet="puissance">Puissance max</button>
-  <button data-onglet="production" id="nav-production" hidden>☀️ Production</button>
-  <button data-onglet="prix">Contrat</button>
-  <button data-onglet="comparatif">Comparatif</button>
-  <button data-onglet="offres">Offres</button>
-  <button data-onglet="reseau">Réseau</button>
-  <button data-onglet="exports">Exports</button>
-  <button data-onglet="etat">État</button>
-  <button data-onglet="config" id="nav-config" hidden>⚙️ Configuration</button>
+  <button data-onglet="accueil" class="actif"><svg class="ic" aria-hidden="true"><use href="#i-accueil"/></svg><span>Tableau de bord</span></button>
+  <div class="groupe">
+    <button type="button" class="tete" aria-haspopup="true" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-courbe"/></svg><span>Mes données</span><svg class="ic chevron" aria-hidden="true"><use href="#i-bas"/></svg></button>
+    <div class="menu">
+      <button data-onglet="conso"><svg class="ic" aria-hidden="true"><use href="#i-eclair"/></svg><span>Consommation</span></button>
+      <button data-onglet="mois"><svg class="ic" aria-hidden="true"><use href="#i-mois"/></svg><span>Par mois</span></button>
+      <button data-onglet="jours"><svg class="ic" aria-hidden="true"><use href="#i-jours"/></svg><span>Jours</span></button>
+      <button data-onglet="courbe"><svg class="ic" aria-hidden="true"><use href="#i-courbe"/></svg><span>Courbe 30 min</span></button>
+      <button data-onglet="puissance"><svg class="ic" aria-hidden="true"><use href="#i-puissance"/></svg><span>Puissance max</span></button>
+      <button data-onglet="production" id="nav-production" hidden><svg class="ic" aria-hidden="true"><use href="#i-soleil"/></svg><span>Production</span></button>
+    </div>
+  </div>
+  <div class="groupe">
+    <button type="button" class="tete" aria-haspopup="true" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-prix"/></svg><span>Contrat</span><svg class="ic chevron" aria-hidden="true"><use href="#i-bas"/></svg></button>
+    <div class="menu">
+      <button data-onglet="prix"><svg class="ic" aria-hidden="true"><use href="#i-prix"/></svg><span>Contrat</span></button>
+      <button data-onglet="comparatif"><svg class="ic" aria-hidden="true"><use href="#i-comparatif"/></svg><span>Comparatif</span></button>
+      <button data-onglet="offres"><svg class="ic" aria-hidden="true"><use href="#i-offres"/></svg><span>Offres</span></button>
+    </div>
+  </div>
+  <button data-onglet="reseau"><svg class="ic" aria-hidden="true"><use href="#i-reseau"/></svg><span>Réseau</span></button>
+  <div class="groupe admin">
+    <button type="button" class="tete" aria-haspopup="true" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-etat"/></svg><span>Système</span><svg class="ic chevron" aria-hidden="true"><use href="#i-bas"/></svg></button>
+    <div class="menu">
+      <button data-onglet="exports" class="admin"><svg class="ic" aria-hidden="true"><use href="#i-exports"/></svg><span>Exports</span></button>
+      <button data-onglet="etat" class="admin"><svg class="ic" aria-hidden="true"><use href="#i-etat"/></svg><span>État</span></button>
+      <button data-onglet="config" id="nav-config" class="admin" hidden><svg class="ic" aria-hidden="true"><use href="#i-config"/></svg><span>Configuration</span></button>
+    </div>
+  </div>
 </nav>
 <main>
   <section id="accueil" class="onglet actif">
+    <div class="accueil-haut">
+      <div class="carte bandeau-accueil">
+        <h1 id="ba-titre">Bonjour</h1>
+        <div id="ba-texte"></div>
+      </div>
+      <div class="carte anneau-carte">
+        <div class="anneau" id="anneau"><div><b id="an-val">—</b><small>VA</small></div></div>
+        <div><div class="l">Puissance instantanée</div><div id="an-txt" class="s">—</div></div>
+      </div>
+    </div>
     <div class="tuiles" id="tuiles"></div>
+    <div class="accueil-bas">
     <div class="carte"><h2>30 derniers jours</h2><div id="graphe-accueil" class="graphe"></div>
       <div class="legende">
         <span><i class="c-bleu-hp"></i>Bleu HP</span><span><i class="c-bleu-hc"></i>Bleu HC</span>
         <span><i class="c-blanc-hp"></i>Blanc HP</span><span><i class="c-blanc-hc"></i>Blanc HC</span>
         <span><i class="c-rouge-hp"></i>Rouge HP</span><span><i class="c-rouge-hc"></i>Rouge HC</span>
       </div>
+    </div>
+    <div class="carte" id="saison-tempo" hidden></div>
     </div>
   </section>
 
@@ -133,7 +180,7 @@
       <p class="note">Montant prélevé chaque mois par le fournisseur, et abonnement mensuel TTC (sur votre facture ou votre échéancier).
         Une nouvelle ligne s'applique à partir de son premier mois, par exemple après un nouvel échéancier.
         Si un abonnement daté existe (offre du catalogue ou grille saisie dans l'onglet Contrat), c'est lui qui compte : celui saisi ici ne sert qu'avant sa date.</p>
-      <form id="f-mensualite" class="barre-outils">
+      <form id="f-mensualite" class="barre-outils admin">
         <label>À partir de <input type="month" name="debut" required></label>
         <label>Mensualité <input name="mensualite" inputmode="decimal" size="8" required> €</label>
         <label>Abonnement <input name="abonnement" inputmode="decimal" size="8" value="0"> €/mois</label>
@@ -143,7 +190,7 @@
       <h3 class="sous-titre">Taux de taxes (détail de la facture)</h3>
       <p class="note">Accise sur l'électricité (c€/kWh HT) et TVA, avec leur date d'application : ils figurent sur la grille tarifaire
         de votre fournisseur. Par défaut, ceux des grilles EDF au 15 septembre 2026.</p>
-      <form id="f-taux" class="barre-outils">
+      <form id="f-taux" class="barre-outils admin">
         <label>À partir du <input type="date" name="debut" required></label>
         <label>Accise <input name="accise" inputmode="decimal" size="6" required> c€/kWh HT</label>
         <label>TVA consommation <input name="tva" inputmode="decimal" size="4" value="20" required> %</label>
@@ -202,7 +249,7 @@
         Après une coupure de relevés, l'énergie de la coupure est comptée le jour où les relevés reprennent.</p></div>
     <div class="carte"><h2>Par année de contrat</h2><div id="pr-annees" class="tableau-defile"></div></div>
     <div class="carte"><h2>Par mois</h2><div id="pr-mois" class="tableau-defile"></div></div>
-    <div class="carte">
+    <div class="carte admin">
       <h2>Contrat de rachat (EDF OA)</h2>
       <p class="note">Le tarif de rachat de votre contrat (« obligation d'achat ») est révisé chaque année à la date
         anniversaire du contrat : ajoutez une ligne par tarif, avec sa date d'effet, d'après votre facture de rachat ou
@@ -227,24 +274,24 @@
   <section id="prix" class="onglet">
     <div class="carte">
       <h2>Mon offre</h2>
-      <p class="note">Choisissez votre fournisseur, votre offre et votre puissance : l'add-on applique les prix du kWh et l'abonnement
+      <p class="note admin">Choisissez votre fournisseur, votre offre et votre puissance : l'add-on applique les prix du kWh et l'abonnement
         de chaque période (historique des grilles compris) et recalcule tous les coûts. Prix issus du catalogue collectif
         <a href="https://github.com/Marlboro62/linky-tic-offres" target="_blank" rel="noopener">linky-tic-offres</a>.</p>
       <div id="o-actuel" class="resume"></div>
-      <div class="barre-outils">
+      <div class="barre-outils admin">
         <label>Fournisseur <select id="o-fournisseur"></select></label>
         <label>Offre <select id="o-offre"></select></label>
         <label>Puissance <select id="o-puissance"></select></label>
       </div>
-      <div id="o-apercu" class="tableau-defile"></div>
-      <div class="barre-outils" style="margin-top:12px">
+      <div id="o-apercu" class="tableau-defile admin"></div>
+      <div class="barre-outils admin" style="margin-top:12px">
         <label><input type="checkbox" id="o-remplacer" checked> Remplacer la grille de prix actuelle</label>
         <button id="o-appliquer">Appliquer cette offre</button> <span id="o-msg"></span>
       </div>
-      <p class="note" id="o-pourquoi"></p>
+      <p class="note admin" id="o-pourquoi"></p>
       <div id="o-abonnements"></div>
     </div>
-    <div class="carte">
+    <div class="carte admin">
       <h2>Saisie manuelle d'une grille</h2>
       <p class="note">Chaque grille s'applique à partir de sa date de début, jusqu'à la suivante : saisissez-en une par changement
         de prix, par exemple d'après votre facture (« Évolution au 01/02/26… »). Les prix du kWh, l'abonnement, ou les deux.
@@ -295,8 +342,9 @@
 
   <section id="reseau" class="onglet">
     <div class="entete-carte"><span class="note" id="rs-maj"></span>
-      <button id="rs-actualiser" class="secondaire">Actualiser</button></div>
+      <button id="rs-actualiser" class="secondaire admin">Actualiser</button></div>
     <div class="carte rs-resume" id="rs-resume"></div>
+    <div class="carte" id="rs-a-venir" hidden></div>
     <div class="grille-reseau">
       <div class="carte" id="rs-tempo"></div>
       <div class="carte" id="rs-ejp"></div>
@@ -311,7 +359,7 @@
     <div class="carte">
       <div class="entete-carte">
         <h2>Catalogue des offres</h2>
-        <div><span class="note" id="c-info"></span> <button class="secondaire" id="c-actualiser">Actualiser</button></div>
+        <div><span class="note" id="c-info"></span> <button class="secondaire admin" id="c-actualiser">Actualiser</button></div>
       </div>
       <h3 class="sous-titre">Fournisseurs</h3>
       <div class="choix" id="c-fournisseurs"></div>
@@ -319,7 +367,7 @@
       <div class="choix" id="c-types"></div>
       <div class="barre-outils">
         <label><input type="checkbox" id="c-historique"> Afficher les grilles terminées</label>
-        <button id="c-ia" class="ia">✨ Mode IA : proposer des offres</button>
+        <button id="c-ia" class="ia admin">✨ Mode IA : proposer des offres</button>
       </div>
       <div id="c-liste"></div>
     </div>
@@ -344,6 +392,28 @@
   </section>
 
   <section id="exports" class="onglet">
+    <div class="carte">
+      <div class="entete-carte"><h2>🏠 Capteurs Home Assistant</h2><span class="note" id="ch-etat"></span></div>
+      <p class="note">Une soixantaine de capteurs (consommation, coûts, couleurs Tempo, jours PP, EcoWatt…) à utiliser dans vos tableaux de bord et automatisations.
+        Les capteurs de la carte Linky et les statistiques Énergie ne changent pas, quel que soit le mode.</p>
+      <div class="ch-modes" id="ch-modes" role="radiogroup" aria-label="Mode des capteurs">
+        <label><input type="radio" name="ch-mode" value="aucun"><span><b>Aucun</b><small>Seulement les capteurs de la carte Linky.</small></span></label>
+        <label><input type="radio" name="ch-mode" value="mqtt"><span><b>MQTT</b><small>Un appareil « Linky TIC » complet. Il faut un broker (Mosquitto).</small></span></label>
+        <label><input type="radio" name="ch-mode" value="rest"><span><b>Direct, sans MQTT</b><small>Rien à installer. Les capteurs reviennent quelques secondes après un redémarrage de Home Assistant, mais ne se modifient pas dans son interface.</small></span></label>
+        <label><input type="radio" name="ch-mode" value="yaml"><span><b>YAML, sans MQTT</b><small>Une configuration à coller une fois dans Home Assistant. Les capteurs se renomment et se rangent par pièce.</small></span></label>
+      </div>
+      <div class="barre-outils">
+        <label id="ch-prefixe-l">Préfixe <input id="ch-prefixe" placeholder="linky_tic" title="Début du nom des capteurs. À changer pour un second compteur, par exemple linky_pac"></label>
+        <button id="ch-enregistrer">Enregistrer</button>
+      </div>
+      <div id="ch-statut" class="etat-export" hidden></div>
+      <div id="ch-yaml-bloc" hidden>
+        <p class="note">Collez ce texte dans <code>configuration.yaml</code> (ou dans un fichier de <code>packages</code>), puis redémarrez Home Assistant. S'il contient déjà une section <code>rest:</code>, ajoutez seulement les lignes qui suivent la première.
+          Si l'adresse de <code>resource</code> ne répond pas, remplacez-la par celle de Linky TIC sur votre réseau local.</p>
+        <p><button class="secondaire" id="ch-copier">Copier</button> <span class="note" id="ch-copie"></span></p>
+        <pre id="ch-yaml"></pre>
+      </div>
+    </div>
     <p class="note">Envoie les jours, les heures (par couleur et tarif) et la courbe 30 min vers une base de séries temporelles,
       pour Grafana par exemple. La première fois, tout l'historique est envoyé ; ensuite, les 3 derniers jours à chaque passage
       (les points déjà présents sont remplacés). Mesures : <code>linky_tic_jour</code>, <code>linky_tic_heure</code>, <code>linky_tic_courbe</code>.</p>
@@ -399,6 +469,7 @@
           <label><input type="radio" name="source" value="ha"> Entités de Home Assistant</label>
         </div>
         <label>Option tarifaire du compteur <select name="option_tarifaire"><option value="auto">Lue sur le compteur (automatique)</option><option value="TEMPO">Tempo</option><option value="HC">Heures creuses (HC/HP)</option><option value="BASE">Base</option></select><span class="aide note">À forcer seulement si la TIC ne l'indique pas</span></label>
+        <label>PRM <span class="note">(facultatif)</span> <input name="prm" inputmode="numeric" maxlength="20" placeholder="14 chiffres" autocomplete="off"><span class="aide note">Sur la facture ; à saisir seulement si la TIC ne le donne pas</span></label>
         <h3 style="grid-column:1/-1;margin:8px 0 0">Zigbee2MQTT</h3>
         <label>Broker MQTT <input name="zlinky_mqtt_hote" placeholder="192.168.1.9"><span class="aide note">Celui où Zigbee2MQTT publie le ZLinky</span></label>
         <label>Port <input name="zlinky_mqtt_port" type="number" min="1" max="65535" value="1883"></label>
@@ -525,26 +596,34 @@
       </div>
       <p class="note">Tout ou rien : en cas d'erreur, la base reste intacte. La base actuelle est d'abord copiée dans
         <code>/data/sauvegardes/avant_restauration.sql.gz</code>.</p>
-      <h3 class="sous-titre">Envoi automatique (WebDAV : Synology, Nextcloud, ownCloud…)</h3>
-      <form id="f-webdav" class="formulaire">
-        <label>Dossier WebDAV <input name="url" placeholder="https://nas.local:5006/sauvegardes/linky_tic/"></label>
-        <label>Utilisateur <input name="utilisateur" autocomplete="off"></label>
-        <label>Mot de passe <input name="mot_de_passe" type="password" autocomplete="new-password" placeholder="inchangé si vide"></label>
-        <label>Fréquence (heures) <input name="frequence_h" type="number" min="1" max="720" value="24"></label>
-        <label>Copies gardées <input name="garder" type="number" min="1" max="365" value="7"></label>
-        <div class="ligne-cases">
-          <label><input type="checkbox" name="actif"> Envoi automatique activé</label>
-          <label><input type="checkbox" name="verifier_ssl" checked> Vérifier le certificat (décocher pour un certificat auto-signé)</label>
-        </div>
-      </form>
+      <h3 class="sous-titre">Sauvegardes automatiques</h3>
+      <p class="note">Ajoutez autant de destinations que voulu (20 au plus) : chacune a sa fréquence et son nombre de copies.
+        La base est exportée une fois, puis envoyée à toutes en même temps ; si l'une ne répond pas, les autres sont servies quand même.</p>
+      <div id="sauv-liste"></div>
       <div class="barre-outils" style="margin-top:10px">
-        <button id="webdav-enregistrer">Enregistrer</button>
-        <button id="webdav-tester" class="secondaire">Tester la connexion</button>
-        <button id="webdav-envoyer" class="secondaire">Envoyer maintenant</button>
+        <button data-sauv="cifs" class="secondaire">+ CIFS / SMB (NAS, Windows)</button>
+        <button data-sauv="nfs" class="secondaire">+ NFS</button>
+        <button data-sauv="webdav" class="secondaire">+ HTTP / HTTPS (WebDAV)</button>
+        <button data-sauv="dossier" class="secondaire">+ Disque ou dossier</button>
+        <button id="sauv-tout">Tout sauvegarder maintenant</button>
       </div>
-      <div id="webdav-etat" class="etat-export"></div>
-      <p class="note">Synology : installez le paquet <b>WebDAV Server</b> (port HTTPS 5006), créez un dossier partagé et un
-        utilisateur qui y a accès en écriture. Nextcloud : <code>https://…/remote.php/dav/files/&lt;utilisateur&gt;/&lt;dossier&gt;/</code>.</p>
+      <div id="sauv-etat" class="etat-export" hidden></div>
+      <details class="note sauv-aide"><summary>Comment préparer un NAS, un PC Windows, un hébergeur ou Google Drive ?</summary>
+        <p>Linky TIC se connecte directement à chaque appareil : il n'y a rien à régler dans Home Assistant.</p>
+        <ul>
+          <li><b>CIFS / SMB</b> (Synology, OpenMediaVault, Windows…) : ouvrez le dossier dans l'Explorateur Windows et copiez son adresse,
+            par exemple <code>\\192.168.1.22\HomeAssistant\Addons\linky_tic</code>, puis un utilisateur du NAS qui peut y écrire.</li>
+          <li><b>Windows</b> : clic droit sur un dossier › Propriétés › Partage › Partage avancé, avec le droit Modifier pour votre compte.
+            Utilisez le mot de passe du compte (pas le code PIN). Le PC doit être allumé ; sinon la copie est retentée chaque heure.</li>
+          <li><b>NFS</b> : <code>192.168.1.22:/volume1/HomeAssistant/Addons/linky_tic</code>. Il n'y a pas de mot de passe : le serveur doit autoriser
+            l'adresse IP de Home Assistant (ou du conteneur) en lecture et écriture. Si l'accès est refusé, indiquez l'UID et le GID du propriétaire du dossier.</li>
+          <li><b>HTTP / HTTPS (WebDAV)</b> : Nextcloud (<code>https://…/remote.php/dav/files/&lt;utilisateur&gt;/&lt;dossier&gt;/</code>), ownCloud, hébergeurs compatibles,
+            ou Synology avec le paquet WebDAV Server (port 5006 en HTTPS). L'adresse de DSM (port 5000 ou 5001) ne convient pas.</li>
+          <li id="sauv-aide-montage"></li>
+          <li><b>Google Drive, OneDrive</b> : seulement par les sauvegardes de Home Assistant (<i>Paramètres → Système → Sauvegardes</i>).</li>
+        </ul>
+        <p>Les fichiers envoyés ne sont pas chiffrés : choisissez un dossier que vous seul pouvez lire.</p>
+      </details>
     </div>
     <div class="carte"><h2>Capteur publié</h2><div id="e-capteur"></div></div>
     <div class="carte"><h2>Journal</h2><div id="e-journal" class="journal"></div></div>

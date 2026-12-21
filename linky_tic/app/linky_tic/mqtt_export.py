@@ -188,6 +188,8 @@ ENTITES: list[tuple] = [
     ("ejp_restants", "sensor", "reseau/ejp", "Jours EJP restants", "saison.restants", _J, None, None, "mdi:calendar-alert", ""),
     ("pp_aujourdhui", "sensor", "reseau/pp", "Jour PP aujourd'hui", "aujourdhui", None, None, None, "mdi:transmission-tower", "attr"),
     ("pp_demain", "sensor", "reseau/pp", "Jour PP demain", "demain", None, None, None, "mdi:transmission-tower-export", ""),
+    ("pp_apres_demain", "sensor", "reseau/pp", "Jour PP après-demain", "apres_demain", None, None, None, "mdi:transmission-tower-export", ""),
+    ("rouge_annonce", "sensor", "instantane", "Prochain jour rouge annoncé", "rouge_annonce_jour", None, "date", None, "mdi:calendar-alert", "tempo"),
     ("pp_restants", "sensor", "reseau/pp", "Jours PP restants", "restants", _J, None, None, "mdi:calendar-alert", ""),
     ("ecowatt_aujourdhui", "sensor", "reseau/ecowatt", "EcoWatt aujourd'hui", "aujourdhui", None, None, None, "mdi:leaf-circle", "attr"),
     ("ecowatt_demain", "sensor", "reseau/ecowatt", "EcoWatt demain", "demain", None, None, None, "mdi:leaf-circle-outline", ""),
@@ -239,15 +241,9 @@ def nom_index(i: int, ngtf: str | None, option: str | None = None) -> tuple[str,
     return f"Index EASF{i:02d}", False
 
 
-def decouverte(prm: str, cfg: ConfigMqtt, version: str | None = None, ngtf: str | None = None,
-               avec_injection: bool = False, option: str | None = None) -> list[tuple[str, str]]:
-    """Messages de découverte Home Assistant : un appareil « Linky TIC », ses capteurs et capteurs binaires.
-    `ngtf` : offre lue sur le compteur (noms des index) ; `avec_injection` : index d'injection présent."""
-    prm = prm or "inconnu"
-    base, noeud = f"{cfg.prefixe}/{prm}", f"linky_tic_{prm}"
-    appareil = {"identifiers": [noeud], "name": "Linky TIC", "manufacturer": "Enedis (TIC du Linky)",
-                "model": "Compteur Linky", "serial_number": prm, "sw_version": version}
-    dispo = {"availability_topic": f"{base}/etat", "availability_template": "{{ 'online' if value_json.en_ligne else 'offline' }}"}
+def entites(ngtf: str | None = None, avec_injection: bool = False, option: str | None = None) -> list[tuple]:
+    """Entités à créer pour ce compteur (mêmes champs que ENTITES), selon son option tarifaire : liste commune à la
+    découverte MQTT et aux capteurs sans MQTT (capteurs.py)."""
     from .tarifs import option_depuis_ngtf
 
     option_connue = option or option_depuis_ngtf(ngtf)  # inconnue : index nommés EASF0i, désactivés
@@ -258,7 +254,7 @@ def decouverte(prm: str, cfg: ConfigMqtt, version: str | None = None, ngtf: str 
             continue
         if option != "TEMPO":
             # Base, HC/HP : une seule grille (« couleur » BLEU), pas de couleur de jour du compteur
-            if cle in ("couleur_hier",) or cle.startswith(("prix_blanc", "prix_rouge")):
+            if cle in ("couleur_hier",) or options == "tempo" or cle.startswith(("prix_blanc", "prix_rouge")):
                 continue
             if option == "BASE" and (cle.endswith(("_hc", "_hp")) and cle.startswith("conso_") or cle == "prix_bleu_hc"):
                 continue
@@ -267,6 +263,21 @@ def decouverte(prm: str, cfg: ConfigMqtt, version: str | None = None, ngtf: str 
         if cle.startswith("index_") and cle[6:].isdigit():
             nom, active = nom_index(int(cle[6:]), ngtf, option_connue)
             options = "" if active else "off"
+        out.append((cle, composant, sujet, nom, champ, unite, classe, etat, icone, options))
+    return out
+
+
+def decouverte(prm: str, cfg: ConfigMqtt, version: str | None = None, ngtf: str | None = None,
+               avec_injection: bool = False, option: str | None = None) -> list[tuple[str, str]]:
+    """Messages de découverte Home Assistant : un appareil « Linky TIC », ses capteurs et capteurs binaires.
+    `ngtf` : offre lue sur le compteur (noms des index) ; `avec_injection` : index d'injection présent."""
+    prm = prm or "inconnu"
+    base, noeud = f"{cfg.prefixe}/{prm}", f"linky_tic_{prm}"
+    appareil = {"identifiers": [noeud], "name": "Linky TIC", "manufacturer": "Enedis (TIC du Linky)",
+                "model": "Compteur Linky", "serial_number": prm, "sw_version": version}
+    dispo = {"availability_topic": f"{base}/etat", "availability_template": "{{ 'online' if value_json.en_ligne else 'offline' }}"}
+    out = []
+    for cle, composant, sujet, nom, champ, unite, classe, etat, icone, options in entites(ngtf, avec_injection, option):
         c: dict[str, Any] = {"name": nom, "unique_id": f"{noeud}_{cle}", "state_topic": f"{base}/{sujet}",
                              "value_template": _gabarit(champ, composant, options), "device": appareil,
                              "origin": {"name": "Linky TIC", "sw_version": version}, **dispo}
@@ -307,7 +318,11 @@ def enrichir(contenu: dict[str, Any], aujourdhui: date) -> dict[str, Any]:
     économie possible du comparatif."""
     from datetime import timedelta
 
-    j0, j1 = aujourdhui.isoformat(), (aujourdhui + timedelta(days=1)).isoformat()
+    j0, j1, j2 = (  # aujourd'hui, demain, après-demain
+        (aujourdhui + timedelta(days=k)).isoformat() for k in range(3))
+    inst = contenu.get("instantane")
+    if isinstance(inst, dict):
+        inst["rouge_annonce_jour"] = (inst.get("rouge_annonce") or {}).get("jour")
     tempo = contenu.get("reseau/tempo")
     if isinstance(tempo, dict):
         part = ((tempo.get("fin_de_saison") or {}).get("rouges") or {}).get("part")
@@ -317,6 +332,7 @@ def enrichir(contenu: dict[str, Any], aujourdhui: date) -> dict[str, Any]:
         statuts = {j.get("jour"): j.get("statut") for j in pp.get("jours") or []}
         pp["aujourdhui"] = _LIBELLES_PP.get(statuts.get(j0)) if statuts.get(j0) else None
         pp["demain"] = _LIBELLES_PP.get(statuts.get(j1)) if statuts.get(j1) else None
+        pp["apres_demain"] = _LIBELLES_PP.get(statuts.get(j2)) if statuts.get(j2) else None
     eco = contenu.get("reseau/ecowatt")
     if isinstance(eco, dict):
         niveaux = {j.get("jour"): j.get("niveau") for j in eco.get("jours") or []}

@@ -116,7 +116,7 @@ In short:
 | **Exports** | Sending to **InfluxDB** (1.8 and 2.x), **VictoriaMetrics** and an **MQTT broker** (all data as JSON), with a viewer for published messages |
 | **État** (status) | Meter, database, **EDF or Enedis history import**, database **corrections**, **export, restore and automatic upload** of the database, published sensor, log |
 
-The header shows today's and tomorrow's colour, the current rate and the instantaneous power. The **glossy green** theme comes in dark and light: choose **Auto** (follows Home Assistant), **Sombre** (dark) or **Clair** (light) at the top right.
+The header shows today's and tomorrow's colour, any red day already announced, the TIC status, the current rate and the load against the subscribed power. Tabs are grouped into five menus. One button at the top right sets the theme: automatic (follows Home Assistant), dark or light.
 
 ### In Home Assistant
 
@@ -191,7 +191,7 @@ To try or show Linky TIC without a ZLinky, on **one year of fictitious data**: a
 ```yaml
 services:
   linky-tic:
-    image: ghcr.io/marlboro62/amd64-linky-tic:0.9.11  # 64-bit Raspberry Pi: aarch64-linky-tic
+    image: ghcr.io/marlboro62/amd64-linky-tic:2.0.0  # 64-bit Raspberry Pi: aarch64-linky-tic
     container_name: linky-tic
     restart: unless-stopped  # required: Linky TIC restarts after a settings change
     ports:
@@ -359,6 +359,10 @@ Settings to fill in:
 - **VictoriaMetrics**: URL (for example `http://victoria-metrics:8428`), plus user and password if needed.
 
 The first send transmits the whole history. After that, the last 3 days are resent on each pass, at least every 15 minutes. The **Tester la connexion** and **Exporter maintenant** buttons check the configuration.
+
+### Sensors without MQTT
+
+The **Capteurs Home Assistant** card (Exports tab) creates about sixty sensors, even without a broker: **MQTT**, **Direct** (written by the add-on, nothing to install) or **YAML** (text to paste into `configuration.yaml`). None is added by default. Details in the [documentation](linky_tic/DOCS.md) (in French).
 
 ### MQTT
 

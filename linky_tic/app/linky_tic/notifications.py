@@ -12,6 +12,7 @@ from typing import Any
 
 ALERTES = {
     "rouge_demain": "Jour Tempo ROUGE demain",
+    "rouge_j2": "Jour ROUGE annoncé dans 2 jours ou plus (signal PP de RTE)",
     "blanc_demain": "Jour Tempo BLANC demain",
     "pp_demain": "Jour PP (période de pointe) demain",
     "ejp_demain": "Jour EJP demain",
@@ -20,7 +21,7 @@ ALERTES = {
     "puissance": "Puissance proche de la puissance souscrite",
     "tic_hors_ligne": "ZLinky muet (TIC hors ligne)",
 }
-DEFAUT = {"rouge_demain": True, "blanc_demain": False, "pp_demain": True, "ejp_demain": False, "ecowatt": True,
+DEFAUT = {"rouge_demain": True, "rouge_j2": True, "blanc_demain": False, "pp_demain": True, "ejp_demain": False, "ecowatt": True,
           "mensualite": True, "puissance": True, "tic_hors_ligne": True}
 
 
@@ -77,6 +78,12 @@ def evaluer(cfg: ConfigNotif, c: Mapping[str, Any], aujourdhui: date, maintenant
                           f"Demain ({_jour_fr(demain)}) est un jour ROUGE : heures pleines de 6 h à 22 h au tarif le plus élevé."))
     if couleur == "BLANC" and a.get("blanc_demain"):
         out.append(Alerte(f"blanc:{demain}", "⚪ Jour Tempo BLANC demain", f"Demain ({_jour_fr(demain)}) est un jour BLANC."))
+    ra = inst.get("rouge_annonce") or {}
+    if a.get("rouge_j2") and (ra.get("dans") or 0) >= 2:
+        d = date.fromisoformat(ra["jour"])
+        out.append(Alerte(f"rouge_annonce:{d}", f"🔴 Jour ROUGE annoncé {_jour_fr(d)}",
+                          f"RTE a signalé {_jour_fr(d)} comme jour de pointe (PP), donc jour rouge Tempo. "
+                          "La couleur officielle sera publiée la veille."))
     pp = c.get("reseau/pp") or {}
     if a.get("pp_demain") and any(j.get("jour") == demain.isoformat() and j.get("statut") == "pp" for j in pp.get("jours") or []):
         out.append(Alerte(f"pp:{demain}", "⚡ Jour PP demain",

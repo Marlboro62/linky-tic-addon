@@ -2,6 +2,45 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.0.0
+
+**New look, red days announced earlier, sensors without MQTT.** Includes the 0.9.12 betas. Your settings, database and sensors do not change.
+
+- **New look**, replacing the old one: five menus instead of thirteen tabs, readable on a phone; header with the Tempo colours, TIC status and load; dashboard with a power gauge, Tempo season and trends. The PRM is in the État tab.
+- **Alert dots**: red on Réseau (EcoWatt, peak day, red day, Enedis outage), yellow on Système (TIC offline, failed backup).
+- **Red day announced**: as soon as RTE signals a peak day (PP), often two days ahead, the header shows it and a notification is sent if you turned them on.
+- **Next 14 Tempo days**: published colour, announced red day, or colours still possible under RTE's rules. 24 and 31 December no longer count as possible red days.
+- **Sensors without MQTT** (Système › Exports): about sixty sensors written directly to Home Assistant, or a YAML configuration to paste. Nothing is added by default, and the MQTT mode is unchanged.
+- **Fixed: Linky card stuck on an old day.** Without a red day, “yesterday” stayed on the day of the last restart. Missing days come back by themselves.
+- **Today's colour**: read from RTE if the meter does not give it.
+
+## 0.9.12-beta3
+
+Beta: to try before the stable version.
+
+- **Linky card stuck on an old day**: without a red day, “yesterday” stayed on the day of the last Home Assistant restart. A day now ends even if the red index does not move. Missing days come back by themselves.
+- **Next red day announced**: no more error in the Home Assistant log when updating.
+
+## 0.9.12-beta2
+
+Beta: to try before the stable version. **Red days announced earlier, sensors without MQTT.**
+
+- **Red day announced**: since November 2026, a PP day is a Tempo red day. As soon as RTE signals it, often two days ahead, a badge shows it in the header and a notification is sent. The official colour takes over once published.
+- **Next 14 days** (Réseau tab, and 7 days on the dashboard): published colour, announced red day, or colours still possible under RTE's calendar and quotas.
+- **Sensors without MQTT** (Exports tab): about sixty sensors written directly to Home Assistant, or a YAML configuration to paste. The MQTT mode is unchanged, and nothing is added by default.
+- **New sensors**: “Jour PP après-demain” and “Prochain jour rouge annoncé”.
+- **End of season**: 24 and 31 December no longer count as possible red days.
+
+## 0.9.12-beta1
+
+Beta: to try before 0.9.12. **New look.**
+
+- **Grouped tabs**: five entries instead of thirteen (Tableau de bord, Mes données, Contrat, Réseau, Système), with drop-down menus. Everything fits on a phone.
+- **Header**: today's and tomorrow's Tempo colours, TIC status, current rate and load against the subscribed power. A single theme button. The PRM is in the État tab.
+- **Alert dots**: red on Réseau (EcoWatt, peak day, red day tomorrow, Enedis outage), yellow on Système (TIC offline, failed backup).
+- **Dashboard**: greeting, power gauge, Tempo season, trends, hatched off-peak hours and an average line on the chart.
+- **Beta branch**: betas are no longer offered to everyone. This version installs next to the stable one; `publier_capteur` and `publier_statistiques` are off by default.
+
 ## 0.9.11
 
 **Database backed up to several NAS, Eco-Devices read live, current day in the card.** Includes betas 1 to 5.

@@ -34,18 +34,21 @@ function brancherBulles(el, textes) {
 
 /* ------------------------------------------------------------ graphes SVG */
 function barresEmpilees(el, jours, { hauteur } = {}) {
-  const W = el.clientWidth || 800, H = hauteur || el.clientHeight || 260, g = 34, b = 22;
+  const W = el.clientWidth || 800, H = hauteur || el.clientHeight || 260, g = 34, b = 28;
   const max = Math.max(1, ...jours.map((j) => j.total_kwh || 0));
   const pas = (W - g - 6) / Math.max(1, jours.length), lb = Math.max(2, pas * 0.72);
-  const ech = (v) => (v / max) * (H - b - 8);
-  let s = "";
+  const haut = 24;  // place de l'étiquette de moyenne, au-dessus des barres
+  const ech = (v) => (v / max) * (H - b - haut);
+  const pid = `${el.id || "g"}-h-`, aujourdhui = iso(new Date());
+  // Heures creuses rayées : même teinte que les heures pleines, rayures plus foncées
+  let s = `<defs>${COUL.map((c) => `<pattern id="${pid}${c}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="${VAR(c, "HP")}"/><rect width="3" height="6" fill="${VAR(c, "HC")}"/></pattern>`).join("")}</defs>`;
   for (let k = 0; k <= 4; k++) {
     const v = (max * k) / 4, y = H - b - ech(v);
     s += `<line x1="${g}" x2="${W}" y1="${y}" y2="${y}" stroke="var(--bord)"/><text x="${g - 4}" y="${y + 4}" text-anchor="end">${nf(v, 0)}</text>`;
   }
-  const textes = {};
+  const textes = {}, pasDates = Math.max(1, Math.ceil(38 / pas));  // autant de dates que la largeur le permet, la dernière toujours
   jours.forEach((j, i) => {
-    const x = g + i * pas + (pas - lb) / 2;
+    const x = g + i * pas + (pas - lb) / 2, auj = j.jour === aujourdhui;
     let y = H - b;
     const d = j.detail || {};
     for (const c of COUL) for (const t of ["HC", "HP"]) {
@@ -53,14 +56,25 @@ function barresEmpilees(el, jours, { hauteur } = {}) {
       if (v <= 0) continue;
       const h = ech(v);
       y -= h;
-      s += `<rect x="${x}" y="${y}" width="${lb}" height="${h}" fill="${VAR(c, t)}" rx="1" data-bulle="${i}"/>`;
+      s += `<rect x="${x}" y="${y}" width="${lb}" height="${h}" fill="${t === "HC" ? `url(#${pid}${c})` : VAR(c, t)}" rx="1.5" data-bulle="${i}"/>`;
     }
     if (!j.total_kwh) s += `<rect x="${x}" y="${H - b - 2}" width="${lb}" height="2" fill="var(--bord)"/>`;
-    if (jours.length <= 40 && (jours.length <= 16 || i % 2 === 0)) s += `<text x="${x + lb / 2}" y="${H - 6}" text-anchor="middle">${jourFr(j.jour, { day: "2-digit", month: "2-digit" })}</text>`;
+    // Jour en cours entouré ; liseré de la couleur Tempo du jour sous la barre
+    if (auj && j.total_kwh) s += `<rect x="${x - 2}" y="${y - 2}" width="${lb + 4}" height="${H - b - y + 4}" rx="3" fill="none" stroke="var(--accent)" stroke-width="2" pointer-events="none"/>`;
+    if (j.couleur && !horsTempo()) s += `<rect x="${x}" y="${H - b + 4}" width="${lb}" height="4" rx="2" fill="${VAR(j.couleur, "HP")}"/>`;
+    if (jours.length <= 40 && (jours.length - 1 - i) % pasDates === 0) s += `<text x="${x + lb / 2 + 17 > W ? W : x + lb / 2}" y="${H - 5}" text-anchor="${x + lb / 2 + 17 > W ? "end" : "middle"}"${auj ? ' style="fill:var(--accent);font-weight:700"' : ""}>${jourFr(j.jour, { day: "2-digit", month: "2-digit" })}</text>`;
     textes[i] = `<b>${jourFr(j.jour, { weekday: "long", day: "numeric", month: "long" })}</b>${j.couleur ? ` · <span class="t-${j.couleur.toLowerCase()}">${LIB[j.couleur]}</span>` : ""}<br>`
       + `Total ${nf(j.total_kwh, 2)} kWh${ETAT?.option === "BASE" ? "" : ` · HC ${nf(j.hc_kwh, 2)} · HP ${nf(j.hp_kwh, 2)}`}<br>Coût ${eur(j.cout)}`
       + (j.complet ? "" : "<br><i>journée incomplète</i>");
   });
+  // Ligne de moyenne (journées complètes)
+  const pleins = jours.filter((j) => j.complet && j.total_kwh > 0);
+  if (pleins.length >= 5) {
+    const moy = pleins.reduce((n, j) => n + j.total_kwh, 0) / pleins.length, ym = H - b - ech(moy);
+    s += `<line x1="${g}" x2="${W}" y1="${ym}" y2="${ym}" stroke="var(--alerte)" stroke-width="1.5" stroke-dasharray="5 4" pointer-events="none"/>`
+      + `<rect x="${W - 124}" y="1" width="120" height="18" rx="9" fill="var(--carte)" stroke="var(--alerte)" pointer-events="none"/>`
+      + `<text x="${W - 64}" y="14" text-anchor="middle" pointer-events="none" style="fill:var(--alerte);font-weight:600">moyenne ${nf(moy, 1)} kWh</text>`;
+  }
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${s}</svg>`;
   brancherBulles(el, textes);
 }
@@ -84,9 +98,6 @@ async function chargerEtat() {
   $("#nav-config").hidden = !ETAT.autonome || ETAT.mode_demo;
   if (ETAT.eait != null) $("#nav-production").hidden = false;
   if (ETAT.autonome && ETAT.configure === false && !ETAT.mode_demo && !document.getElementById("config").classList.contains("actif")) ouvrir("config");
-  $("#prm").textContent = ETAT.prm ? `PRM ${ETAT.prm} · ${nf(ETAT.puissance_souscrite_kva, 0)} kVA` : "";
-  const p = (el, lib, c) => { el.className = "pastille " + (c || ""); el.textContent = `${lib} : ${c ? LIB[c] : "non annoncé"}`; };
-  $("#p-jour").hidden = $("#p-demain").hidden = horsTempo();
   // Légendes des graphiques et titres : sans couleur hors Tempo
   document.querySelectorAll(".legende i[class^='c-']").forEach((i) => {
     const [, c, t] = i.className.split("-"), sp = i.parentElement;
@@ -102,17 +113,92 @@ async function chargerEtat() {
     o.textContent = `${o.value.toUpperCase()} ${LIB_OPT[o.value] || "(non utilisé)"}`;
   });
   $("#titre-repartition").parentElement.hidden = ETAT.option === "BASE";  // une seule série : rien à répartir
-  p($("#p-jour"), "Aujourd'hui", ETAT.couleur_jour);
-  p($("#p-demain"), "Demain", ETAT.couleur_demain);
-  if (ETAT.couleur_demain_source === "rte") {
-    $("#p-demain").textContent += " (annonce RTE)";
-    $("#p-demain").title = "Couleur annoncée par RTE ; le compteur la recevra d'Enedis vers 20 h.";
-  } else $("#p-demain").title = ETAT.couleur_demain ? "Couleur reçue par le compteur (STGE)." : "Pas encore annoncée : RTE la publie vers 10 h 40, le compteur la reçoit vers 20 h.";
-  $("#p-tarif").textContent = ETAT.ltarf || "—";
-  $("#p-sinsts").textContent = `${nf(ETAT.sinsts_va, 0)} VA`;
+  entete();
+  bandeauAccueil();
+}
+// En-tête : TIC en ligne, capsule Tempo, tarif en cours, charge de la puissance, liseré à la couleur du jour
+const icone = (n) => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+function entete() {
+  const T = !horsTempo(), jour = T ? ETAT.couleur_jour : null, demain = T ? ETAT.couleur_demain : null, rte = ETAT.couleur_demain_source === "rte";
+  const tic = $("#p-tic");
+  tic.hidden = ETAT.tic_en_ligne === undefined;
+  tic.classList.toggle("ko", !ETAT.tic_en_ligne);
+  tic.lastElementChild.textContent = ETAT.tic_en_ligne ? "En ligne" : "Hors ligne";
+  tic.title = "TIC du compteur. " + (ETAT.tic_derniere ? `Dernière valeur reçue le ${new Date(ETAT.tic_derniere).toLocaleString("fr-FR")}.` : "");
+  const c = (lib, x) => `<i class="puce ${x || "AUCUNE"}"></i>${lib} <b>${x ? LIB[x] : "non annoncé"}</b>`;
+  $("#p-tempo").hidden = !T;
+  $("#p-tempo").className = `capsule ${jour || ""}`;
+  $("#p-jour").innerHTML = c("Aujourd'hui", jour);
+  $("#p-demain").innerHTML = c("Demain", demain);
+  $("#p-demain").title = !demain ? "Pas encore annoncée : RTE la publie vers 10 h 40, le compteur la reçoit vers 20 h."
+    : rte ? "Couleur annoncée par RTE ; le compteur la recevra d'Enedis vers 20 h." : "Couleur reçue par le compteur.";
+  document.documentElement.style.setProperty("--lisere", jour ? `var(--${jour.toLowerCase()}-hp)` : "var(--accent)");
+  // Rouge annoncé par un signal PP, avant la couleur officielle de RTE (publiée la veille)
+  const ra = ETAT.rouge_annonce, pr = $("#p-rouge");
+  pr.hidden = !ra;
+  if (ra) {
+    pr.textContent = `${ra.dans === 1 ? "Demain" : cap(jourFr(ra.jour, { weekday: "short", day: "numeric" }))} : rouge annoncé`;
+    pr.title = "RTE a signalé ce jour comme jour de pointe (PP), donc jour rouge Tempo. La couleur officielle est publiée la veille.";
+  }
+  const tc = ETAT.tarif_en_cours, brut = (ETAT.ltarf || "").trim(), creuse = tc ? tc.tarif === "HC" : /\bHC\b|CREUSE/i.test(brut);
+  $("#p-tarif").innerHTML = !brut ? "—" : icone(ETAT.option === "BASE" ? "eclair" : creuse ? "lune" : "soleil")
+    + (tc && T ? `<span>${tc.tarif}</span>` : `<span>${esc(brut)}</span>`);
+  $("#p-tarif").title = creuse ? "Heures creuses" : "Tarif en cours";
+  const va = ETAT.sinsts_va, kva = ETAT.puissance_souscrite_kva, part = va != null && kva ? (va / (kva * 1000)) * 100 : null, jauge = $("#p-sinsts");
+  $("#p-va").textContent = `${nf(va, 0)} VA`;
+  jauge.title = part === null ? "Puissance instantanée" : `${nf(part, 0)} % de la puissance souscrite (${nf(kva, Number.isInteger(kva) ? 0 : 1)} kVA)`;
+  jauge.style.setProperty("--p", `${Math.min(100, part || 0)}%`);
+  jauge.style.setProperty("--c", part < 60 ? "var(--accent)" : part < 85 ? "var(--alerte)" : "var(--erreur)");
+}
+// Pastilles d'alerte des onglets : rouge sur Réseau (EcoWatt, jour PP, demain rouge, panne Enedis), jaune sur État (TIC, sauvegardes)
+async function alertes() {
+  const auj = iso(new Date()), dem = iso(new Date(Date.now() + 864e5)), R = [], E = [];
+  const s = (await api("api/signaux").catch(() => ({}))).sources || {}, quand = (j) => (j === auj ? "aujourd'hui" : "demain");
+  for (const j of s.ecowatt?.donnees?.jours || []) if ((j.jour === auj || j.jour === dem) && j.niveau >= 2) R.push(`EcoWatt ${j.niveau >= 3 ? "rouge" : "orange"} ${quand(j.jour)}`);
+  for (const j of s.pp?.donnees?.jours || []) if ((j.jour === auj || j.jour === dem) && j.statut === "pp") R.push(`Jour de pointe (PP) ${quand(j.jour)}`);
+  if (!horsTempo() && ETAT?.couleur_demain === "ROUGE") R.push("Demain : jour rouge");
+  if (ETAT?.rouge_annonce) R.push(`Jour rouge annoncé ${jourFr(ETAT.rouge_annonce.jour, { weekday: "long", day: "numeric", month: "long" })}`);
+  if ((s.enedis?.donnees?.services || []).some((x) => x.statut === "down")) R.push("Un service Enedis est en panne");
+  if (ETAT && !ETAT.lecture_seule) {
+    if (ETAT.tic_en_ligne === false) E.push("TIC hors ligne");
+    for (const d of (await api("api/sauvegardes").catch(() => ({}))).destinations || []) if (d.erreur) E.push(`Sauvegarde en échec : ${d.nom || d.type}`);
+  }
+  // Démo : les pastilles sont montrées même sans alerte
+  if (ETAT?.mode_demo) { if (!R.length) R.push("Exemple d'alerte (mode démo)"); if (!E.length) E.push("Exemple d'alerte (mode démo)"); }
+  for (const [o, l, n] of [["reseau", R, "rouge"], ["etat", E, "jaune"]]) {
+    const b = $(`nav [data-onglet="${o}"]`), tete = b.closest(".groupe")?.querySelector(".tete");
+    for (const x of [b, tete]) if (x) { if (l.length) { x.dataset.alerte = n; x.title = l.join(" · "); } else { delete x.dataset.alerte; x.title = ""; } }
+  }
+}
+// Bandeau d'accueil et anneau de puissance
+function bandeauAccueil() {
+  const h = new Date().getHours(), salut = h < 6 || h >= 18 ? "Bonsoir" : "Bonjour", T = !horsTempo(), t = [];
+  const jour = T && ETAT.couleur_jour, demain = T && ETAT.couleur_demain, tarif = (ETAT.ltarf || "").toUpperCase();
+  $("#ba-titre").innerHTML = jour ? `${salut}, aujourd'hui est un jour <span class="t-${jour.toLowerCase()}">${LIB[jour].toLowerCase()}</span>` : salut;
+  if (ETAT.option !== "BASE" && /\bHC\b|CREUSE/.test(tarif)) t.push("Vous êtes en heures creuses.");
+  else if (ETAT.option !== "BASE" && /\bHP\b|PLEINE/.test(tarif)) t.push("Vous êtes en heures pleines.");
+  if (demain) t.push(`Demain : jour ${LIB[demain].toLowerCase()}.`);
+  const ra = T && ETAT.rouge_annonce;
+  if (ra) t.push(`${ra.dans === 1 ? "Demain" : cap(jourFr(ra.jour, { weekday: "long", day: "numeric", month: "long" }))} : jour rouge annoncé par RTE.`);
+  if (demain === "ROUGE" || ra?.dans === 1) t.push("Gardez les gros appareils pour les heures creuses.");
+  $("#ba-texte").textContent = t.join(" ") || "Voici votre consommation en direct.";
+  const va = ETAT.sinsts_va, kva = ETAT.puissance_souscrite_kva, part = va != null && kva ? (va / (kva * 1000)) * 100 : null;
+  $("#an-val").textContent = nf(va, 0);
+  $("#an-txt").textContent = part === null ? "—" : `${nf(part, 0)} % de vos ${nf(kva, Number.isInteger(kva) ? 0 : 1)} kVA`;
+  $("#anneau").style.setProperty("--p", Math.min(100, part || 0));
+  $("#anneau").style.setProperty("--c", part < 60 ? "var(--accent)" : part < 85 ? "var(--alerte)" : "var(--erreur)");
 }
 
 /* ------------------------------------------------------------ tableau de bord */
+/* Mini-courbe de tendance (tuiles du tableau de bord) */
+function spark(vals, couleur) {
+  const v = vals.filter((x) => x !== null && x !== undefined && !Number.isNaN(x));
+  if (v.length < 3) return "";
+  const mx = Math.max(...v), mn = Math.min(...v), W = 100, H = 26, r = mx - mn || 1;
+  const pts = v.map((x, i) => `${((i * W) / (v.length - 1)).toFixed(1)},${(H - 3 - ((x - mn) / r) * (H - 6)).toFixed(1)}`).join(" ");
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${couleur}" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
+}
+
 async function accueil() {
   const [capteur, jours] = await Promise.all([api("api/capteur"), api(`api/jours?direct=1&debut=${iso(new Date(Date.now() - 30 * 864e5))}`)]);
   const a = capteur.attributs;
@@ -121,26 +207,52 @@ async function accueil() {
   const sansDonnee = (v) => (typeof v === "number" && v < 0 ? null : v);
   const evo = (v, txt) => (v ? `<span class="${v > 0 ? "hausse" : "baisse"}">${v > 0 ? "+" : ""}${nf(v, 1)} %</span> ${txt}` : "");
   const hier = jours.find((j) => j.jour === a.yesterdayDate) || jours.filter((j) => j.complet && j.jour < iso(new Date())).slice(-1)[0];
-  const tuile = (l, v, u, s) => `<div class="tuile"><div class="l">${l}</div><div class="v">${v}<small>${u}</small></div><div class="s">${s || ""}</div></div>`;
+  const tuile = (ic, l, v, u, s, sp) => `<div class="tuile"><div class="l" data-ic="${ic}">${l}</div><div class="v">${v}<small>${u}</small></div><div class="s">${s || ""}</div>${sp || ""}</div>`;
+  const pleins = jours.filter((j) => j.complet).map((j) => j.total_kwh), sp = (n) => spark(pleins.slice(-n), "var(--accent)");
   const moisCout = jours.filter((j) => j.jour >= iso(new Date()).slice(0, 8) + "01").reduce((s, j) => s + (j.cout || 0), 0);
   // Journée en cours, recalculée à la demande (au plus une fois par minute)
   const auj = jours.find((j) => j.jour === iso(new Date()));
   const tc = ETAT?.tarif_en_cours, B = ETAT?.option === "BASE";
   const enCours = tc ? `en cours : ${horsTempo() ? tc.tarif : `<span class="t-${tc.couleur.toLowerCase()}">${tc.tarif} ${LIB[tc.couleur]}</span>`}` : "";
   $("#tuiles").innerHTML = [
-    tuile("Aujourd'hui · " + jourFr(iso(new Date()), { weekday: "long" }), nf(auj?.total_kwh, 2), "kWh",
+    tuile("⚡", "Aujourd'hui · " + jourFr(iso(new Date()), { weekday: "long" }), nf(auj?.total_kwh, 2), "kWh",
       pts(eur(auj?.cout), auj?.maj ? `à ${heureFr(auj.maj)}` : "")),
-    B ? "" : tuile("HC / HP aujourd'hui", `${nf(auj?.hc_kwh, 1)} / ${nf(auj?.hp_kwh, 1)}`, "kWh",
+    B ? "" : tuile("🌗", "HC / HP aujourd'hui", `${nf(auj?.hc_kwh, 1)} / ${nf(auj?.hp_kwh, 1)}`, "kWh",
       pts(auj?.couleur && !horsTempo() ? `Jour <span class="t-${auj.couleur.toLowerCase()}">${LIB[auj.couleur]}</span>` : "", enCours)),
-    tuile(hier ? "Hier · " + jourFr(hier.jour, { weekday: "long" }) : "Hier", nf(a.yesterday, 2), "kWh", pts(eur(hier?.cout), evo(a.yesterday_evolution, "vs la veille"))),
-    ETAT?.option === "BASE" ? "" : tuile("HC / HP hier", `${nf(sansDonnee(a.yesterday_HC), 1)} / ${nf(sansDonnee(a.yesterday_HP), 1)}`, "kWh", hier?.couleur ? `Jour <span class="t-${hier.couleur.toLowerCase()}">${LIB[hier.couleur]}</span>` : ""),
-    tuile("Semaine en cours", nf(a.current_week, 1), "kWh", `${nf(a.last_week, 1)} kWh la semaine dernière`),
-    tuile("Mois en cours", nf(a.current_month, 1), "kWh", pts(eur(moisCout), evo(a.current_month_evolution, "sur un an"))),
-    tuile("Mois dernier", nf(a.last_month, 0), "kWh", evo(a.monthly_evolution, "sur un an")),
-    tuile(`Année ${new Date().getFullYear()}`, nf(a.current_year, 0), "kWh", ETAT?.option === "BASE" ? "" : `Part HP : ${a.peak_offpeak_percent >= 0 ? nf(a.peak_offpeak_percent, 1) + " %" : "—"}`),
-    tuile("Puissance max hier", hier?.pmax_va ? nf(hier.pmax_va / 1000, 2) : "—", "kVA", hier?.pmax_heure ? `à ${heureFr(hier.pmax_heure)}` : ""),
+    tuile("📅", hier ? "Hier · " + jourFr(hier.jour, { weekday: "long" }) : "Hier", nf(a.yesterday, 2), "kWh", pts(eur(hier?.cout), evo(a.yesterday_evolution, "vs la veille")), sp(14)),
+    ETAT?.option === "BASE" ? "" : tuile("🌗", "HC / HP hier", `${nf(sansDonnee(a.yesterday_HC), 1)} / ${nf(sansDonnee(a.yesterday_HP), 1)}`, "kWh", hier?.couleur ? `Jour <span class="t-${hier.couleur.toLowerCase()}">${LIB[hier.couleur]}</span>` : ""),
+    tuile("📆", "Semaine en cours", nf(a.current_week, 1), "kWh", `${nf(a.last_week, 1)} kWh la semaine dernière`, sp(7)),
+    tuile("🗓️", "Mois en cours", nf(a.current_month, 1), "kWh", pts(eur(moisCout), evo(a.current_month_evolution, "sur un an")), sp(30)),
+    tuile("⏪", "Mois dernier", nf(a.last_month, 0), "kWh", evo(a.monthly_evolution, "sur un an")),
+    tuile("📈", `Année ${new Date().getFullYear()}`, nf(a.current_year, 0), "kWh", ETAT?.option === "BASE" ? "" : `Part HP : ${a.peak_offpeak_percent >= 0 ? nf(a.peak_offpeak_percent, 1) + " %" : "—"}`),
+    tuile("🔌", "Puissance max hier", hier?.pmax_va ? nf(hier.pmax_va / 1000, 2) : "—", "kVA", hier?.pmax_heure ? `à ${heureFr(hier.pmax_heure)}` : ""),
   ].join("");
+  $("#tuiles").style.setProperty("--colonnes", B ? 4 : 5);
   barresEmpilees($("#graphe-accueil"), jours);
+  saisonTempo(jours).catch((e) => console.error(e));  // à part : les données du réseau peuvent se faire attendre
+}
+// Carte « Ma saison Tempo » (mêmes données que l'onglet Réseau)
+// Couleurs publiées, rouges annoncés et couleurs encore possibles des prochains jours
+function joursAVenir(l) {
+  const txt = (j) => (j.couleur ? `jour ${LIB[j.couleur].toLowerCase()} (publié par RTE)` : j.rouge_annonce ? "rouge annoncé (signal PP)"
+    : j.possibles.length === 1 ? "bleu certain" : `${j.possibles.map((c) => LIB[c].toLowerCase()).join(", ").replace(/, ([^,]*)$/, " ou $1")} possible`);
+  return `<div class="av-jours">${l.map((j) => `<div class="av-jour ${j.couleur || j.rouge_annonce ? "sur" : ""}" title="${cap(jourFr(j.jour, { weekday: "long", day: "numeric", month: "long" }))} : ${txt(j)}">
+    <small>${jourFr(j.jour, { weekday: "short" })}</small><b>${jourFr(j.jour, { day: "numeric" })}</b>
+    <span class="av-c">${j.possibles.map((c) => `<i class="${c}"></i>`).join("")}</span><em>${j.couleur ? LIB[j.couleur] : j.rouge_annonce ? "Annoncé" : j.possibles.length === 1 ? "Certain" : "Possible"}</em></div>`).join("")}</div>
+    <p class="note">Plein : couleur publiée par RTE ou rouge annoncé par un signal PP. Clair : couleurs encore possibles d'après le calendrier (dimanche toujours bleu, pas de rouge le week-end, les jours fériés, les 24 et 31 décembre) et les jours déjà tirés. Seule la couleur publiée par RTE fait foi.</p>`;
+}
+async function saisonTempo(jours) {
+  const box = $("#saison-tempo"), avant = box.hidden;
+  const sig = horsTempo() ? {} : await api("api/signaux"), T = sig.sources?.tempo?.donnees;
+  box.hidden = !T?.utilises || !T?.restants;
+  if (!box.hidden) {
+    box.innerHTML = `<h2>Ma saison Tempo</h2><div class="note">Saison ${esc(T.saison)}</div>` + COUL.map((c) => {
+      const u = T.utilises[c] || 0, rest = T.restants[c] || 0, total = u + rest;
+      return `<div class="rs-ligne"><span class="t-${c.toLowerCase()}"><b>${LIB[c]}</b></span><span>${u} utilisé${u > 1 ? "s" : ""} · <b>${rest} restant${rest > 1 ? "s" : ""}</b> sur ${total}</span></div>`
+        + `<div class="rs-barre"><i style="width:${(100 * u) / Math.max(1, total)}%;background:var(--${c.toLowerCase()}-hp)"></i></div>`;
+    }).join("") + (sig.a_venir?.length ? `<h3 class="sous-titre">7 prochains jours</h3>${joursAVenir(sig.a_venir.slice(0, 7))}` : "");
+  }
+  if (box.hidden !== avant) barresEmpilees($("#graphe-accueil"), jours);  // la largeur du graphique a changé
 }
 // Tableau de bord en direct : actualisé chaque minute tant qu'il est affiché (et la page visible)
 setInterval(() => {
@@ -770,7 +882,7 @@ function carteExport(t, c) {
   <div class="etat-export">${e.dernier ? `Dernier export : ${new Date(e.dernier).toLocaleString("fr-FR")} · ${e.resultat === "ok" ? `<span class="baisse">réussi</span>, ${e.lignes} points depuis le ${dateFr(e.depuis)}` : `<span class="hausse">${esc(e.resultat)}</span>`}` : "Jamais exporté."}</div>
   <h3 class="sous-titre">Métriques présentes <button class="secondaire" data-action="metriques" style="margin-left:8px">Actualiser</button></h3><div data-metriques class="note">—</div></div>`;
 }
-async function exportsVue(...args) { mqttUI().catch((e) => console.error(e)); return exportsVueBase(...args); }
+async function exportsVue(...args) { capteursUI().catch((e) => console.error(e)); mqttUI().catch((e) => console.error(e)); return exportsVueBase(...args); }
 async function exportsVueBase() { dessinerExports(await api("api/exports")); }
 function dessinerExports(L) {
   $("#x-cartes").innerHTML = Object.keys(EXPORTS).map((t) => carteExport(t, L[t])).join("");
@@ -1247,13 +1359,33 @@ $("#cf-enregistrer").onclick = async () => {
 const VUES = { production, accueil, conso, mois, offres, comparatif: comparatifVue, reseau: reseauVue, exports: exportsVue, jours, courbe, puissance, prix, etat, config };
 function ouvrir(nom) {
   if (ETAT?.lecture_seule && $(`nav [data-onglet="${nom}"]`)?.classList.contains("admin")) nom = "accueil";
-  document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("actif", b.dataset.onglet === nom));
+  document.querySelectorAll("nav [data-onglet]").forEach((b) => b.classList.toggle("actif", b.dataset.onglet === nom));
+  document.querySelectorAll("nav .groupe").forEach((g) => g.classList.toggle("actif", !!g.querySelector(".menu .actif")));
+  fermerMenus();
   document.querySelectorAll(".onglet").forEach((s) => s.classList.toggle("actif", s.id === nom));
   // « #/etat » et non « #etat » : aucune section ne porte cet identifiant, le navigateur ne fait donc pas défiler la page
   history.replaceState(null, "", `#/${nom}`);
   VUES[nom]().catch((e) => console.error(e));
 }
-document.querySelectorAll("nav button").forEach((b) => b.onclick = () => ouvrir(b.dataset.onglet));
+document.querySelectorAll("nav [data-onglet]").forEach((b) => b.onclick = () => ouvrir(b.dataset.onglet));
+// Menus déroulants (clic, Échap, clic ailleurs ; flèches pour passer d'une entrée à l'autre)
+function fermerMenus(sauf) {
+  document.querySelectorAll("nav .groupe.ouvert").forEach((g) => {
+    if (g !== sauf) { g.classList.remove("ouvert"); g.querySelector(".tete").setAttribute("aria-expanded", "false"); }
+  });
+}
+document.querySelectorAll("nav .groupe").forEach((g) => {
+  const tete = g.querySelector(".tete");
+  tete.onclick = () => { fermerMenus(g); tete.setAttribute("aria-expanded", String(g.classList.toggle("ouvert"))); };
+  g.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape") { fermerMenus(); tete.focus(); return; }
+    if (!g.classList.contains("ouvert") || !["ArrowDown", "ArrowUp"].includes(ev.key)) return;
+    ev.preventDefault();
+    const l = [...g.querySelectorAll(".menu button")].filter((b) => b.offsetParent), i = l.indexOf(document.activeElement);
+    l[(i + (ev.key === "ArrowDown" ? 1 : -1) + l.length + (i < 0 && ev.key === "ArrowUp" ? 1 : 0)) % l.length]?.focus();
+  });
+});
+document.addEventListener("click", (ev) => { if (!ev.target.closest("nav .groupe")) fermerMenus(); });
 $("#j-charger").onclick = () => jours();
 $("#j-csv").onclick = exporterCsv;
 $("#c-jour").onchange = () => courbe();
@@ -1263,17 +1395,23 @@ const etatPret = chargerEtat().catch(() => {});
 // Onglet Production : affiché dès qu'une production est relevée (index EAIT en direct ou historique importé)
 api("api/production").then((p) => { if (p.disponible) $("#nav-production").hidden = false; }).catch(() => {});  // l'option du compteur (Tempo, base, HC) règle les écrans
 setInterval(() => chargerEtat().catch(() => {}), 30000);
+etatPret.then(alertes).catch((e) => console.error(e));
+setInterval(() => alertes().catch(() => {}), 300000);
 
 /* ------------------------------------------------------------ thème */
-function marquerTheme() {
-  const choix = document.documentElement.dataset.choixTheme || "auto";
-  document.querySelectorAll("#theme button").forEach((b) => b.classList.toggle("actif", b.dataset.theme === choix));
+const THEMES = { auto: ["auto", "automatique"], sombre: ["lune", "sombre"], clair: ["soleil", "clair"] };
+{
+  // Un seul bouton : automatique → sombre → clair
+  const ordre = Object.keys(THEMES), choix = document.documentElement.dataset.choixTheme || "auto", t = $("#theme");
+  const suivant = ordre[(ordre.indexOf(choix) + 1) % ordre.length];
+  t.innerHTML = icone((THEMES[choix] || THEMES.auto)[0]);
+  t.title = `Thème ${(THEMES[choix] || THEMES.auto)[1]} (cliquer : ${THEMES[suivant][1]})`;
+  t.setAttribute("aria-label", t.title);
+  t.onclick = () => {
+    localStorage.setItem("linky_tic_theme", suivant);
+    location.reload();  // les graphiques sont redessinés avec les couleurs du thème
+  };
 }
-document.querySelectorAll("#theme button").forEach((b) => b.onclick = () => {
-  localStorage.setItem("linky_tic_theme", b.dataset.theme);
-  location.reload();  // les graphiques sont redessinés avec les couleurs du thème
-});
-marquerTheme();
 
 /* ------------------------------------------------------------ corrections de la base */
 const postJson = (o) => ({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(o) });
@@ -1550,6 +1688,9 @@ async function reseauVue(actualiser) {
     <tr><th>Demain</th><td>${pastilleTempo(tp?.demain)}</td><td>${ejpRes(ej?.demain)}</td><td>${ppRes(dem0)}</td><td>${ewRes(dem0)}</td><td></td></tr>
   </tbody></table>`;
 
+  $("#rs-a-venir").hidden = !r.a_venir?.length;
+  if (r.a_venir?.length) $("#rs-a-venir").innerHTML = `<h2>📆 Tempo : 14 prochains jours</h2>${joursAVenir(r.a_venir)}`;
+
   // Tempo
   const t = S.tempo?.donnees;
   $("#rs-tempo").innerHTML = `<h2>🎨 Tempo</h2>` + (t ? `<div class="rs-sous">Saison ${esc(t.saison)} · RTE</div>
@@ -1700,6 +1841,48 @@ function lireMqtt() {
     broker_ha: f.broker_ha.checked, tls: f.tls.checked, retain: f.retain.checked, actif: f.actif.checked };
 }
 const postMqtt = (o) => ({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(o) });
+/* Capteurs Home Assistant : aucun, MQTT, direct (API) ou YAML */
+let CH = null;
+const chMode = () => $("#ch-modes input:checked")?.value || "aucun";
+function capteursAfficher() {
+  const m = chMode();
+  $("#ch-yaml-bloc").hidden = m !== "yaml";
+  $("#ch-prefixe-l").hidden = !["rest", "yaml"].includes(m);
+}
+async function capteursUI() {
+  CH = await api("api/capteurs");
+  const i = $(`#ch-modes input[value="${CH.mode}"]`);
+  if (i) i.checked = true;
+  $("#ch-prefixe").value = CH.prefixe;
+  $("#ch-yaml").textContent = CH.yaml;
+  $("#ch-etat").textContent = CH.mode === "rest" && CH.dernier ? `${CH.nombre} capteurs · mis à jour à ${heureFr(CH.dernier)}` : "";
+  const l = [];
+  if (CH.erreur) l.push(`<span class="hausse">Échec : ${esc(CH.erreur)}</span>`);
+  if (CH.mode === "rest" && CH.ignores.length) l.push(`${CH.ignores.length} capteur(s) laissé(s) de côté, car une autre intégration fournit déjà le même nom : ${CH.ignores.map((e) => `<code>${esc(e)}</code>`).join(" ")}`);
+  $("#ch-statut").innerHTML = l.join("<br>");
+  $("#ch-statut").hidden = !l.length;
+  capteursAfficher();
+}
+document.querySelectorAll("#ch-modes input").forEach((i) => i.onchange = capteursAfficher);
+$("#ch-enregistrer").onclick = async () => {
+  const s = $("#ch-statut"), b = $("#ch-enregistrer"), m = chMode();
+  if (CH && CH.mode !== m && ["mqtt", "rest"].includes(CH.mode) && !confirm("Les capteurs du mode actuel seront retirés de Home Assistant. Continuer ?")) return;
+  s.hidden = false; s.textContent = "Changement en cours…"; b.disabled = true;
+  try {
+    const r = await api("api/capteurs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode: m, prefixe: $("#ch-prefixe").value }) });
+    if (r.ok) { await capteursUI(); mqttUI().catch(() => {}); }
+    const plus = r.ok ? s.innerHTML : "";
+    s.hidden = false;
+    s.innerHTML = `<span class="${r.ok ? "baisse" : "hausse"}">${esc(r.message)}</span>${plus ? `<br>${plus}` : ""}`;
+  } catch (e) { s.textContent = e.message; } finally { b.disabled = false; }
+};
+$("#ch-copier").onclick = async () => {
+  try { await navigator.clipboard.writeText($("#ch-yaml").textContent); $("#ch-copie").textContent = "Copié."; }
+  catch (e) {  // page sans HTTPS : pas d'accès au presse-papiers, le texte est sélectionné
+    getSelection().selectAllChildren($("#ch-yaml")); $("#ch-copie").textContent = "Texte sélectionné : Ctrl + C pour copier.";
+  }
+};
+
 $("#mq-enregistrer").onclick = async () => {
   try { await api("api/mqtt", postMqtt(lireMqtt())); await mqttUI(); $("#mq-statut").insertAdjacentHTML("afterbegin", "Enregistré.<br>"); }
   catch (e) { $("#mq-statut").textContent = e.message; }

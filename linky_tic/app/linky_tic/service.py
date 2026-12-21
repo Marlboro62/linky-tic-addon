@@ -38,6 +38,7 @@ from .mensuel import abonnement_du, ajouter_mois, bilan_mois, bilan_periode, con
 from .moteur import DemiHeure, Donnees, Jour, calculer
 from .offres import Catalogue, catalogue_valide
 from .prix import LignePrix
+from . import capteurs as cap
 from . import teleinfo as ti
 from .stge import couleur_demain, decoder_stge
 from .tarifs import (COULEUR_EN, COULEURS, INDEX_PAR_OPTION, PARIS, TARIFS, jour_tempo, lire_ltarf,
@@ -52,6 +53,7 @@ NOMS_COULEURS = {"BLEU": "bleu", "BLANC": "blanc", "ROUGE": "rouge"}
 
 
 DECOUVERTE_RAPPEL = timedelta(hours=1)  # découverte MQTT republiée au moins à ce rythme, même inchangée
+DELAI_RETRAIT_MQTT = 3  # secondes
 TIC_SILENCE = timedelta(minutes=15)  # sans valeur du ZLinky depuis ce délai : TIC hors ligne
 
 
@@ -99,6 +101,8 @@ class Service:
         self._option_detectee: str | None = None  # option lue dans NGTF (mémorisée en base)
         # Eco-Devices : grandeurs lues dans les attributs de l'entité de puissance, faute d'entité qui les donne
         self._par_teleinfo: set[str] = set()
+        self._capteurs_dautrui: set[str] = set()  # entités du même nom fournies par une autre intégration
+        self._capteurs_controle: datetime | None = None
         self._teleinfo_jour: date | None = None  # dernier jour Tempo dont la couleur a été notée
         self._teleinfo_demain: tuple[date, str | None] | None = None  # (jour Tempo de la lecture, couleur du suivant)
         self._rte_en_echec = False
@@ -834,6 +838,13 @@ class Service:
                         couleurs[jour + timedelta(days=1)] = self.rte_couleurs[jour + timedelta(days=1)]
                     return sg.bilan_tempo(couleurs, jour)
                 taches["tempo"] = tempo_demo
+
+                async def pp_demo() -> dict[str, Any]:  # jours PP fictifs : les rouges du calendrier de la démo
+                    couleurs = getattr(self.ha, "couleurs", None) or {}
+                    d0, _ = sg.periode_livraison(jour)
+                    return sg.lire_pp({"signals": [{"date": j.isoformat(), "isPp": c == "ROUGE"} for j, c in couleurs.items()
+                                                   if d0 <= j <= jour + timedelta(days=2 if couleurs.get(j) == "ROUGE" else 1)]}, None, jour)
+                taches["pp"] = pp_demo
             for cle, tache in taches.items():
                 e = self.signaux.setdefault(cle, {"donnees": None, "maj": None, "erreur": None, "essai": None})
                 essai = e.get("essai")
@@ -930,7 +941,7 @@ class Service:
             "instantane": {k: inst.get(k) for k in ("puissance_souscrite_kva", "sinsts_va", "ltarf", "tarif_en_cours", "ngtf",
                                                     "couleur_jour", "couleur_demain", "couleur_demain_source", "smaxsn_va",
                                                     "ccasn_w", "index", "east", "tic_en_ligne", "tic_derniere",
-                                                    "taux_charge", "eait")},
+                                                    "taux_charge", "eait", "rouge_annonce")},
             "consommation/aujourdhui": message_jour_ou_vide(par_jour.get(auj)),
             "consommation/hier": message_jour_ou_vide(par_jour.get(auj - timedelta(days=1))),
             "consommation/semaine": {"debut": lundi, **mq.resume_jours(entre(lundi, auj))},
@@ -1031,6 +1042,115 @@ class Service:
             nouvel_etat |= {"decouverte_empreinte": empreinte, "decouverte_le": maintenant().isoformat()}
         await self.base.ecrire_etat("mqtt", nouvel_etat)
         return dernier
+
+    # ------------------------------------------------------------------ capteurs Home Assistant (MQTT, direct ou YAML)
+
+    def entites_ha(self) -> list[tuple]:
+        inst = self.resume_instantane()
+        return mq.entites(inst.get("ngtf"), inst.get("eait") is not None, self.option_connue)
+
+    async def config_capteurs(self) -> dict[str, Any]:
+        """Mode des capteurs. La découverte MQTT active l'emporte : les entités ne sont jamais créées deux fois."""
+        e = await self.base.lire_etat("capteurs", {}) or {}
+        m = await self.config_mqtt()
+        mode = e.get("mode") if e.get("mode") in cap.MODES else "aucun"
+        mode = "mqtt" if m.actif and m.decouverte else "aucun" if mode == "mqtt" else mode
+        return {"mode": mode, "prefixe": e.get("prefixe") or cap.PREFIXE_DEFAUT, "entites": e.get("entites") or [],
+                "ignores": e.get("ignores") or [], "dernier": e.get("dernier"), "erreur": e.get("erreur")}
+
+    async def enregistrer_capteurs(self, d: dict) -> str:
+        """Change de mode : les capteurs de l'ancien mode sont retirés avant de créer ceux du nouveau."""
+        mode = str(d.get("mode") or "")
+        if mode not in cap.MODES:
+            raise ValueError("Mode de capteurs inconnu")
+        prefixe = cap.valider_prefixe(d.get("prefixe"))
+        if mode == "rest" and not self.ha.connecte.is_set():
+            raise ValueError("Home Assistant n'est pas connecté : ce mode écrit directement dans Home Assistant")
+        if mode == "rest" and not await self._ha_demarre():
+            raise ValueError("Home Assistant finit de démarrer : réessayez dans une minute")
+        avant = await self.config_capteurs()
+        if avant["entites"] and (mode != "rest" or prefixe != avant["prefixe"]):
+            await self._retirer_capteurs(avant["entites"])
+            avant["entites"] = []
+        brut = await self.base.lire_etat("mqtt", {}) or {}
+        if avant["mode"] == "mqtt" and mode != "mqtt":
+            await self.base.ecrire_etat("mqtt", {**brut, "decouverte": False})
+            try:
+                await self.publier_mqtt(forcer_decouverte=True)  # efface les configurations conservées sur le broker
+            except Exception as err:
+                await self.base.ecrire_etat("mqtt", brut)
+                raise ValueError(f"Broker MQTT injoignable, les capteurs MQTT ne peuvent pas être retirés : {err}") from None
+            if mode == "rest":
+                await asyncio.sleep(DELAI_RETRAIT_MQTT)  # Home Assistant retire les entités MQTT, dont les noms sont repris
+        await self.base.ecrire_etat("capteurs", {"mode": mode, "prefixe": prefixe, "entites": avant["entites"]})
+        if mode == "mqtt":
+            await self.base.ecrire_etat("mqtt", {**brut, "actif": True, "decouverte": True})
+            try:
+                r = await self.publier_mqtt(forcer_decouverte=True)
+            except Exception as err:
+                await self.base.ecrire_etat("mqtt", brut)
+                raise ValueError(f"Broker MQTT injoignable : {err}. Vérifiez la carte MQTT ci-dessous") from None
+            return f"{r['entites']} entités publiées par MQTT"
+        if mode == "rest":
+            r = await self.publier_capteurs(controler=True)
+            return f"{r['entites']} capteurs écrits dans Home Assistant"
+        return "Copiez la configuration ci-dessous dans Home Assistant" if mode == "yaml" else "Seuls les capteurs de la carte Linky sont publiés"
+
+    async def _ha_demarre(self) -> bool:
+        """Home Assistant a fini de démarrer : avant, les entités des autres intégrations ne sont pas toutes chargées, et
+        écrire un capteur du même nom leur prendrait leur place."""
+        commande = getattr(self.ha, "commande", None)
+        return commande is None or (await commande("get_config", delai=20) or {}).get("state", "RUNNING") == "RUNNING"
+
+    async def _retirer_capteurs(self, entites: list[str]) -> None:
+        for e in entites:
+            await self.ha.supprimer_etat(e)
+
+    async def publier_capteurs(self, controler: bool = False) -> dict[str, Any]:
+        """Mode « rest » : états écrits par l'API de Home Assistant."""
+        c = await self.config_capteurs()
+        etats = cap.etats(self.entites_ha(), await self.contenu_partage(), c["prefixe"])
+        # Une entité du même nom, fournie par une autre intégration (MQTT, YAML…), n'est jamais écrasée
+        if controler or not self._capteurs_controle or maintenant() - self._capteurs_controle > timedelta(hours=1):
+            self._capteurs_dautrui = {s["entity_id"] for s in await self.ha.etats()
+                                      if s["entity_id"] in etats and (s.get("attributes") or {}).get("origine") != cap.ORIGINE}
+            self._capteurs_controle = maintenant()
+        a_ecrire = {e: v for e, v in etats.items() if e not in self._capteurs_dautrui}
+        for entite, (etat, attributs) in a_ecrire.items():
+            await self.ha.ecrire_etat(entite, etat, attributs)
+        await self._retirer_capteurs([e for e in c["entites"] if e not in etats])  # plus d'actualité (option du compteur changée)
+        res = {"entites": len(a_ecrire), "ignores": sorted(self._capteurs_dautrui)}
+        await self.base.ecrire_etat("capteurs", {"mode": c["mode"], "prefixe": c["prefixe"], "entites": list(a_ecrire), "ignores": res["ignores"],
+                                                "dernier": maintenant().isoformat(), "erreur": None})
+        return res
+
+    async def valeurs_capteurs(self) -> dict[str, Any]:
+        return cap.valeurs(self.entites_ha(), await self.contenu_partage(age_max=timedelta(seconds=55)))
+
+    async def boucle_capteurs(self) -> None:
+        """Toutes les 5 minutes, et dès le retour de Home Assistant : ces états ne survivent pas à son redémarrage."""
+        prochaine, retour = maintenant(), True
+        while True:
+            retour = retour or not self.ha.connecte.is_set()  # gardé jusqu'à la publication qui suit la reconnexion
+            if self.ha.connecte.is_set() and not self.import_en_cours and (retour or maintenant() >= prochaine):
+                try:
+                    c = await self.config_capteurs()
+                    if c["mode"] == "rest" and not await self._ha_demarre():
+                        await asyncio.sleep(5)
+                        continue
+                    if c["mode"] == "rest":
+                        await self.publier_capteurs(controler=retour)
+                    elif c["entites"]:  # découverte MQTT activée entre-temps
+                        await self._retirer_capteurs(c["entites"])
+                        await self.base.ecrire_etat("capteurs", {"mode": c["mode"], "prefixe": c["prefixe"], "entites": []})
+                    retour = False
+                except Exception as e:  # noqa: BLE001
+                    ancien = await self.base.lire_etat("capteurs", {}) or {}
+                    if ancien.get("erreur") != str(e):
+                        self.noter(f"Capteurs Home Assistant en échec : {e}", "warning")
+                    await self.base.ecrire_etat("capteurs", {**ancien, "erreur": str(e)})
+                prochaine = maintenant() + timedelta(minutes=5)
+            await asyncio.sleep(15)
 
     # ------------------------------------------------------------------ période de facturation, puissance
 
@@ -1495,6 +1615,19 @@ class Service:
 
     # ------------------------------------------------------------------ état pour l'interface
 
+    def jours_a_venir(self, nombre: int = 14) -> list[dict[str, Any]]:
+        """Couleur publiée, rouge annoncé (signal PP) ou couleurs encore possibles des prochains jours ; vide hors Tempo."""
+        d = lambda cle: (self.signaux.get(cle) or {}).get("donnees")  # noqa: E731
+        return sg.jours_a_venir(d("tempo"), d("pp"), aujourd_hui(), nombre) if self.tempo and d("tempo") else []
+
+    def _couleur_rte_du_jour(self) -> str | None:
+        """Couleur publiée par RTE pour le jour Tempo en cours, si le compteur (STGE, LTARF, Eco-Devices) ne la donne pas."""
+        if not self.tempo:
+            return None
+        j = jour_tempo(maintenant())
+        calendrier = ((self.signaux.get("tempo") or {}).get("donnees") or {}).get("calendrier") or {}
+        return self.rte_couleurs.get(j) or calendrier.get(j.isoformat())
+
     def resume_instantane(self) -> dict[str, Any]:
         def v(g):
             return self.instantane.get(g, {}).get("etat")
@@ -1511,9 +1644,10 @@ class Service:
             "ltarf": v("ltarf"),
             "tarif_en_cours": {"couleur": ltarf[0], "tarif": ltarf[1]} if ltarf else None,
             "ngtf": v("ngtf"),
-            "couleur_jour": s.couleur_jour if s else ltarf[0] if ltarf else None,
+            "couleur_jour": (s.couleur_jour if s else None) or (ltarf[0] if ltarf else None) or self._couleur_rte_du_jour(),
             "couleur_demain": demain,
             "couleur_demain_source": source_demain,
+            "rouge_annonce": sg.rouge_annonce(self.jours_a_venir(), aujourd_hui()) if self.tempo else None,
             "stge": s.__dict__ if s else None,
             "smaxsn_va": self.num("smaxsn", v("smaxsn")),
             "ccasn_w": self.num("ccasn", v("ccasn")),

@@ -116,7 +116,7 @@ Kurz gesagt:
 | **Exports** | Senden an **InfluxDB** (1.8 und 2.x), **VictoriaMetrics** und einen **MQTT-Broker** (alle Daten als JSON), mit Betrachter für veröffentlichte Nachrichten |
 | **État** (Status) | Zähler, Datenbank, **Import des EDF- oder Enedis-Verlaufs**, **Korrekturen** der Datenbank, **Export, Wiederherstellung und automatischer Upload** der Datenbank, veröffentlichter Sensor, Protokoll |
 
-Die Kopfzeile zeigt die Farbe von heute und morgen, den aktuellen Tarif und die Momentanleistung. Das **glänzend grüne** Design gibt es dunkel und hell: oben rechts **Auto** (folgt Home Assistant), **Sombre** (dunkel) oder **Clair** (hell) wählen.
+Die Kopfzeile zeigt die Farbe von heute und morgen, einen bereits angekündigten roten Tag, den TIC-Status, den aktuellen Tarif und die Auslastung der Vertragsleistung. Die Tabs sind in fünf Menüs gruppiert. Ein Knopf oben rechts stellt das Design ein: automatisch (folgt Home Assistant), dunkel oder hell.
 
 ### In Home Assistant
 
@@ -191,7 +191,7 @@ Um Linky TIC ohne ZLinky auszuprobieren oder vorzuführen, mit **einem Jahr fikt
 ```yaml
 services:
   linky-tic:
-    image: ghcr.io/marlboro62/amd64-linky-tic:0.9.11  # Raspberry Pi 64 Bit: aarch64-linky-tic
+    image: ghcr.io/marlboro62/amd64-linky-tic:2.0.0  # Raspberry Pi 64 Bit: aarch64-linky-tic
     container_name: linky-tic
     restart: unless-stopped  # erforderlich: Linky TIC startet nach geänderten Einstellungen neu
     ports:
@@ -359,6 +359,10 @@ Einzutragende Parameter:
 - **VictoriaMetrics**: URL (zum Beispiel `http://victoria-metrics:8428`), ggf. Benutzer und Passwort.
 
 Der erste Versand überträgt den gesamten Verlauf. Danach werden bei jedem Durchlauf die letzten 3 Tage erneut gesendet, mindestens alle 15 Minuten. Die Schaltflächen **Tester la connexion** und **Exporter maintenant** prüfen die Konfiguration.
+
+### Sensoren ohne MQTT
+
+Die Karte **Capteurs Home Assistant** (Tab Exports) legt rund sechzig Sensoren an, auch ohne Broker: **MQTT**, **Direct** (vom Add-on geschrieben, nichts zu installieren) oder **YAML** (Text zum Einfügen in `configuration.yaml`). Standardmäßig wird keiner hinzugefügt. Details in der [Dokumentation](linky_tic/DOCS.md) (auf Französisch).
 
 ### MQTT
 

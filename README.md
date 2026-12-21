@@ -114,12 +114,12 @@ En bref :
 | **Exports** | Envoi vers **InfluxDB** (1.8 et 2.x), **VictoriaMetrics** et un **broker MQTT** (toutes les informations en JSON), avec un lecteur des messages publiés |
 | **État** | Compteur, base, **import de l'historique EDF ou Enedis**, **corrections** de la base, **export, restauration et envoi automatique** de la base, capteur publié, journal |
 
-L'en-tête affiche la couleur du jour et celle du lendemain, le tarif en cours et la puissance instantanée. Le thème **glossy vert** existe en version sombre et claire : choisissez **Auto** (suit Home Assistant), **Sombre** ou **Clair** en haut à droite.
+L'en-tête affiche la couleur du jour et celle du lendemain, un éventuel jour rouge annoncé, l'état de la TIC, le tarif en cours et la charge par rapport à la puissance souscrite. Les onglets sont regroupés en cinq menus. Un bouton en haut à droite règle le thème : automatique (suit Home Assistant), sombre ou clair.
 
 ### Dans Home Assistant
 
 - **Capteur** `sensor.tic_linky_<PRM>_consumption`, au format attendu par la carte `content-card-linky-new` : consommation par jour, HC/HP, coûts, puissance max, courbe 30 min et couleurs Tempo.
-- **Notifications** (onglet État) : jour Tempo rouge ou blanc demain, jour PP ou EJP demain, EcoWatt orange ou rouge, mensualité dépassée, puissance proche de la limite (maximum du jour au-delà d'un seuil réglable), ZLinky muet. Chaque alerte n'est envoyée qu'une fois, en notification persistante ou vers l'application mobile (`notify.mobile_app_…`).
+- **Notifications** (onglet État) : jour Tempo rouge ou blanc demain, jour rouge annoncé deux jours avant, jour PP ou EJP demain, EcoWatt orange ou rouge, mensualité dépassée, puissance proche de la limite (maximum du jour au-delà d'un seuil réglable), ZLinky muet. Chaque alerte n'est envoyée qu'une fois, en notification persistante ou vers l'application mobile (`notify.mobile_app_…`).
 - **Fin de saison Tempo** (onglet Réseau) : part des jours ouvrés à venir qui seront rouges d'ici le 31 mars (et des jours possibles en blanc), d'après les jours restants.
 - **Puissance souscrite** (onglet Puissance) : maximum sur un an, jours au-dessus de 90 % et de 100 %, conseil (garder, baisser ou monter d'un cran) et écart d'abonnement annuel de votre offre.
 - **Tableau de bord Énergie** : statistiques externes `linky_tic:conso_<couleur>_<hc|hp>` (kWh) et `linky_tic:cout_<couleur>_<hc|hp>` (€). Elles donnent six sources de consommation, avec leur coût.
@@ -189,7 +189,7 @@ Pour essayer ou montrer Linky TIC sans ZLinky, sur **un an de données fictives*
 ```yaml
 services:
   linky-tic:
-    image: ghcr.io/marlboro62/amd64-linky-tic:0.9.11  # Raspberry Pi 64 bits : aarch64-linky-tic
+    image: ghcr.io/marlboro62/amd64-linky-tic:2.0.0  # Raspberry Pi 64 bits : aarch64-linky-tic
     container_name: linky-tic
     restart: unless-stopped  # nécessaire : Linky TIC redémarre après un changement de réglages
     ports:
@@ -358,6 +358,10 @@ Les paramètres à renseigner :
 
 Le premier envoi transmet tout l'historique. Ensuite, les 3 derniers jours sont renvoyés à chaque passage, au minimum toutes les 15 minutes. Les boutons **Tester la connexion** et **Exporter maintenant** vérifient la configuration.
 
+### Capteurs sans MQTT
+
+La carte **Capteurs Home Assistant** (onglet Exports) crée une soixantaine de capteurs, même sans broker : **MQTT**, **Direct** (écrits par l'add-on, rien à installer) ou **YAML** (texte à coller dans `configuration.yaml`). Par défaut, aucun n'est ajouté. Détails dans la [documentation](linky_tic/DOCS.md).
+
 ### MQTT
 
 Dans la carte **MQTT** de l'onglet Exports, toutes les informations de l'add-on sont publiées en JSON sur un broker, en messages conservés (retain), sous `<préfixe>/<PRM>/` (par défaut `linky_tic/<PRM>/`) :
@@ -492,6 +496,7 @@ ZLinky ──► Zigbee2MQTT ou ZHA ──► entités HA ──► API WebSocke
 | `import_enedis.py` | Lecture des fichiers journaliers Enedis (.xlsx, .csv) |
 | `production.py` | Production injectée par jour et revenu du contrat de rachat (EDF OA) |
 | `mqtt_export.py` | Export MQTT : topics, publication, lecture des messages conservés |
+| `capteurs.py` | Capteurs Home Assistant sans MQTT : écriture directe et configuration YAML |
 | `exports.py`, `jc144.py` | Line protocol (InfluxDB, VictoriaMetrics), CSV pour JC144 |
 | `signaux.py` | Tempo (saison), EJP (EDF), EcoWatt, intensité carbone (éCO2mix), état des services Enedis |
 | `puissance.py` | Puissance souscrite : jours proches du seuil, conseil (garder, baisser ou monter d'un cran) |

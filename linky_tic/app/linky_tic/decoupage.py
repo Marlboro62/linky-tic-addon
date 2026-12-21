@@ -100,6 +100,13 @@ def deltas(releves: list[Releve], debut: datetime, fin: datetime, pas: timedelta
     return out
 
 
+def prolonger(index: Mapping[str, list[Releve]]) -> dict[str, list[Releve]]:
+    """Index qui n'ont pas bougé, prolongés jusqu'au dernier relevé reçu. Home Assistant ne signale que les changements :
+    les index rouges restent muets des semaines, et sans cela aucune journée ne serait complète avant le prochain rouge."""
+    fin = max((l[-1][0] for l in index.values() if l), default=None)
+    return {c: [*l, (fin, l[-1][1])] if l and l[-1][0] < fin else l for c, l in index.items()}
+
+
 def bornes_jour(jour: date) -> tuple[datetime, datetime]:
     """Minuit à minuit, heure de Paris (23 ou 25 heures aux changements d'heure)."""
     debut = datetime.combine(jour, time(0), PARIS)

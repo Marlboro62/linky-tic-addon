@@ -9,7 +9,7 @@ Le script relève dans le journal de la démo toutes les requêtes GET /api/… 
 enregistre chaque réponse dans demo/donnees/. Il copie l'interface (index.html, app.js, style.css) dans
 demo/ et y ajoute demo-en-ligne.js : ce script fige l'horloge au moment de la capture (l'interface redemande
 alors exactement les mêmes adresses) et répond aux appels « api/… » avec ces fichiers. Les actions d'écriture sont
-refusées avec un message. Toutes les données sont fictives (PRM 00000000000000).
+refusées avec un message. --sortie demo2 fabrique une seconde démo à côté de la première (essai d'un nouvel affichage). Toutes les données sont fictives (PRM 00000000000000).
 """
 
 from __future__ import annotations
@@ -50,16 +50,18 @@ def main() -> None:
     p.add_argument("--journal", required=True, type=Path)
     p.add_argument("--base", default="http://localhost:8099")
     p.add_argument("--onglets", action="store_true", help="ouvrir d'abord chaque onglet avec Chrome sans interface")
+    p.add_argument("--sortie", default=SORTIE.name, choices=("demo", "demo2"), help="dossier à (re)créer à la racine du dépôt")
     a = p.parse_args()
+    sortie = RACINE / a.sortie
     instant = datetime.now(timezone.utc)
     if a.onglets:
         ouvrir_onglets(a.base, a.journal.parent / "chrome-demo")
         time.sleep(2)
     adresses = sorted({m.group(1) for m in re.finditer(r'"GET /(api/[^ "]*) HTTP', a.journal.read_text(encoding="utf-8", errors="replace"))})
     adresses = [x for x in adresses if not x.startswith(("api/base/export", "api/export/"))]
-    if SORTIE.exists():
-        shutil.rmtree(SORTIE)
-    (SORTIE / "donnees").mkdir(parents=True)
+    if sortie.exists():
+        shutil.rmtree(sortie)
+    (sortie / "donnees").mkdir(parents=True)
     chemins = {}
     hote = urllib.parse.urlsplit(a.base)
     conn = http.client.HTTPConnection(hote.hostname, hote.port or 80, timeout=120)
@@ -76,22 +78,22 @@ def main() -> None:
             e = json.loads(corps)
             e["tic_en_ligne"] = True
             corps = json.dumps(e, ensure_ascii=False).encode()
-        (SORTIE / "donnees" / nom).write_bytes(corps)
+        (sortie / "donnees" / nom).write_bytes(corps)
         chemins.setdefault(x.split("?")[0], nom)  # repli : même route, autres paramètres
     for f in ("app.js", "style.css"):
-        shutil.copy(WEB / f, SORTIE / f)
+        shutil.copy(WEB / f, sortie / f)
     for f in WEB.glob("*.png"):
-        shutil.copy(f, SORTIE / f.name)
+        shutil.copy(f, sortie / f.name)
     page = (WEB / "index.html").read_text(encoding="utf-8")
     page = page.replace('<script src="app.js"></script>',
                         '<script src="demo-en-ligne.js"></script>\n<script src="app.js"></script>')
-    (SORTIE / "index.html").write_text(page, encoding="utf-8", newline="\n")
-    (SORTIE / "demo-en-ligne.js").write_text(
+    (sortie / "index.html").write_text(page, encoding="utf-8", newline="\n")
+    (sortie / "demo-en-ligne.js").write_text(
         (Path(__file__).with_name("demo-en-ligne.js")).read_text(encoding="utf-8")
         .replace("__INSTANT__", str(int(instant.timestamp() * 1000)))
         .replace("__REPLIS__", json.dumps(chemins, ensure_ascii=False)),
         encoding="utf-8", newline="\n")
-    print(f"{len(adresses)} réponses enregistrées dans {SORTIE.relative_to(RACINE)} (instantané du {instant:%d/%m/%Y %H:%M} UTC)")
+    print(f"{len(adresses)} réponses enregistrées dans {sortie.relative_to(RACINE)} (instantané du {instant:%d/%m/%Y %H:%M} UTC)")
 
 
 if __name__ == "__main__":

@@ -97,6 +97,8 @@ def donnees_demo(fin: datetime, jours: int = 400, graine: int = 62, option: str 
         j = local.date()
         d.pmax[j] = max(d.pmax.get(j, 0), round(w * rng.uniform(1.15, 1.45), -1))
         t += DEMI_HEURE
+    # Journée en cours : sans index de fin, sa couleur serait inconnue et ses heures pleines ne seraient pas comptées
+    d.index[(fin - DEMI_HEURE).astimezone(PARIS).date() + timedelta(days=1)] = tuple(int(v) for v in index)
     return d
 
 
@@ -148,6 +150,9 @@ class HADemo:
         pass
 
     async def ecrire_etat(self, entite, etat, attributs) -> None:
+        pass
+
+    async def supprimer_etat(self, entite) -> None:
         pass
 
     async def importer_statistiques(self, meta, lignes) -> None:

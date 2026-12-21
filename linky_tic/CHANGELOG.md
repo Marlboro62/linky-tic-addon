@@ -2,6 +2,45 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 2.0.0
+
+**Nouvel affichage, jours rouges annoncés plus tôt, capteurs sans MQTT.** Reprend les bêtas 0.9.12. Vos réglages, votre base et vos capteurs ne changent pas.
+
+- **Nouvel affichage**, qui remplace l'ancien : cinq menus au lieu de treize onglets, lisibles sur téléphone ; en-tête avec les couleurs Tempo, l'état de la TIC et la charge de votre abonnement ; tableau de bord avec jauge de puissance, saison Tempo et tendances. Le PRM est dans l'onglet État.
+- **Pastilles d'alerte** : rouge sur Réseau (EcoWatt, jour de pointe, jour rouge, panne Enedis), jaune sur Système (TIC hors ligne, sauvegarde en échec).
+- **Rouge annoncé** : dès que RTE signale un jour de pointe (PP), souvent deux jours avant, l'en-tête l'affiche et une notification part si vous les avez activées.
+- **14 prochains jours Tempo** : couleur publiée, rouge annoncé, ou couleurs encore possibles d'après les règles de RTE. Les 24 et 31 décembre ne sont plus comptés comme rouges possibles.
+- **Capteurs sans MQTT** (Système › Exports) : une soixantaine de capteurs écrits directement dans Home Assistant, ou une configuration YAML à coller. Rien n'est ajouté par défaut, et le mode MQTT ne change pas.
+- **Corrigé : carte Linky bloquée sur un ancien jour.** Sans jour rouge, « hier » restait au jour du dernier redémarrage. Les jours manquants reviennent seuls.
+- **Couleur du jour** : lue chez RTE si le compteur ne la donne pas.
+
+## 0.9.12-beta3
+
+Bêta : à essayer avant la version stable.
+
+- **Carte Linky bloquée sur un ancien jour** : sans jour rouge, « hier » restait au jour du dernier redémarrage de Home Assistant. Une journée se termine maintenant même si l'index rouge ne bouge pas. Les jours manquants reviennent seuls.
+- **Prochain jour rouge annoncé** : plus d'erreur dans le journal de Home Assistant à la mise à jour.
+
+## 0.9.12-beta2
+
+Bêta : à essayer avant la version stable. **Rouges annoncés plus tôt, capteurs sans MQTT.**
+
+- **Rouge annoncé** : depuis novembre 2026, un jour PP est un jour rouge Tempo. Dès que RTE le signale, souvent deux jours avant, une pastille l'affiche dans l'en-tête et une notification part (« Jour ROUGE annoncé »). La couleur officielle l'emporte dès qu'elle est publiée.
+- **14 prochains jours** (onglet Réseau, et 7 jours sur le tableau de bord) : couleur publiée, rouge annoncé, ou couleurs encore possibles d'après le calendrier et les quotas de RTE.
+- **Capteurs sans MQTT** (onglet Exports) : une soixantaine de capteurs écrits directement dans Home Assistant, ou une configuration YAML à coller. Le mode MQTT ne change pas, et rien n'est ajouté par défaut.
+- **Nouveaux capteurs** : « Jour PP après-demain » et « Prochain jour rouge annoncé ».
+- **Fin de saison** : les 24 et 31 décembre ne comptent plus parmi les jours rouges possibles.
+
+## 0.9.12-beta1
+
+Bêta : à essayer avant la 0.9.12. **Nouvel affichage.**
+
+- **Onglets regroupés** : cinq entrées au lieu de treize (Tableau de bord, Mes données, Contrat, Réseau, Système), avec menus déroulants. Tout tient sur un téléphone.
+- **En-tête** : couleur Tempo du jour et du lendemain, état de la TIC, tarif en cours et charge par rapport à la puissance souscrite. Un seul bouton pour le thème. Le PRM est dans l'onglet État.
+- **Pastilles d'alerte** : rouge sur Réseau (EcoWatt, jour de pointe, demain rouge, panne Enedis), jaune sur Système (TIC hors ligne, sauvegarde en échec).
+- **Tableau de bord** : message d'accueil, jauge de puissance, saison Tempo, tendances, heures creuses rayées et ligne de moyenne sur le graphique.
+- **Branche bêta** : les bêtas ne sont plus proposées à tout le monde. Cette version s'installe à côté de la version stable ; `publier_capteur` et `publier_statistiques` y sont désactivés par défaut.
+
 ## 0.9.11
 
 **Base sauvegardée sur plusieurs NAS, Eco-Devices lu en direct, journée en cours dans la carte.** Reprend les bêtas 1 à 5.

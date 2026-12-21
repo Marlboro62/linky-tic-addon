@@ -21,6 +21,7 @@ from .decoupage import (
     jour_local,
     pmax_du_jour,
     points_ccasn,
+    prolonger,
 )
 from .prix import Grille
 from .tarifs import COULEURS, TARIFS, est_heure_creuse_tempo, jour_tempo
@@ -93,9 +94,10 @@ def calculer(d: Donnees, premier: date, dernier: date) -> Resultat:
     debut, _ = bornes_jour(premier - timedelta(days=1))  # la veille : couleur du jour Tempo de 0 h à 6 h
     _, fin = bornes_jour(dernier + timedelta(days=1))
     cles = [c for c in d.correspondance if c in d.index]
+    index = prolonger({c: d.index[c] for c in cles})
 
-    horaires = {c: deltas(d.index[c], debut, fin, HEURE) for c in cles}
-    demis = {c: deltas(d.index[c], debut, fin, DEMI_HEURE) for c in cles}
+    horaires = {c: deltas(index[c], debut, fin, HEURE) for c in cles}
+    demis = {c: deltas(index[c], debut, fin, DEMI_HEURE) for c in cles}
 
     # Couleurs : STGE / LTARF / import d'abord, sinon déduites de l'index qui a monté
     couleurs: dict[date, tuple[str, str]] = {}

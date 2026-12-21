@@ -122,7 +122,7 @@
 | **Exports** (التصدير) | الإرسال إلى **InfluxDB** (1.8 و2.x) و**VictoriaMetrics** و**وسيط MQTT** (كل البيانات بصيغة JSON)، مع عارض للرسائل المنشورة |
 | **État** (الحالة) | العدّاد، والقاعدة، و**استيراد سجل EDF أو Enedis**، و**تصحيحات** القاعدة، و**تصدير القاعدة واستعادتها وإرسالها تلقائيًا**، والمستشعر المنشور، والسجل |
 
-يعرض الترويس لون اليوم ولون الغد، والتعرفة الحالية، والقدرة اللحظية. السمة **الخضراء اللامعة** متوفرة بنسختين داكنة وفاتحة: اختر **Auto** (يتبع Home Assistant) أو **Sombre** (داكن) أو **Clair** (فاتح) أعلى اليمين.
+تعرض الترويسة لون اليوم والغد، وأي يوم أحمر مُعلن مسبقًا، وحالة TIC، والتعرفة الحالية، والحمل مقارنةً بالقدرة المتعاقد عليها. جُمعت التبويبات في خمس قوائم. زر واحد أعلى الصفحة يضبط المظهر: تلقائي (يتبع Home Assistant) أو داكن أو فاتح.
 
 ### في Home Assistant
 
@@ -212,7 +212,7 @@ https://github.com/Marlboro62/linky-tic-addon
 ```yaml
 services:
   linky-tic:
-    image: ghcr.io/marlboro62/amd64-linky-tic:0.9.11  # Raspberry Pi 64-bit: aarch64-linky-tic
+    image: ghcr.io/marlboro62/amd64-linky-tic:2.0.0  # Raspberry Pi 64-bit: aarch64-linky-tic
     container_name: linky-tic
     restart: unless-stopped  # required: Linky TIC restarts after a settings change
     ports:
@@ -388,6 +388,10 @@ entity: sensor.tic_linky_<PRM>_consumption
 - **VictoriaMetrics**: الرابط (مثلًا `http://victoria-metrics:8428`)، ومستخدم وكلمة مرور عند الحاجة.
 
 يرسل الإرسال الأول السجل كاملًا. بعد ذلك، تُعاد إرسال آخر 3 أيام في كل دورة، كل 15 دقيقة على الأقل. يتحقق الزرّان **Tester la connexion** و**Exporter maintenant** من الإعداد.
+
+### مستشعرات دون MQTT
+
+تُنشئ بطاقة **Capteurs Home Assistant** (تبويب Exports) نحو ستين مستشعرًا، حتى دون وسيط: **MQTT**، أو **Direct** (تكتبها الإضافة، دون تثبيت أي شيء)، أو **YAML** (نص يُلصق في `configuration.yaml`). لا يُضاف أي مستشعر افتراضيًا. التفاصيل في [التوثيق](linky_tic/DOCS.md) (بالفرنسية).
 
 ### MQTT
 

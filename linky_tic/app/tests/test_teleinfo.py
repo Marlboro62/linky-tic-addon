@@ -115,6 +115,21 @@ def test_une_journee(monkeypatch):
     assert s.base.c[date(2026, 12, 19)][0] == "BLEU"
 
 
+def test_couleur_de_rte_si_le_compteur_ne_la_donne_pas(monkeypatch):
+    """Puissance lue sur un autre appareil (Shelly…) : ni tarif ni couleur dans ses attributs (issue 5)."""
+    s, _ = creer(monkeypatch)
+    s.signaux = {"tempo": {"donnees": {"calendrier": {"2026-12-19": "BLANC", "2026-12-20": "BLEU"}}}}
+    assert s.resume_instantane()["couleur_jour"] == "BLANC"
+    monkeypatch.setattr(svc, "maintenant", lambda: datetime(2026, 12, 20, 3, 0, tzinfo=UTC))  # 4 h : encore le jour Tempo du 19
+    assert s.resume_instantane()["couleur_jour"] == "BLANC"
+    s.instantane["ltarf"] = {"etat": "HC BLEU"}  # le compteur l'emporte
+    assert s.resume_instantane()["couleur_jour"] == "BLEU"
+    s.instantane["ltarf"] = {"etat": "TEMPO BLANC"}  # libellé sans HC ni HP : couleur de RTE, pas de tarif
+    assert s.resume_instantane()["couleur_jour"] == "BLANC" and s.resume_instantane()["tarif_en_cours"] is None
+    s.cfg.option_tarifaire, s.instantane = "BASE", {}
+    assert s.resume_instantane()["couleur_jour"] is None
+
+
 def test_coupure(monkeypatch):
     """Eco-Devices injoignable : l'entité perd ses attributs, puis les valeurs reprennent."""
     s, recevoir = creer(monkeypatch)

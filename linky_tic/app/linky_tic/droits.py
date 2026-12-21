@@ -26,7 +26,7 @@ CONSULTATION = frozenset({
     "/", "/{nom}", "/api/etat", "/api/sante", "/api/reglages", "/api/jours", "/api/courbe", "/api/capteur", "/api/prix",
     "/api/mois", "/api/production", "/api/comparatif", "/api/signaux", "/api/taxes", "/api/mensualites",
     "/api/puissance/analyse", "/api/export/jc144", "/api/offres", "/api/offres/resume", "/api/contrat",
-    "/api/contrat/apercu",
+    "/api/contrat/apercu", "/api/capteurs/valeurs",
 })
 
 

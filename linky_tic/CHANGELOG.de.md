@@ -2,6 +2,45 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.0.0
+
+**Neue Oberfläche, rote Tage früher angekündigt, Sensoren ohne MQTT.** Enthält die Betas 0.9.12. Einstellungen, Datenbank und Sensoren bleiben unverändert.
+
+- **Neue Oberfläche**, die die alte ersetzt: fünf Menüs statt dreizehn Tabs, auf dem Telefon lesbar; Kopfzeile mit Tempo-Farben, TIC-Status und Auslastung; Übersicht mit Leistungsanzeige, Tempo-Saison und Trends. Die PRM steht im Tab État.
+- **Warnpunkte**: rot bei Réseau (EcoWatt, Spitzentag, roter Tag, Enedis-Störung), gelb bei Système (TIC offline, Sicherung fehlgeschlagen).
+- **Roter Tag angekündigt**: Sobald RTE einen Spitzentag (PP) meldet, oft zwei Tage vorher, zeigt ihn die Kopfzeile, und bei aktivierten Benachrichtigungen wird eine gesendet.
+- **Nächste 14 Tempo-Tage**: veröffentlichte Farbe, angekündigter roter Tag oder nach den Regeln von RTE noch mögliche Farben. 24. und 31. Dezember zählen nicht mehr als mögliche rote Tage.
+- **Sensoren ohne MQTT** (Système › Exports): rund sechzig Sensoren direkt in Home Assistant geschrieben oder eine YAML-Konfiguration zum Einfügen. Standardmäßig wird nichts hinzugefügt, der MQTT-Modus bleibt gleich.
+- **Behoben: Linky-Karte auf einem alten Tag stehen geblieben.** Ohne roten Tag blieb „gestern“ beim Tag des letzten Neustarts. Fehlende Tage erscheinen von selbst wieder.
+- **Farbe des Tages**: wird von RTE gelesen, wenn der Zähler sie nicht liefert.
+
+## 0.9.12-beta3
+
+Beta: vor der stabilen Version auszuprobieren.
+
+- **Linky-Karte auf einem alten Tag stehen geblieben**: Ohne roten Tag blieb „gestern“ beim Tag des letzten Neustarts von Home Assistant. Ein Tag endet nun auch, wenn sich der rote Zählerstand nicht ändert. Fehlende Tage erscheinen von selbst wieder.
+- **Nächster angekündigter roter Tag**: kein Fehler mehr im Protokoll von Home Assistant beim Update.
+
+## 0.9.12-beta2
+
+Beta: vor der stabilen Version auszuprobieren. **Rote Tage früher angekündigt, Sensoren ohne MQTT.**
+
+- **Roter Tag angekündigt**: Seit November 2026 ist ein PP-Tag ein roter Tempo-Tag. Sobald RTE ihn meldet, oft zwei Tage vorher, erscheint ein Hinweis in der Kopfzeile und eine Benachrichtigung wird gesendet. Die offizielle Farbe hat Vorrang, sobald sie veröffentlicht ist.
+- **Nächste 14 Tage** (Tab Réseau, 7 Tage in der Übersicht): veröffentlichte Farbe, angekündigter roter Tag oder nach Kalender und Quoten von RTE noch mögliche Farben.
+- **Sensoren ohne MQTT** (Tab Exports): rund sechzig Sensoren direkt in Home Assistant geschrieben oder eine YAML-Konfiguration zum Einfügen. Der MQTT-Modus bleibt gleich, standardmäßig wird nichts hinzugefügt.
+- **Neue Sensoren**: „Jour PP après-demain“ und „Prochain jour rouge annoncé“.
+- **Saisonende**: 24. und 31. Dezember zählen nicht mehr zu den möglichen roten Tagen.
+
+## 0.9.12-beta1
+
+Beta: vor der 0.9.12 auszuprobieren. **Neue Oberfläche.**
+
+- **Gruppierte Tabs**: fünf Einträge statt dreizehn (Tableau de bord, Mes données, Contrat, Réseau, Système) mit Aufklappmenüs. Alles passt auf ein Telefon.
+- **Kopfzeile**: Tempo-Farbe von heute und morgen, TIC-Status, aktueller Tarif und Auslastung der Vertragsleistung. Ein einziger Knopf für das Design. Die PRM steht im Tab État.
+- **Warnpunkte**: rot bei Réseau (EcoWatt, Spitzentag, morgen rot, Enedis-Störung), gelb bei Système (TIC offline, Sicherung fehlgeschlagen).
+- **Übersicht**: Begrüßung, Leistungsanzeige, Tempo-Saison, Trends, schraffierte Nebenzeiten und Durchschnittslinie im Diagramm.
+- **Beta-Zweig**: Betas werden nicht mehr allen angeboten. Diese Version wird neben der stabilen installiert; `publier_capteur` und `publier_statistiques` sind standardmäßig aus.
+
 ## 0.9.11
 
 **Datenbank auf mehrere NAS gesichert, Eco-Devices live gelesen, laufender Tag in der Karte.** Enthält die Betas 1 bis 5.

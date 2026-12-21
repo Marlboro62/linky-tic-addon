@@ -1,1 +1,0 @@
-{"kva": 9, "jours": 366, "max_va": 5940.0, "max_jour": "2026-01-14", "p95_va": 5210.0, "taux_max": 66.0, "jours_proches": 0, "jours_dessus": 0, "dessus": [], "inferieur": 6, "superieur": 12, "ecart_inferieur_an": -46.8, "ecart_superieur_an": 45.6, "conseil": "garder", "cible": 9, "texte": "9 kVA convient : 0 jour(s) au-dessus de 90 % sur la période."}
