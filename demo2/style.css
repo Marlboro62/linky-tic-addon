@@ -338,3 +338,16 @@ body.lecture-seule .admin { display: none !important; }
 .legende .c-rouge-hc { background: repeating-linear-gradient(45deg, var(--rouge-hp) 0 3px, var(--rouge-hc) 3px 6px); }
 /* Deux rangées pleines, la première tuile comptant double : 5 colonnes, ou 4 en option Base (moins de tuiles) */
 @media (min-width: 1100px) { #tuiles { grid-template-columns: repeat(var(--colonnes, 5), minmax(0, 1fr)); } }
+
+/* Tempo : prochains jours */
+.av-jours { display: grid; grid-template-columns: repeat(auto-fit, minmax(46px, 1fr)); gap: 5px; margin: 8px 0; }
+.av-jour { display: grid; justify-items: center; gap: 2px; padding: 8px 2px; border: 1px dashed var(--bord); border-radius: 10px; background: var(--carte2); }
+.av-jour.sur { border-style: solid; } .av-jour small, .av-jour em { color: var(--doux); font-size: 11px; font-style: normal; } .av-jour b { font-size: 16px; line-height: 1.1; }
+.av-c { display: flex; gap: 3px; width: 100%; padding: 0 6px; } .av-c i { flex: 1; height: 7px; border-radius: 4px; opacity: .4; } .av-jour.sur .av-c i { opacity: 1; }
+.av-c .BLEU { background: var(--bleu-hp); } .av-c .BLANC { background: var(--blanc-hp); } .av-c .ROUGE { background: var(--rouge-hp); }
+.sous-titre + .av-jours { margin-top: 0; }
+/* Capteurs Home Assistant */
+.ch-modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; margin: 12px 0; }
+.ch-modes label { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border: 1px solid var(--bord); border-radius: 12px; background: var(--carte2); cursor: pointer; }
+.ch-modes label:has(:checked) { border-color: var(--accent); background: var(--accent-doux); } .ch-modes input { margin: 3px 0 0; flex: none; accent-color: var(--accent); }
+.ch-modes small { display: block; margin-top: 3px; color: var(--doux); font-size: 12px; } #ch-prefixe-l[hidden] { display: none; }
