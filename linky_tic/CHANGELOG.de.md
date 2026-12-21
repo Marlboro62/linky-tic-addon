@@ -2,6 +2,13 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 0.9.12-beta3
+
+Beta: vor der stabilen Version auszuprobieren.
+
+- **Linky-Karte auf einem alten Tag stehen geblieben**: Ohne roten Tag blieb „gestern“ beim Tag des letzten Neustarts von Home Assistant. Ein Tag endet nun auch, wenn sich der rote Zählerstand nicht ändert. Fehlende Tage erscheinen von selbst wieder.
+- **Nächster angekündigter roter Tag**: kein Fehler mehr im Protokoll von Home Assistant beim Update.
+
 ## 0.9.12-beta2
 
 Beta: vor der stabilen Version auszuprobieren. **Rote Tage früher angekündigt, Sensoren ohne MQTT.**

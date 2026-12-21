@@ -2,6 +2,13 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 0.9.12-beta3
+
+Beta: to try before the stable version.
+
+- **Linky card stuck on an old day**: without a red day, “yesterday” stayed on the day of the last Home Assistant restart. A day now ends even if the red index does not move. Missing days come back by themselves.
+- **Next red day announced**: no more error in the Home Assistant log when updating.
+
 ## 0.9.12-beta2
 
 Beta: to try before the stable version. **Red days announced earlier, sensors without MQTT.**

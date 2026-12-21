@@ -2,6 +2,13 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 0.9.12-beta3
+
+Bêta : à essayer avant la version stable.
+
+- **Carte Linky bloquée sur un ancien jour** : sans jour rouge, « hier » restait au jour du dernier redémarrage de Home Assistant. Une journée se termine maintenant même si l'index rouge ne bouge pas. Les jours manquants reviennent seuls.
+- **Prochain jour rouge annoncé** : plus d'erreur dans le journal de Home Assistant à la mise à jour.
+
 ## 0.9.12-beta2
 
 Bêta : à essayer avant la version stable. **Rouges annoncés plus tôt, capteurs sans MQTT.**

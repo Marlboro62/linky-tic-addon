@@ -2,6 +2,13 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 0.9.12-beta3
+
+Beta: para probar antes de la versión estable.
+
+- **Tarjeta Linky bloqueada en un día antiguo**: sin día rojo, «ayer» se quedaba en el día del último reinicio de Home Assistant. Ahora un día termina aunque el índice rojo no se mueva. Los días que faltan vuelven solos.
+- **Próximo día rojo anunciado**: ya no hay error en el registro de Home Assistant al actualizar.
+
 ## 0.9.12-beta2
 
 Beta: para probar antes de la versión estable. **Días rojos anunciados antes, sensores sin MQTT.**
