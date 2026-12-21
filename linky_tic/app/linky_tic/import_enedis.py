@@ -140,6 +140,12 @@ def _jour(s: str) -> date | None:
     return None
 
 
+def _jour_excel(s: str) -> date | None:
+    """Date restée en nombre (jours depuis 1900) quand le format de la cellule n'est pas reconnu ; de 2010 à 2050."""
+    v = _nombre(s)
+    return date(1899, 12, 30) + timedelta(days=int(v)) if v is not None and 40179 <= v < 54790 else None
+
+
 def _nombre(s: str) -> float | None:
     s = str(s).strip().replace("\xa0", "").replace(" ", "").replace(" ", "").replace(",", ".")
     try:
@@ -167,7 +173,8 @@ def interpreter(nom: str, lignes: list[list[str]], d: DonneesEnedis) -> bool:
     for l in lignes:
         if not any(l):
             continue
-        j = _jour(l[0])
+        l = l[next(i for i, x in enumerate(l) if x):]  # tableau décalé : logo ou marge dans les premières colonnes
+        j = _jour(l[0]) or (_jour_excel(l[0]) if entete else None)
         if j and len(l) > 1:
             points.append((j, [_nombre(x) for x in l[1:]]))
             continue
