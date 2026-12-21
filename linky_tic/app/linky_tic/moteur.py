@@ -13,11 +13,13 @@ from datetime import date, datetime, timedelta
 from .decoupage import (
     DEMI_HEURE,
     HEURE,
+    JourIndex,
     Releve,
     agreger_jours,
     bornes_jour,
     couleur_depuis_conso,
     deltas,
+    heure_en_cours,
     jour_local,
     pmax_du_jour,
     points_ccasn,
@@ -131,6 +133,20 @@ def calculer(d: Donnees, premier: date, dernier: date) -> Resultat:
     heures_par_jour: dict[date, list[Horaire]] = {}
     for h in heures.values():
         heures_par_jour.setdefault(jour_local(h.debut), []).append(h)
+
+    # Heure entamée : comptée dans la journée en cours seulement. La table des heures et les statistiques Énergie ne
+    # reçoivent que des heures entières, et la journée reste incomplète.
+    for cle in cles:
+        partie = heure_en_cours(index[cle], fin)
+        if partie is None:
+            continue
+        h, kwh = partie
+        j, (couleur, tarif) = jour_local(h), d.correspondance[cle]
+        ji = jours_index.setdefault(j, JourIndex(j))
+        ji.par_index[cle] = ji.par_index.get(cle, 0.0) + kwh
+        if kwh > 0:
+            p = d.grille.prix(j, couleur, tarif)
+            heures_par_jour.setdefault(j, []).append(Horaire(h, {(couleur, tarif): kwh}, {(couleur, tarif): None if p is None else kwh * p}))
 
     jours: dict[date, Jour] = {}
     j = premier
