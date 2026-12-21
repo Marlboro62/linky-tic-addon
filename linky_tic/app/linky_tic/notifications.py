@@ -10,6 +10,8 @@ from dataclasses import asdict, dataclass, field
 from datetime import date, datetime, timedelta
 from typing import Any
 
+from .tarifs import jour_tempo
+
 ALERTES = {
     "rouge_demain": "Jour Tempo ROUGE demain",
     "rouge_j2": "Jour ROUGE annoncé dans 2 jours ou plus (signal PP de RTE)",
@@ -73,11 +75,14 @@ def evaluer(cfg: ConfigNotif, c: Mapping[str, Any], aujourdhui: date, maintenant
     demain = aujourdhui + timedelta(days=1)
     inst = c.get("instantane") or {}
     couleur = inst.get("couleur_demain")
+    # « Demain » du compteur : le jour Tempo suivant, qui commence à 6 h. De minuit à 6 h, c'est déjà la date du jour.
+    suivant = jour_tempo(maintenant) + timedelta(days=1)
+    quand = "demain" if suivant > aujourdhui else "aujourd'hui à partir de 6 h"
     if couleur == "ROUGE" and a.get("rouge_demain"):
-        out.append(Alerte(f"rouge:{demain}", "🔴 Jour Tempo ROUGE demain",
-                          f"Demain ({_jour_fr(demain)}) est un jour ROUGE : heures pleines de 6 h à 22 h au tarif le plus élevé."))
+        out.append(Alerte(f"rouge:{suivant}", f"🔴 Jour Tempo ROUGE {quand}",
+                          f"{_jour_fr(suivant).capitalize()} est un jour ROUGE : heures pleines de 6 h à 22 h au tarif le plus élevé."))
     if couleur == "BLANC" and a.get("blanc_demain"):
-        out.append(Alerte(f"blanc:{demain}", "⚪ Jour Tempo BLANC demain", f"Demain ({_jour_fr(demain)}) est un jour BLANC."))
+        out.append(Alerte(f"blanc:{suivant}", f"⚪ Jour Tempo BLANC {quand}", f"{_jour_fr(suivant).capitalize()} est un jour BLANC."))
     ra = inst.get("rouge_annonce") or {}
     if a.get("rouge_j2") and (ra.get("dans") or 0) >= 2:
         d = date.fromisoformat(ra["jour"])
