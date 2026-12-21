@@ -1620,6 +1620,14 @@ class Service:
         d = lambda cle: (self.signaux.get(cle) or {}).get("donnees")  # noqa: E731
         return sg.jours_a_venir(d("tempo"), d("pp"), aujourd_hui(), nombre) if self.tempo and d("tempo") else []
 
+    def _couleur_rte_du_jour(self) -> str | None:
+        """Couleur publiée par RTE pour le jour Tempo en cours, si le compteur (STGE, LTARF, Eco-Devices) ne la donne pas."""
+        if not self.tempo:
+            return None
+        j = jour_tempo(maintenant())
+        calendrier = ((self.signaux.get("tempo") or {}).get("donnees") or {}).get("calendrier") or {}
+        return self.rte_couleurs.get(j) or calendrier.get(j.isoformat())
+
     def resume_instantane(self) -> dict[str, Any]:
         def v(g):
             return self.instantane.get(g, {}).get("etat")
@@ -1636,7 +1644,7 @@ class Service:
             "ltarf": v("ltarf"),
             "tarif_en_cours": {"couleur": ltarf[0], "tarif": ltarf[1]} if ltarf else None,
             "ngtf": v("ngtf"),
-            "couleur_jour": s.couleur_jour if s else ltarf[0] if ltarf else None,
+            "couleur_jour": (s.couleur_jour if s else None) or (ltarf[0] if ltarf else None) or self._couleur_rte_du_jour(),
             "couleur_demain": demain,
             "couleur_demain_source": source_demain,
             "rouge_annonce": sg.rouge_annonce(self.jours_a_venir(), aujourd_hui()) if self.tempo else None,
