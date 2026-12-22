@@ -2,6 +2,11 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 2.2.0-beta7
+
+- **Exports : toujours avec le numéro du compteur.** Si l'add-on démarrait alors que Home Assistant était arrêté, VictoriaMetrics pouvait recevoir tout l'historique sans numéro, puis une seconde fois avec. Le dernier numéro lu est maintenant gardé en mémoire.
+- **Effacer et tout renvoyer** (VictoriaMetrics) retire aussi les points enregistrés sans numéro de compteur par d'anciennes versions. Si vous l'avez déjà utilisé avec la bêta 6, refaites-le une fois.
+
 ## 2.2.0-beta6
 
 - **VictoriaMetrics : sommes justes.** Il gardait une copie des 3 derniers jours à chaque envoi, ce qui gonflait les sommes. Chaque point part maintenant une seule fois, quand il est terminé ; le total d'un jour arrive le lendemain, vers 1 h.

@@ -2,6 +2,11 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta7
+
+- **Exporte: immer mit der Zählernummer.** Startete das Add-on, während Home Assistant gestoppt war, konnte VictoriaMetrics den ganzen Verlauf ohne Nummer erhalten und dann noch einmal mit Nummer. Die zuletzt gelesene Nummer wird jetzt gespeichert.
+- **Effacer et tout renvoyer** (VictoriaMetrics) entfernt auch die Punkte, die ältere Versionen ohne Zählernummer gespeichert haben. Falls Sie es schon mit Beta 6 benutzt haben, führen Sie es noch einmal aus.
+
 ## 2.2.0-beta6
 
 - **VictoriaMetrics: richtige Summen.** Bei jedem Export blieb eine Kopie der letzten 3 Tage erhalten, was die Summen erhöhte. Jeder Punkt wird jetzt nur einmal gesendet, sobald er abgeschlossen ist; die Tagessumme kommt am nächsten Tag gegen 1 Uhr.

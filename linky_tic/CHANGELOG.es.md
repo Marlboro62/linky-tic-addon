@@ -2,6 +2,11 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta7
+
+- **Exportaciones: siempre con el número del contador.** Si el complemento arrancaba con Home Assistant parado, VictoriaMetrics podía recibir todo el historial sin número y luego otra vez con él. Ahora se recuerda el último número leído.
+- **Effacer et tout renvoyer** (VictoriaMetrics) quita también los puntos guardados sin número de contador por versiones antiguas. Si ya lo usó con la beta 6, hágalo una vez más.
+
 ## 2.2.0-beta6
 
 - **VictoriaMetrics: sumas correctas.** Guardaba una copia de los últimos 3 días en cada envío, lo que inflaba las sumas. Cada punto se envía ahora una sola vez, cuando está terminado; el total de un día llega al día siguiente, hacia la 1 h.

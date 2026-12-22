@@ -2,6 +2,11 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta7
+
+- **Exports: always with the meter number.** If the add-on started while Home Assistant was stopped, VictoriaMetrics could receive the whole history without a number, then a second time with it. The last number read is now remembered.
+- **Effacer et tout renvoyer** (VictoriaMetrics) also removes the points stored without a meter number by older versions. If you already used it with beta 6, do it once more.
+
 ## 2.2.0-beta6
 
 - **VictoriaMetrics: correct sums.** It kept a copy of the last 3 days at every export, which inflated the sums. Each point is now sent only once, when it is complete; a day's total arrives the next day, around 1 am.
