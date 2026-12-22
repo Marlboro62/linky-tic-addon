@@ -188,13 +188,18 @@ def test_home_assistant_en_cours_de_demarrage(creer, monkeypatch):
 def test_yaml(creer, option):
     yaml = pytest.importorskip("yaml")
     s = creer(option)
-    texte = cap.yaml(s.entites_ha(), "http://abc-linky-tic:8099", s.prm)
+    texte = cap.yaml(s.entites_ha(), "http://abc-linky-tic:8099")
+    assert s.prm not in texte  # donnée personnelle : ce texte se partage
     r = yaml.safe_load(texte)["rest"][0]
     assert r["resource"] == "http://abc-linky-tic:8099/api/capteurs/valeurs"
     valeurs = asyncio.run(s.valeurs_capteurs())
     tous = r["sensor"] + r["binary_sensor"]
     assert len({x["unique_id"] for x in tous}) == len(tous) == len(valeurs)
-    assert {x["unique_id"].removeprefix("linky_tic_12345678901234_") for x in tous} == set(valeurs)
+    assert {x["unique_id"].removeprefix("linky_tic_") for x in tous} == set(valeurs)
     assert valeurs["conso_aujourdhui"] == 12.5 and ("rouge_annonce" in valeurs) == (option == "TEMPO")
+    second = yaml.safe_load(cap.yaml(s.entites_ha(), "http://abc-linky-tic:8099", "linky_pac"))["rest"][0]
+    pac = second["sensor"] + second["binary_sensor"]
+    assert not {x["unique_id"] for x in pac} & {x["unique_id"] for x in tous}  # deux compteurs dans le même Home Assistant
+    assert not {x["name"] for x in pac} & {x["name"] for x in tous}
     c = next(x for x in tous if x["unique_id"].endswith("_conso_aujourdhui"))
     assert c["name"] == "Linky TIC Consommation aujourd'hui" and c["value_template"] == "{{ value_json.conso_aujourdhui }}"

@@ -2,6 +2,11 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.0.4
+
+- **YAML-Sensoren ohne Ihre Zählernummer**: Der zu kopierende Text enthält die PRM nicht mehr und kann gefahrlos geteilt werden. Ein bereits eingefügter alter Text funktioniert weiter. Beim Ersetzen werden die Sensoren neu angelegt: Löschen Sie dann die alten.
+- **Präfix erklärt**: Mit nur einem Zähler muss nichts geändert werden.
+
 ## 2.0.3
 
 - **Laufender Tag live**: Verbrauch und Kosten des Tages stiegen nur in ganzen Stunden, und vor 1 Uhr wurde nichts angezeigt. Sie folgen nun jeder Zählerablesung, in der Übersicht, der Linky-Karte und MQTT.

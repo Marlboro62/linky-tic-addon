@@ -403,9 +403,10 @@
         <label><input type="radio" name="ch-mode" value="yaml"><span><b>YAML, sans MQTT</b><small>Une configuration à coller une fois dans Home Assistant. Les capteurs se renomment et se rangent par pièce.</small></span></label>
       </div>
       <div class="barre-outils">
-        <label id="ch-prefixe-l">Préfixe <input id="ch-prefixe" placeholder="linky_tic" title="Début du nom des capteurs. À changer pour un second compteur, par exemple linky_pac"></label>
+        <label id="ch-prefixe-l">Préfixe <input id="ch-prefixe" placeholder="linky_tic" title="Début du nom des capteurs"></label>
         <button id="ch-enregistrer">Enregistrer</button>
       </div>
+      <p class="note" id="ch-prefixe-aide">Un seul compteur ? Ne changez rien au préfixe. Pour un second compteur, mettez un autre nom, par exemple <code>linky_pac</code>, puis cliquez sur Enregistrer.</p>
       <div id="ch-statut" class="etat-export" hidden></div>
       <div id="ch-yaml-bloc" hidden>
         <p class="note">Collez ce texte dans <code>configuration.yaml</code> (ou dans un fichier de <code>packages</code>), puis redémarrez Home Assistant. S'il contient déjà une section <code>rest:</code>, ajoutez seulement les lignes qui suivent la première.
