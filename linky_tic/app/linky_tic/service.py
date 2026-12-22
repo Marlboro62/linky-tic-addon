@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import asyncio
-from collections import Counter, defaultdict
+from collections import Counter, defaultdict, deque
 import json
 import os
 import logging
@@ -50,6 +50,8 @@ log = logging.getLogger(__name__)
 ORIGINE_STATISTIQUES = datetime(2015, 1, 1, tzinfo=UTC)
 RETENTION_HISTORIQUE = timedelta(days=30)  # le recorder garde 10 jours par défaut : on demande large
 CYCLE = 300  # secondes
+ATTENTE_PRET = 120  # secondes laissées à la lecture du compteur avant le premier export MQTT
+DOUBLON_OUBLI = timedelta(minutes=20)  # l'autre add-on n'a plus rien publié depuis : avertissement retiré
 NOMS_COULEURS = {"BLEU": "bleu", "BLANC": "blanc", "ROUGE": "rouge"}
 
 
@@ -107,6 +109,13 @@ class Service:
         self._teleinfo_jour: date | None = None  # dernier jour Tempo dont la couleur a été notée
         self._teleinfo_demain: tuple[date, str | None] | None = None  # (jour Tempo de la lecture, couleur du suivant)
         self._rte_en_echec = False
+        self._pret = asyncio.Event()  # compteur et relevés lus : avant, l'export MQTT partirait sans numéro de PRM
+        self._reveil_cycle, self._reveil_mqtt = asyncio.Event(), asyncio.Event()  # publier sans attendre l'échéance
+        self._tache_reveil: asyncio.Task | None = None
+        self._mqtt_envoyes: deque[str] = deque(maxlen=20)  # dates des « etat » publiés par cet add-on
+        self._mqtt_vu: str | None = None  # date du dernier « etat » lu sur le broker
+        self._mqtt_cible: tuple | None = None
+        self._mqtt_doublon: dict[str, Any] | None = None  # autre Linky TIC qui publie le même compteur
         self.catalogue = Catalogue(Path(cfg.cache_catalogue) if cfg.cache_catalogue else None)
 
     # ------------------------------------------------------------------ option tarifaire du compteur
@@ -219,6 +228,37 @@ class Service:
         await self.reparer_couleurs_une_fois()
         await self.ha.abonner_etats(self.sur_changement)
         self.noter("Suivi en temps réel des entités du ZLinky démarré")
+        if self._tache_reveil:
+            self._tache_reveil.cancel()
+        self._tache_reveil = asyncio.create_task(self._publier_sans_attendre())
+
+    async def _publier_sans_attendre(self) -> None:
+        """Après le rattrapage : publie tout de suite, au lieu d'attendre le prochain cycle de 5 minutes. Si Home Assistant
+        démarre encore, attend qu'il ait fini (5 minutes au plus), sinon il manquerait les messages."""
+        for _ in range(60):
+            try:
+                if await self._ha_demarre():
+                    break
+            except Exception:  # noqa: BLE001 (connexion perdue entre-temps)
+                log.debug("démarrage de Home Assistant", exc_info=True)
+            await asyncio.sleep(5)
+        self._signaler_pret()
+
+    def _signaler_pret(self) -> None:
+        self._contenu_cache = None
+        self._reveil_cycle.set()
+        if self._pret.is_set():
+            self._reveil_mqtt.set()
+        self._pret.set()
+
+    @staticmethod
+    async def _pause(reveil: asyncio.Event, secondes: float) -> None:
+        """Attend l'échéance, ou moins longtemps si une publication est demandée."""
+        try:
+            await asyncio.wait_for(reveil.wait(), secondes)
+        except TimeoutError:
+            pass
+        reveil.clear()
 
     async def demarrer_source_mqtt(self) -> None:
         """Source Zigbee2MQTT : les valeurs arrivent par MQTT ; Home Assistant ne sert qu'aux publications."""
@@ -418,6 +458,8 @@ class Service:
                 self.noter(f"Compteur {self.prm} (Zigbee2MQTT)")
             # Zigbee2MQTT publie la valeur actuelle du compteur : la première aussi est fiable (pas de restauration)
             await self._traiter_valeur(g, etat, instant, ancien if ancien is not None else "")
+        if not self._pret.is_set():  # premier message : le compteur est connu, les publications peuvent partir
+            self._signaler_pret()
 
     async def _traiter_valeur(self, g: str, etat: Any, instant: datetime, ancien: Any) -> None:
         self.instantane[g] = {"etat": etat, "instant": instant.isoformat()}
@@ -536,7 +578,7 @@ class Service:
             except Exception as e:  # noqa: BLE001
                 self.noter(f"Erreur pendant le calcul périodique : {e}", "erreur")
                 log.exception("cycle")
-            await asyncio.sleep(CYCLE)
+            await self._pause(self._reveil_cycle, CYCLE)
 
     # ------------------------------------------------------------------ import de l'historique EDF
 
@@ -1046,6 +1088,8 @@ class Service:
         a_jour = (not forcer_decouverte and etat.get("decouverte_empreinte") == empreinte and precedente
                   and maintenant() - datetime.fromisoformat(precedente) < DECOUVERTE_RAPPEL)
         conserves = [] if a_jour else config + [(t, "") for t in etat.get("decouverte_topics") or [] if t not in nouveaux]
+        await self._chercher_doublon(cfg)
+        self._mqtt_envoyes += [d for t, ch in messages if t.endswith("/etat") and (d := json.loads(ch).get("publie_le"))]
         n = await mq.publier(cfg, messages, conserves)
         dernier = {"le": maintenant().isoformat(), "messages": n, "broker": f"{cfg.hote}:{cfg.port}",
                    "entites": len(config), "decouverte_publiee": not a_jour}
@@ -1054,6 +1098,33 @@ class Service:
             nouvel_etat |= {"decouverte_empreinte": empreinte, "decouverte_le": maintenant().isoformat()}
         await self.base.ecrire_etat("mqtt", nouvel_etat)
         return dernier
+
+    async def _chercher_doublon(self, cfg: mq.ConfigMqtt) -> None:
+        """Un autre Linky TIC publie-t-il ce compteur ? Le message « etat » conservé par le broker change alors sans que cet
+        add-on l'ait écrit. La première lecture sert de repère : elle peut dater d'une version arrêtée depuis."""
+        try:
+            lu = await mq.dernier_etat(cfg, self.prm or "")
+        except Exception:  # noqa: BLE001 (lecture refusée par le broker : la publication n'en dépend pas)
+            log.debug("mqtt doublon", exc_info=True)
+            return
+        date_lue, cible = (lu or {}).get("publie_le"), (cfg.hote, cfg.port, cfg.prefixe, self.prm)
+        if cible != self._mqtt_cible:  # broker, préfixe ou compteur changé : nouveau repère
+            self._mqtt_cible, self._mqtt_doublon, self._mqtt_vu = cible, None, date_lue
+            return
+        if date_lue and date_lue not in self._mqtt_envoyes and date_lue != self._mqtt_vu:
+            if not self._mqtt_doublon:
+                self.noter(f"Un autre Linky TIC (version {lu.get('version') or '?'}) publie aussi ce compteur par MQTT : "
+                           "arrêtez l'un des deux", "warning")
+            self._mqtt_doublon = {"version": lu.get("version"), "vu": maintenant()}
+        elif self._mqtt_doublon and maintenant() - self._mqtt_doublon["vu"] > DOUBLON_OUBLI:
+            self._mqtt_doublon = None
+            self.noter("Export MQTT : plus aucun autre Linky TIC ne publie ce compteur")
+        self._mqtt_vu = date_lue or self._mqtt_vu
+
+    @property
+    def mqtt_doublon(self) -> str | None:
+        """Version de l'autre add-on, « ? » si elle est inconnue ; None s'il n'y en a pas."""
+        return (self._mqtt_doublon["version"] or "?") if self._mqtt_doublon else None
 
     # ------------------------------------------------------------------ capteurs Home Assistant (MQTT, direct ou YAML)
 
@@ -1281,6 +1352,10 @@ class Service:
             await asyncio.sleep(300)
 
     async def boucle_mqtt(self) -> None:
+        try:  # Home Assistant ou ZLinky absent : la publication reprend quand même, avec ce qui est en base
+            await asyncio.wait_for(self._pret.wait(), ATTENTE_PRET)
+        except TimeoutError:
+            pass
         while True:
             attente = 300
             try:
@@ -1294,7 +1369,7 @@ class Service:
                 if etat.get("erreur") != str(e):
                     self.noter(f"Export MQTT en échec : {e}", "warning")
                 await self.base.ecrire_etat("mqtt", {**etat, "erreur": str(e)})
-            await asyncio.sleep(max(60, attente))
+            await self._pause(self._reveil_mqtt, max(60, attente))
 
     # ------------------------------------------------------------------ corrections de la base
 
@@ -1472,6 +1547,16 @@ class Service:
 
     async def etat_exports(self) -> dict:
         return await self.base.lire_etat("exports_etat", {}) or {}
+
+    @staticmethod
+    def probleme_export(c: exp.ConfigExport, etat: dict | None) -> str | None:
+        """Pourquoi un export activé n'envoie rien. Mal configuré, il est sauté à chaque passage : il faut le dire."""
+        if not c.actif:
+            return None
+        if c.erreurs():
+            return "réglages incomplets, rien n'est envoyé : " + " ; ".join(c.erreurs())
+        resultat = (etat or {}).get("resultat") or "ok"
+        return None if resultat == "ok" else resultat
 
     async def exporter(self, type_: str, complet: bool = False) -> dict:
         """Envoie les données choisies ; la première fois tout l'historique, ensuite les 3 derniers jours."""

@@ -117,15 +117,17 @@ def test_publication_et_lecture_sur_un_broker(boucle_selecteur, monkeypatch):
                 dernier = await asyncio.wait_for(s.publier_mqtt(), timeout=30)
                 await asyncio.wait_for(tache, timeout=15)
             relus = await asyncio.wait_for(mq.lire(await s.config_mqtt(), s.prm, silence=3, maximum=10), timeout=30)
-            return dernier, recus, relus
+            etat = await asyncio.wait_for(mq.dernier_etat(await s.config_mqtt(), s.prm, delai=5), timeout=30)
+            return dernier, recus, relus, etat
         finally:
             try:  # amqtt s'arrête parfois mal (connexions encore ouvertes) : sans conséquence pour le test
                 await asyncio.wait_for(broker.shutdown(), timeout=5)
             except (asyncio.TimeoutError, Exception):  # noqa: BLE001
                 pass
-    dernier, recus, relus = asyncio.run(scenario())
+    dernier, recus, relus, etat = asyncio.run(scenario())
     p = "test/linky/12345678901234/"
     assert dernier["messages"] == len(recus) >= 9
+    assert etat["publie_le"] == json.loads(recus[p + "etat"])["publie_le"]  # relu pour repérer un autre add-on
     assert {p + "etat", p + "instantane", p + "consommation/annee", p + "reseau/tempo", p + "mensuel"} <= set(recus)
     tempo = json.loads(recus[p + "reseau/tempo"])
     assert tempo["aujourdhui"] == "BLANC" and "calendrier" not in tempo  # calendrier non publié (trop gros)

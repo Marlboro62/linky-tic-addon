@@ -153,9 +153,10 @@ function entete() {
   jauge.style.setProperty("--p", `${Math.min(100, part || 0)}%`);
   jauge.style.setProperty("--c", part < 60 ? "var(--accent)" : part < 85 ? "var(--alerte)" : "var(--erreur)");
 }
-// Points d'alerte du menu : rouge sur Tempo et réseau (EcoWatt, jour PP, demain rouge, panne Enedis), jaune sur Réglages (TIC, sauvegardes)
+const texteDoublon = (v) => `Un autre Linky TIC (version ${v}) publie aussi ce compteur par MQTT : arrêtez l'un des deux`;
+// Points d'alerte du menu : rouge sur Tempo et réseau (EcoWatt, jour PP, demain rouge, panne Enedis), jaune sur Réglages (TIC, sauvegardes, exports)
 async function alertes() {
-  const auj = iso(new Date()), dem = iso(new Date(Date.now() + 864e5)), R = [], E = [];
+  const auj = iso(new Date()), dem = iso(new Date(Date.now() + 864e5)), R = [], E = [], S = [], X = [];
   const s = (await api("api/signaux").catch(() => ({}))).sources || {}, quand = (j) => (j === auj ? "aujourd'hui" : "demain");
   for (const j of s.ecowatt?.donnees?.jours || []) if ((j.jour === auj || j.jour === dem) && j.niveau >= 2) R.push(`EcoWatt ${j.niveau >= 3 ? "rouge" : "orange"} ${quand(j.jour)}`);
   for (const j of s.pp?.donnees?.jours || []) if ((j.jour === auj || j.jour === dem) && j.statut === "pp") R.push(`Jour de pointe (PP) ${quand(j.jour)}`);
@@ -164,11 +165,15 @@ async function alertes() {
   if ((s.enedis?.donnees?.services || []).some((x) => x.statut === "down")) R.push("Un service Enedis est en panne");
   if (ETAT && !ETAT.lecture_seule) {
     if (ETAT.tic_en_ligne === false) E.push("TIC hors ligne");
-    for (const d of (await api("api/sauvegardes").catch(() => ({}))).destinations || []) if (d.erreur) E.push(`Sauvegarde en échec : ${d.nom || d.type}`);
+    for (const d of (await api("api/sauvegardes").catch(() => ({}))).destinations || []) if (d.erreur) S.push(`Sauvegarde en échec : ${d.nom || d.type}`);
+    for (const [t, c] of Object.entries(await api("api/exports").catch(() => ({})))) if (c?.probleme) X.push(`Export ${EXPORTS[t]} : ${c.probleme}`);
+    const mq = await api("api/mqtt").catch(() => ({}));
+    if (mq.actif && mq.doublon) X.push(texteDoublon(mq.doublon));
+    if (mq.actif && mq.erreur) X.push(`Export MQTT en échec : ${mq.erreur}`);
   }
   // Démo : les pastilles sont montrées même sans alerte
   if (ETAT?.mode_demo) { if (!R.length) R.push("Exemple d'alerte (mode démo)"); if (!E.length) E.push("Exemple d'alerte (mode démo)"); }
-  ALERTES = { tempo: [R, "rouge"], compteur: [E, "jaune"] };
+  ALERTES = { tempo: [R, "rouge"], compteur: [E, "jaune"], donnees: [S, "jaune"], exports: [X, "jaune"] };
   pointsAlerte();
 }
 // Bandeau d'accueil et anneau de puissance
@@ -874,7 +879,8 @@ function carteExport(t, c) {
   const e = c.etat || {}, v2 = t === "influxdb" && c.version === "2.x";
   const champ = (cle, lib, val, aide = "", type = "text", ph = "") => `<label>${lib}<input name="${cle}" type="${type}" value="${esc(val ?? "")}" placeholder="${esc(ph)}">${aide ? `<span class="aide">${aide}</span>` : ""}</label>`;
   const secret = (cle, lib, defini) => champ(cle, lib, "", defini ? "Enregistré : laisser vide pour le garder." : "", "password", defini ? "•••••••• (enregistré)" : "");
-  return `<details class="carte pli" data-export="${t}"><summary><span>${EXPORTS[t]}</span><small>${c.actif ? "actif" : ""}</small>${icone("bas")}</summary><form class="formulaire">
+  return `<details class="carte pli" data-export="${t}"><summary><span>${EXPORTS[t]}</span><small${c.probleme ? ' class="hausse"' : ""}>${c.probleme ? "à corriger" : c.actif ? "actif" : ""}</small>${icone("bas")}</summary>
+  ${c.probleme ? `<p class="hausse">Export activé, mais ${esc(c.probleme)}</p>` : ""}<form class="formulaire">
     ${t === "influxdb" ? `<label>Version<select name="version"><option value="1.8"${!v2 ? " selected" : ""}>InfluxDB 1.8 (base, utilisateur)</option><option value="2.x"${v2 ? " selected" : ""}>InfluxDB 2.x (organisation, bucket, jeton)</option></select></label>` : ""}
     ${champ("url", "URL", c.url, t === "victoriametrics" ? "Par exemple http://192.168.1.10:8428" : "Par exemple http://192.168.1.10:8086", "text", "http://…")}
     ${v2 ? champ("organisation", "Organisation", c.organisation) + champ("bucket", "Bucket", c.bucket) + secret("jeton", "Jeton (API token)", c.jeton_defini)
@@ -914,6 +920,7 @@ function dessinerExports(L) {
         if (a === "enregistrer") {
           const r = await api(`api/exports/${t}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(lire()) });
           msg.textContent = r.erreurs.length ? `Enregistré, mais : ${r.erreurs.join(" ; ")}` : "Enregistré.";
+          alertes().catch(() => {});
         } else if (a === "tester") {
           // le test porte sur la saisie affichée : elle est enregistrée d'abord
           await api(`api/exports/${t}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(lire()) });
@@ -924,6 +931,7 @@ function dessinerExports(L) {
           const r = await api(`api/exports/${t}/exporter`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ complet: a === "complet" }) });
           msg.innerHTML = r.resultat === "ok" ? `<span class="baisse">${r.lignes} points envoyés</span>` : `<span class="hausse">${esc(r.resultat)}</span>`;
           setTimeout(exportsVue, 1500);
+          alertes().catch(() => {});
           return;
         } else if (a === "metriques") {
           const r = await api(`api/exports/${t}/metriques`);
@@ -1506,12 +1514,12 @@ function dessinerMenus() {
   pointsAlerte();
 }
 function pointsAlerte() {
-  for (const [page, [l, niveau]] of Object.entries(ALERTES)) {
-    const p = PAGES.find((x) => x.id === page);
-    for (const b of [$(`#nav-haut [data-menu="${p.menu.id}"]`), $(`#nav-cote [data-page="${page}"]`)]) if (b) {
-      if (l.length) { b.dataset.alerte = niveau; b.title = l.join(" · "); } else { delete b.dataset.alerte; b.title = ""; }
-    }
-  }
+  const poser = (b, alertes) => {  // alertes : [[textes, niveau]…] ; un menu réunit celles de ses pages
+    const l = alertes.flatMap(([t]) => t), rouge = alertes.some(([t, n]) => t.length && n === "rouge");
+    if (l.length) { b.dataset.alerte = rouge ? "rouge" : "jaune"; b.title = l.join(" · "); } else { delete b.dataset.alerte; b.title = ""; }
+  };
+  for (const b of document.querySelectorAll("#nav-cote [data-page], #nav-pages [data-page]")) poser(b, [ALERTES[b.dataset.page] || [[], ""]]);
+  for (const m of MENUS) poser($(`#nav-haut [data-menu="${m.id}"]`), m.pages.map((p) => ALERTES[p.id] || [[], ""]));
   // Téléphone, menu à gauche : le menu est replié, son bouton porte l'alerte la plus grave
   const actives = Object.values(ALERTES).filter(([l]) => l.length).map(([, n]) => n), m = $("#nav-mobile");
   if (actives.length) m.dataset.alerte = actives.includes("rouge") ? "rouge" : "jaune"; else delete m.dataset.alerte;
@@ -2013,7 +2021,8 @@ async function mqttUI() {
   const d = c.dernier;
   $("#mq-etat").textContent = c.actif ? `Actif · toutes les ${c.intervalle} min` : "Inactif";
   $("#mq-statut").innerHTML = (d ? `Dernière publication : <b>${new Date(d.le).toLocaleString("fr-FR")}</b> · ${d.messages} messages sur ${esc(d.broker)}${d.entites ? ` · ${d.entites} entités Home Assistant${d.decouverte_publiee === false ? " (découverte inchangée, non renvoyée)" : ""}` : ""}` : "Aucune publication pour l'instant.")
-    + (c.erreur ? `<br><span class="depasse">Dernière erreur : ${esc(c.erreur)}</span>` : "");
+    + (c.erreur ? `<br><span class="depasse">Dernière erreur : ${esc(c.erreur)}</span>` : "")
+    + (c.actif && c.doublon ? `<br><span class="depasse">${esc(texteDoublon(c.doublon))}</span>` : "");
 }
 function majChampsMqtt() {
   const f = $("#f-mqtt"), auto = f.broker_ha.checked;
