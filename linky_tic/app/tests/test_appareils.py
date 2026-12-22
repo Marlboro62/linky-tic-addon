@@ -7,6 +7,7 @@ import pytest
 
 from linky_tic import appareils as ap
 from linky_tic.ha import ClientHA, ErreurHA
+from linky_tic.ha import situation as ap_situation
 from linky_tic.prix import Grille, LignePrix
 from linky_tic.tarifs import PARIS
 
@@ -102,8 +103,10 @@ class HA(ClientHA):
 def test_lecture_dans_home_assistant():
     ha = HA({"energy/get_prefs": {"device_consumption": [{"stat_consumption": "sensor.a"}, {"stat_consumption": "sensor.b", "name": "Four", "included_in_stat": "sensor.a"}]},
              "get_states": [{"entity_id": "sensor.a", "attributes": {"friendly_name": "Disjoncteur"}}],
+             "config/entity_registry/list_for_display": ErreurHA("refusé"),
              "recorder/statistics_during_period": {"sensor.a": [{"start": 1797000000000, "change": 1.5}, {"start": 1797003600000, "change": None}]}})
-    assert asyncio.run(ha.appareils()) == [{"id": "sensor.a", "nom": "Disjoncteur", "compris_dans": None}, {"id": "sensor.b", "nom": "Four", "compris_dans": "sensor.a"}]
+    lus = asyncio.run(ha.appareils())
+    assert [(a["id"], a["nom"], a["compris_dans"], a["puissance"]) for a in lus] == [("sensor.a", "Disjoncteur", None, None), ("sensor.b", "Four", "sensor.a", None)]
     debut = datetime(2026, 11, 1, tzinfo=UTC)
     r = asyncio.run(ha.consommations(["sensor.a", "sensor.b"], debut, debut + timedelta(days=40)))
     lectures = [d for t, d in ha.appels if t.startswith("recorder")]
@@ -115,3 +118,34 @@ def test_tableau_energie_absent_ou_erreur():
     assert asyncio.run(HA({"energy/get_prefs": ErreurHA("{'code': 'not_found', 'message': 'No prefs'}")}).appareils()) == []
     with pytest.raises(ErreurHA):
         asyncio.run(HA({"energy/get_prefs": ErreurHA("Connexion perdue")}).appareils())
+
+
+def etat(i, v, classe=None, unite=None):
+    return {"entity_id": i, "state": v, "attributes": {"device_class": classe, "unit_of_measurement": unite}}
+
+
+def test_situation_d_un_appareil():
+    etats = {e["entity_id"]: e for e in (etat("sensor.led_energy", "0", "energy", "kWh"), etat("sensor.led_power", "0.004", "power", "kW"),
+                                         etat("switch.led", "on"), etat("sensor.x_power", "unavailable", "power", "W"))}
+    contenu = ["sensor.led_energy", "sensor.led_power", "switch.led"]
+    assert ap_situation("sensor.led_energy", contenu, etats) == {"puissance": "sensor.led_power", "watts": 4.0, "allume": True, "joignable": True}
+    multiprise = ap_situation("sensor.led_energy", [*contenu, "sensor.x_power"], etats)
+    assert multiprise["puissance"] is None and multiprise["watts"] is None  # laquelle des deux ? on ne devine pas
+    choisi = ap_situation("sensor.led_energy", contenu, etats, "sensor.x_power")
+    assert choisi["puissance"] == "sensor.x_power" and choisi["watts"] is None
+    assert ap_situation("sensor.led_energy", [], {"sensor.led_energy": etat("sensor.led_energy", "unavailable")})["joignable"] is False
+    assert ap_situation("externe:compteur", [], etats)["joignable"] is None  # statistique sans entité
+
+
+def test_puissance_lue_dans_home_assistant():
+    ha = HA({"recorder/statistics_during_period": {"sensor.p": [{"start": 1797000000000, "mean": 5.1}, {"start": 1797003600000, "mean": None}]}})
+    debut = datetime(2026, 12, 1, tzinfo=UTC)
+    r = asyncio.run(ha.puissances(["sensor.p"], debut, debut + timedelta(days=1)))
+    assert r == {"sensor.p": [(datetime.fromtimestamp(1797000000, UTC), 5.1)]}
+    assert ha.appels[0][1]["types"] == ["mean"] and ha.appels[0][1]["units"] == {"power": "W"}
+
+
+def test_compteur_immobile_et_estimation():
+    assert ap.compteur_immobile([]) and ap.compteur_immobile([(h(MARDI, 1), 0.0), (h(MARDI, 2), -5.0)])
+    assert not ap.compteur_immobile([(h(MARDI, 1), 0.01)])
+    assert ap.energie([(h(MARDI, 20), 5.0), (h(MARDI, 21), 0.0)]) == [(h(MARDI, 20), 0.005)]

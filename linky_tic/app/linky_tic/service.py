@@ -885,11 +885,17 @@ class Service:
 
     # ------------------------------------------------------------------ consommation par appareil
 
-    async def _appareils(self, debut: date, fin: date, un_seul: str | None = None):
-        """(appareils suivis, kWh par heure de chacun, contexte de calcul)."""
+    async def _appareils(self, debut: date, fin: date, un_seul: str | None = None, estimer: bool = True):
+        """(appareils suivis, kWh par heure de chacun, contexte de calcul). Compteur immobile : kWh estimés d'après la puissance."""
         suivis = [a for a in await self.ha.appareils() if un_seul in (None, a["id"])]
         d0, d1 = bornes_jour(debut)[0], bornes_jour(fin)[1]
         heures = await self.ha.consommations([a["id"] for a in suivis], d0, d1) if suivis else {}
+        muets = [a for a in suivis if estimer and a.get("puissance") and ap.compteur_immobile(heures.get(a["id"], []))]
+        if muets:
+            puissances = await self.ha.puissances(sorted({a["puissance"] for a in muets}), d0, d1)
+            for a in muets:
+                if estimees := ap.energie(puissances.get(a["puissance"], [])):
+                    heures[a["id"]], a["estime"] = estimees, True
         demi: dict[datetime, list[float]] = {}
         for l in await self.base.courbe(d0, d1):
             if l["kwh"] is not None:
@@ -907,21 +913,22 @@ class Service:
         auj = aujourd_hui()
 
         def calculer() -> list[dict[str, Any]]:
-            l = [{"id": a["id"], "nom": ap.nom_court(a["nom"]), "compris_dans": a.get("compris_dans"),
+            l = [{"id": a["id"], "nom": ap.nom_court(a["nom"]), "compris_dans": a.get("compris_dans"), "estime": a.get("estime", False),
+                  "watts": a.get("watts"), "allume": a.get("allume"), "joignable": a.get("joignable"),
                   **ap.par_jour(ctx, heures.get(a["id"], []), debut, fin, auj)} for a in suivis]
             return sorted(l, key=lambda l: (-l["total_kwh"], l["nom"].casefold()))
 
         lignes = await asyncio.to_thread(calculer)  # un an et 30 appareils : le reste de l'add-on n'attend pas
         return {"debut": debut, "fin": fin, "offre": ctx.offre, "plages_hc": plages, "appareils": lignes}
 
-    async def journee_appareil(self, id_: str, jour: date) -> dict[str, Any]:
-        """Une journée d'un appareil, heure par heure."""
-        suivis, heures, ctx, _ = await self._appareils(jour, jour, id_)
+    async def journee_appareil(self, id_: str, jour: date, estimer: bool = False) -> dict[str, Any]:
+        """Une journée d'un appareil, heure par heure ; estimée seulement si la période affichée l'est aussi."""
+        suivis, heures, ctx, _ = await self._appareils(jour, jour, id_, estimer)
         if not suivis:
             raise ValueError("Appareil absent du tableau de bord Énergie de Home Assistant")
         h = heures.get(id_, [])
         total = ap.par_jour(ctx, h, jour, jour, aujourd_hui())["jours"][0]
-        return {"id": id_, "nom": ap.nom_court(suivis[0]["nom"]), "offre": ctx.offre, "total": total, "heures": ap.par_heure(ctx, h)}
+        return {"id": id_, "nom": ap.nom_court(suivis[0]["nom"]), "estime": suivis[0].get("estime", False), "offre": ctx.offre, "total": total, "heures": ap.par_heure(ctx, h)}
 
     # ------------------------------------------------------------------ signaux publics (Tempo, EJP, EcoWatt…)
 

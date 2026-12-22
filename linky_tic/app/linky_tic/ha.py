@@ -18,6 +18,30 @@ class ErreurHA(Exception):
     pass
 
 
+MUET = ("unavailable", "unknown", None)
+
+
+def situation(id_: str, contenu: list[str], etats: dict[str, dict], puissance: str | None = None) -> dict[str, Any]:
+    """État actuel d'un appareil suivi : capteur de puissance, watts, allumé ou éteint, joignable.
+
+    Le capteur de puissance est celui du tableau Énergie, sinon celui du même appareil. S'il y en a plusieurs (multiprise),
+    rien ne dit lequel correspond au compteur : aucun n'est retenu.
+    """
+    valeur = lambda i: (etats.get(i) or {}).get("state")  # noqa: E731
+    if not puissance:
+        p = [i for i in contenu if i.startswith("sensor.") and ((etats.get(i) or {}).get("attributes") or {}).get("device_class") == "power"]
+        puissance = p[0] if len(p) == 1 else None
+    commandes = [i for i in contenu if i.startswith(("switch.", "light.")) and valeur(i) in ("on", "off")]
+    watts = None
+    if puissance and valeur(puissance) not in MUET:
+        try:
+            watts = float(valeur(puissance)) * {"kW": 1000, "MW": 1e6}.get(etats[puissance]["attributes"].get("unit_of_measurement"), 1)
+        except (KeyError, ValueError):
+            pass
+    return {"puissance": puissance, "watts": watts, "allume": valeur(commandes[0]) == "on" if len(commandes) == 1 else None,
+            "joignable": valeur(id_) not in MUET if id_ in etats else None}
+
+
 class ClientHA:
     def __init__(self, url_ws: str, url_rest: str, jeton: str):
         self.url_ws = url_ws
@@ -145,19 +169,42 @@ class ClientHA:
         suivis = [d for d in prefs.get("device_consumption") or [] if d.get("stat_consumption")]
         if not suivis:
             return []
-        noms = {e["entity_id"]: (e.get("attributes") or {}).get("friendly_name") for e in await self.etats()}
-        return [{"id": d["stat_consumption"], "nom": d.get("name") or noms.get(d["stat_consumption"]) or d["stat_consumption"],
-                 "compris_dans": d.get("included_in_stat")} for d in suivis]
+        etats = {e["entity_id"]: e for e in await self.etats()}
+        try:
+            registre = (await self.commande("config/entity_registry/list_for_display", delai=20) or {}).get("entities") or []
+        except (ErreurHA, TimeoutError) as e:  # la page reste utile sans : seuls l'état et l'estimation manquent
+            log.debug("Registre des entités illisible : %s", e)
+            registre = []
+        contenu: dict[str, list[str]] = {}
+        for e in registre:
+            if e.get("di"):
+                contenu.setdefault(e["di"], []).append(e["ei"])
+        appareil_de = {i: ids for ids in contenu.values() for i in ids}
+        out = []
+        for d in suivis:
+            id_ = d["stat_consumption"]
+            nom = d.get("name") or ((etats.get(id_) or {}).get("attributes") or {}).get("friendly_name") or id_
+            out.append({"id": id_, "nom": nom, "compris_dans": d.get("included_in_stat"),
+                        **situation(id_, appareil_de.get(id_, []), etats, d.get("stat_rate"))})
+        return out
 
     async def consommations(self, ids: list[str], debut: datetime, fin: datetime) -> dict[str, list[tuple[datetime, float]]]:
-        """kWh de chaque heure (début de l'heure, UTC), par statistique ; lu mois par mois."""
+        """kWh de chaque heure (début de l'heure, UTC), par statistique."""
+        return await self._par_heure(ids, debut, fin, "change", {"energy": "kWh"})
+
+    async def puissances(self, ids: list[str], debut: datetime, fin: datetime) -> dict[str, list[tuple[datetime, float]]]:
+        """Puissance moyenne de chaque heure, en watts."""
+        return await self._par_heure(ids, debut, fin, "mean", {"power": "W"})
+
+    async def _par_heure(self, ids: list[str], debut: datetime, fin: datetime, valeur: str, unites: dict[str, str]) -> dict[str, list[tuple[datetime, float]]]:
+        """Statistiques horaires lues mois par mois."""
         out: dict[str, list[tuple[datetime, float]]] = {i: [] for i in ids}
         while debut < fin:
             suite = min(fin, debut + timedelta(days=31))
             r = await self.commande("recorder/statistics_during_period", start_time=debut.isoformat(), end_time=suite.isoformat(),
-                                    statistic_ids=ids, period="hour", types=["change"], units={"energy": "kWh"}) or {}
+                                    statistic_ids=ids, period="hour", types=[valeur], units=unites) or {}
             for i, lignes in r.items():
-                out[i] += [(datetime.fromtimestamp(l["start"] / 1000, UTC), float(l["change"])) for l in lignes if l.get("change") is not None]
+                out[i] += [(datetime.fromtimestamp(l["start"] / 1000, UTC), float(l[valeur])) for l in lignes if l.get(valeur) is not None]
             debut = suite
         return out
 

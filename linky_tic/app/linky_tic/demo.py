@@ -110,7 +110,8 @@ def stge_demo(couleur_jour: str | None, couleur_demain: str | None) -> str:
 
 
 APPAREILS_DEMO = {"cumulus": "Cumulus", "lave_linge": "Lave-linge", "seche_linge": "Sèche-linge",
-                  "refrigerateur": "Réfrigérateur", "box": "Box Internet", "television": "Télévision"}
+                  "refrigerateur": "Réfrigérateur", "box": "Box Internet", "television": "Télévision",
+                  "eclairage": "Éclairage miroir", "ventilateur": "Ventilateur"}
 
 
 class HADemo:
@@ -148,7 +149,21 @@ class HADemo:
         return {}
 
     async def appareils(self) -> list[dict]:
-        return [{"id": f"sensor.demo_{k}_energy", "nom": n, "compris_dans": None} for k, n in APPAREILS_DEMO.items()]
+        allume = 18 <= datetime.now(PARIS).hour < 23
+        watts = {"eclairage": 4.0 if allume else 0.0, "ventilateur": 0.0}  # leur compteur reste à 0
+        return [{"id": f"sensor.demo_{k}_energy", "nom": n, "compris_dans": None, "joignable": True, "watts": watts.get(k),
+                 "allume": watts[k] > 0 if k in watts else None, "puissance": f"sensor.demo_{k}_power" if k in watts else None}
+                for k, n in APPAREILS_DEMO.items()]
+
+    async def puissances(self, ids, a, b) -> dict:
+        """L'éclairage du miroir : 4 W le soir, trop peu pour faire avancer son compteur."""
+        out: dict[str, list] = {i: [] for i in ids}
+        fin = min(b, datetime.now(UTC).replace(minute=0, second=0, microsecond=0))
+        while a < fin:
+            for i in ids:
+                out[i].append((a, 4.0 if "eclairage" in i and 18 <= a.astimezone(PARIS).hour < 23 else 0.0))
+            a += timedelta(hours=1)
+        return out
 
     async def consommations(self, ids, a, b) -> dict:
         """Heures fictives, les mêmes à chaque lecture ; elles s'arrêtent à la dernière heure écoulée."""
@@ -161,7 +176,7 @@ class HADemo:
                    "lave_linge": {10: 0.7, 11: 0.2}.get(h, 0.0) if n % 3 == 0 else 0.0,
                    "seche_linge": {13: 0.8, 14: 0.4}.get(h, 0.0) if n % 6 == 0 else 0.0,
                    "refrigerateur": 0.03 + (h + n) % 4 / 100, "box": 0.012,
-                   "television": 0.11 if 18 <= h < 23 else 0.001}
+                   "television": 0.11 if 18 <= h < 23 else 0.001, "eclairage": 0.0, "ventilateur": 0.0}
             for i in ids:
                 out[i].append((a, kwh[i.removeprefix("sensor.demo_").removesuffix("_energy")]))
             a += timedelta(hours=1)

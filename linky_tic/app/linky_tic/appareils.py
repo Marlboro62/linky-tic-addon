@@ -8,6 +8,8 @@ coût dans trois offres : Tempo, Heures creuses et Base (hors abonnement).
 - Une plage d'heures creuses peut commencer à la demie : l'heure est alors partagée en deux moitiés égales.
 - Après une coupure, Home Assistant peut recompter tout le total d'une prise en une heure. Une heure où un appareil
   consomme plus que la maison entière est donc écartée, et signalée.
+- Un compteur peut rester à 0 alors que l'appareil consomme (petite puissance, module qui ne compte pas) : ses kWh sont
+  alors estimés d'après sa puissance moyenne de chaque heure, et signalés comme tels.
 """
 
 from __future__ import annotations
@@ -27,11 +29,21 @@ OFFRES = ("TEMPO", "HC_HP", "BASE")
 OFFRE_COMPTEUR = {"TEMPO": "TEMPO", "HC": "HC_HP", "BASE": "BASE"}
 JOURS_MAX = 366
 HEURE = timedelta(hours=1)
+IMMOBILE_KWH = 0.005  # en dessous, le compteur n'a pas bougé (la plupart comptent par pas de 0,01 kWh)
 
 
 def nom_court(nom: str) -> str:
     """« Cumulus Energy » → « Cumulus »."""
     return re.sub(r"[\s_-]+(energy|énergie|energie|consommation)$", "", nom.strip(), flags=re.IGNORECASE) or nom
+
+
+def compteur_immobile(heures: Iterable[tuple[datetime, float]]) -> bool:
+    return sum(kwh for _, kwh in heures if kwh > 0) < IMMOBILE_KWH
+
+
+def energie(puissances: Iterable[tuple[datetime, float]]) -> list[tuple[datetime, float]]:
+    """Watts moyens d'une heure → kWh de cette heure."""
+    return [(heure, w / 1000) for heure, w in puissances if w > 0]
 
 
 @dataclass

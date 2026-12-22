@@ -528,7 +528,8 @@ def application(service: Service) -> web.Application:
         return await _lire_appareils(service.appareils(debut, fin))
 
     async def appareils_journee(req: web.Request) -> web.Response:
-        return await _lire_appareils(service.journee_appareil(req.query.get("id", ""), _date(req, "jour", aujourd_hui())))
+        return await _lire_appareils(service.journee_appareil(req.query.get("id", ""), _date(req, "jour", aujourd_hui()),
+                                                                 req.query.get("estime") == "1"))
 
     async def _lire_appareils(lecture) -> web.Response:
         try:

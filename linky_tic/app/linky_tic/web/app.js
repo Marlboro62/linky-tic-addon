@@ -1437,9 +1437,15 @@ function moinsCher(couts) {
   const l = Object.entries(couts).filter(([, v]) => v !== null);
   return l.length > 1 && l.some(([, v]) => v > 0) ? l.reduce((a, b) => (b[1] < a[1] ? b : a))[0] : null;
 }
-const cellulesCout = (couts, offre) => ordreOffres(offre).map((k) => `<td class="${moinsCher(couts) === k ? "ap-min" : ""}">${eur(couts[k])}</td>`).join("");
+const kwhAp = (v) => nf(v, v > 0 && v < 0.1 ? 3 : 2);  // une petite lampe ne s'affiche pas à zéro
+const eurAp = (v) => (v > 0 && v < 0.005 ? "< 0,01 €" : eur(v));
+const ESTIME = "Estimé d'après la puissance : le compteur de l'appareil est resté à 0.";
+const approx = (a) => (a.estime ? `<span title="${ESTIME}">≈ </span>` : "");
+const etatAppareil = (a) => (a.joignable === false ? "⚠️ Ne répond pas"
+  : [a.joignable ? "✅ Connecté" : "État inconnu", a.allume === true ? "allumé" : a.allume === false ? "éteint" : "", a.watts !== null && a.watts !== undefined ? `${nf(a.watts, a.watts > 0 && a.watts < 10 ? 1 : 0)} W en ce moment` : ""].filter(Boolean).join(" · "));
+const cellulesCout = (couts, offre) => ordreOffres(offre).map((k) => `<td class="${moinsCher(couts) === k ? "ap-min" : ""}">${eurAp(couts[k])}</td>`).join("");
 const entetesCout = (offre) => ordreOffres(offre).map((k) => `<th>${OFFRES_AP[k]}${k === offre ? "<br><small>votre offre</small>" : ""}</th>`).join("");
-const bulleCouts = (couts, offre) => ordreOffres(offre).map((k) => `${OFFRES_AP[k]} ${eur(couts[k])}`).join(" · ");
+const bulleCouts = (couts, offre) => ordreOffres(offre).map((k) => `${OFFRES_AP[k]} ${eurAp(couts[k])}`).join(" · ");
 const noteEcarte = (v) => (v ? `${nf(v, 1)} kWh écartés : plus que toute la maison en une heure, c'est un faux saut du compteur.` : "");
 
 async function appareils() {
@@ -1469,12 +1475,16 @@ function dessinerAppareils() {
   const r = AP.donnees, noms = Object.fromEntries(r.appareils.map((a) => [a.id, a.nom])), hc = ETAT?.option !== "BASE";
   const ligne = (a) => `<tr class="${a.id === AP.id ? "ap-choisi" : ""}"><td><button type="button" class="ap-lien" data-ap="${esc(a.id)}" aria-pressed="${a.id === AP.id}">${esc(a.nom)}</button>`
     + `${a.compris_dans ? `<br><small class="note">compris dans ${esc(noms[a.compris_dans] || a.compris_dans)}</small>` : ""}</td>`
-    + `<td>${nf(a.total_kwh, 2)}${a.ecarte_kwh ? ` <span title="${esc(noteEcarte(a.ecarte_kwh))}">⚠️</span>` : ""}</td>`
+    + `<td>${approx(a)}${kwhAp(a.total_kwh)}${a.ecarte_kwh ? ` <span title="${esc(noteEcarte(a.ecarte_kwh))}">⚠️</span>` : ""}</td>`
     + `${hc ? `<td>${a.total_kwh ? `${nf((100 * a.hc_kwh) / a.total_kwh, 0)} %` : "—"}</td>` : ""}${cellulesCout(a.couts, r.offre)}</tr>`;
   const table = (l) => `<div class="tableau-defile"><table><thead><tr><th>Appareil</th><th>kWh</th>${hc ? "<th>Part en HC</th>" : ""}${entetesCout(r.offre)}</tr></thead><tbody>${l.map(ligne).join("")}</tbody></table></div>`;
-  const actifs = r.appareils.filter((a) => a.total_kwh >= 0.005 || a.ecarte_kwh), muets = r.appareils.filter((a) => !actifs.includes(a));
+  const actifs = r.appareils.filter((a) => a.total_kwh >= (a.estime ? 0.001 : 0.005) || a.ecarte_kwh), muets = r.appareils.filter((a) => !actifs.includes(a));
+  const perdus = muets.filter((a) => a.joignable === false).length, s = muets.length > 1 ? "s" : "";
   $("#ap-liste").innerHTML = (actifs.length ? table(actifs) : "<p>Aucune consommation sur cette période.</p>")
-    + (muets.length ? `<details class="pli"><summary><span>Sans consommation</span><small>${muets.length} appareil${muets.length > 1 ? "s" : ""}</small><svg class="ic" aria-hidden="true"><use href="#i-bas"/></svg></summary><p class="note">${muets.map((a) => esc(a.nom)).join(", ")}</p></details>` : "")
+    + (muets.length ? `<details class="pli"${muets.length <= 6 ? " open" : ""}><summary><span>Suivi${s}, rien consommé sur la période</span><small>${muets.length} appareil${s}${perdus ? `, dont ${perdus} ne répond${perdus > 1 ? "ent" : ""} pas` : ""}</small><svg class="ic" aria-hidden="true"><use href="#i-bas"/></svg></summary>`
+      + `<div class="ap-etats">${muets.map((a) => `<div><span>${esc(a.nom)}</span><span>${etatAppareil(a)}</span></div>`).join("")}</div>`
+      + `<p class="note">Un appareil passe dans le tableau du haut dans l'heure qui suit sa première consommation.</p></details>` : "")
+    + (actifs.some((a) => a.estime) ? `<p class="note">≈ Estimé d'après la puissance mesurée : le compteur de l'appareil est resté à 0 (consommation trop petite, ou module qui ne compte pas).</p>` : "")
     + (actifs.some((a) => a.ecarte_kwh) ? `<p class="note">⚠️ Des heures ont été écartées : l'appareil y affichait plus que la maison entière. Après une coupure, un compteur peut renvoyer tout son total d'un coup.</p>` : "")
     + (actifs.length && actifs.every((a) => a.couts[r.offre] === null) ? `<p class="note">⚠️ Coût de votre offre inconnu sur cette période : vérifiez vos prix dans <b>Budget › Mon offre</b>.</p>` : "")
     + `<p class="note">Coûts de l'énergie, sans l'abonnement ; le moins cher est en vert. Votre offre est chiffrée avec vos prix, les autres avec le tarif Bleu d'EDF. Heures creuses : ${esc(r.plages_hc)}. `
@@ -1489,14 +1499,14 @@ async function choisirAppareil(id) {
   $("#ap-periode").textContent = `du ${jourFr(r.debut, { day: "numeric", month: "long" })} au ${jourFr(r.fin, { day: "numeric", month: "long", year: "numeric" })}`;
   const tuile = (l, v, s, c = "") => `<div class="tuile ${c}"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
   const mini = moinsCher(a.couts), hc = ETAT?.option !== "BASE" && a.total_kwh;
-  $("#ap-tuiles").innerHTML = tuile("Consommation", `${nf(a.total_kwh, 2)}<small>kWh</small>`, hc ? `HC ${nf(a.hc_kwh, 2)} · HP ${nf(a.hp_kwh, 2)}` : "")
-    + ordreOffres(r.offre).map((k) => tuile(OFFRES_AP[k], eur(a.couts[k]), [k === r.offre ? "votre offre" : "", k === mini ? "la moins chère" : ""].filter(Boolean).join(" · "), k === mini ? "ap-min" : "")).join("");
+  $("#ap-tuiles").innerHTML = tuile(a.estime ? "Consommation estimée" : "Consommation", `${approx(a)}${kwhAp(a.total_kwh)}<small>kWh</small>`, hc ? `HC ${kwhAp(a.hc_kwh)} · HP ${kwhAp(a.hp_kwh)}` : "")
+    + ordreOffres(r.offre).map((k) => tuile(OFFRES_AP[k], eurAp(a.couts[k]), [k === r.offre ? "votre offre" : "", k === mini ? "la moins chère" : ""].filter(Boolean).join(" · "), k === mini ? "ap-min" : "")).join("");
   barresEmpilees($("#ap-graphe"), a.jours, { fin: true, bulle: (j) => `<br>${bulleCouts(j.couts, r.offre)}${j.ecarte_kwh ? `<br><i>${noteEcarte(j.ecarte_kwh)}</i>` : ""}` });
   $("#ap-graphe").querySelectorAll("[data-bulle]").forEach((n) => { n.style.cursor = "pointer"; n.addEventListener("click", () => { $("#ap-jour").value = a.jours[n.dataset.bulle].jour; journeeAppareil(); }); });
   const T = !horsTempo(), H = ETAT?.option !== "BASE";
   $("#ap-jours").innerHTML = `<thead><tr><th>Jour</th>${T ? "<th>Couleur</th>" : ""}<th>kWh</th>${H ? "<th>HC</th><th>HP</th>" : ""}${entetesCout(r.offre)}</tr></thead><tbody>`
-    + a.jours.slice().reverse().map((j) => `<tr><td>${jourFr(j.jour)}${j.complet ? "" : " *"}</td>${T ? `<td>${j.couleur ? `<i class="puce ${j.couleur}"></i>${LIB[j.couleur]}` : "—"}</td>` : ""}<td>${nf(j.total_kwh, 2)}${j.ecarte_kwh ? ` <span title="${noteEcarte(j.ecarte_kwh)}">⚠️</span>` : ""}</td>`
-      + `${H ? `<td>${nf(j.hc_kwh, 2)}</td><td>${nf(j.hp_kwh, 2)}</td>` : ""}${cellulesCout(j.couts, r.offre)}</tr>`).join("") + "</tbody>";
+    + a.jours.slice().reverse().map((j) => `<tr><td>${jourFr(j.jour)}${j.complet ? "" : " *"}</td>${T ? `<td>${j.couleur ? `<i class="puce ${j.couleur}"></i>${LIB[j.couleur]}` : "—"}</td>` : ""}<td>${kwhAp(j.total_kwh)}${j.ecarte_kwh ? ` <span title="${noteEcarte(j.ecarte_kwh)}">⚠️</span>` : ""}</td>`
+      + `${H ? `<td>${kwhAp(j.hc_kwh)}</td><td>${kwhAp(j.hp_kwh)}</td>` : ""}${cellulesCout(j.couts, r.offre)}</tr>`).join("") + "</tbody>";
   const jour = $("#ap-jour").value;
   if (!jour || jour < r.debut || jour > r.fin) {  // dernier jour où l'appareil a vraiment consommé
     const max = Math.max(...a.jours.map((j) => j.total_kwh));
@@ -1508,13 +1518,13 @@ async function journeeAppareil() {
   const el = $("#ap-heures"), id = AP.id, jour = $("#ap-jour").value;
   if (!jour) return;
   let r;
-  try { r = await api(`api/appareils/journee?id=${encodeURIComponent(id)}&jour=${jour}`); } catch (e) {
+  try { r = await api(`api/appareils/journee?id=${encodeURIComponent(id)}&jour=${jour}${AP.donnees.appareils.find((x) => x.id === id)?.estime ? "&estime=1" : ""}`); } catch (e) {
     el.innerHTML = ""; $("#ap-jour-resume").textContent = e.message;
     return;
   }
   if (id !== AP.id || jour !== $("#ap-jour").value) return;  // un autre appareil ou un autre jour a été choisi entre-temps
   const t = r.total;
-  $("#ap-jour-resume").innerHTML = `<b>${esc(r.nom)}</b> · ${nf(t.total_kwh, 2)} kWh · ${bulleCouts(t.couts, r.offre)}${t.ecarte_kwh ? ` · ⚠️ ${noteEcarte(t.ecarte_kwh)}` : ""}`;
+  $("#ap-jour-resume").innerHTML = `<b>${esc(r.nom)}</b> · ${approx(r)}${kwhAp(t.total_kwh)} kWh · ${bulleCouts(t.couts, r.offre)}${t.ecarte_kwh ? ` · ⚠️ ${noteEcarte(t.ecarte_kwh)}` : ""}`;
   const W = el.clientWidth || 800, H = el.clientHeight || 260, g = 52, b = 24, pas = (W - g) / 24;
   const max = arrondiMax(Math.max(1e-3, ...r.heures.map((h) => h.total_kwh)));
   let s = axeY(W, H, g, b, max, (v) => nf(v, max < 0.4 ? 3 : 2));
@@ -1537,8 +1547,8 @@ async function journeeAppareil() {
 }
 function appareilsCsv() {
   const r = AP.donnees, n = (v) => (v === null ? "" : String(v).replace(".", ",")), t = (s) => `"${String(s).replace(/"/g, '""')}"`;
-  const l = [["Appareil", "Jour", "Couleur", "kWh", "HC", "HP", ...ordreOffres(r.offre).map((k) => `${OFFRES_AP[k]} (€)`), "kWh écartés"].join(";")];
-  for (const a of r.appareils) for (const j of a.jours) l.push([t(a.nom), j.jour, horsTempo() ? "" : j.couleur || "", n(j.total_kwh), n(j.hc_kwh), n(j.hp_kwh), ...ordreOffres(r.offre).map((k) => n(j.couts[k])), n(j.ecarte_kwh)].join(";"));
+  const l = [["Appareil", "Jour", "Couleur", "kWh", "HC", "HP", ...ordreOffres(r.offre).map((k) => `${OFFRES_AP[k]} (€)`), "kWh écartés", "Estimé d'après la puissance"].join(";")];
+  for (const a of r.appareils) for (const j of a.jours) l.push([t(a.nom), j.jour, horsTempo() ? "" : j.couleur || "", n(j.total_kwh), n(j.hc_kwh), n(j.hp_kwh), ...ordreOffres(r.offre).map((k) => n(j.couts[k])), n(j.ecarte_kwh), a.estime ? "oui" : ""].join(";"));
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob(["\ufeff" + l.join("\r\n")], { type: "text/csv;charset=utf-8" }));
   a.download = `linky-tic-appareils-${r.debut}-${r.fin}.csv`;

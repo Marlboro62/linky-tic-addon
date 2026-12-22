@@ -70,17 +70,25 @@ def test_appareils_de_la_demo():
             hier = svc.aujourd_hui() - timedelta(days=1)
             r = await (await c.get(f"/api/appareils?debut={hier - timedelta(days=6)}&fin={hier}")).json()
             j = await (await c.get(f"/api/appareils/journee?id=sensor.demo_cumulus_energy&jour={hier}")).json()
+            led = f"/api/appareils/journee?id=sensor.demo_eclairage_energy&jour={hier}"
+            estimes = [(await (await c.get(led + x)).json())["total"]["total_kwh"] for x in ("", "&estime=1")]
             refus = [(await c.get(u)).status for u in ("/api/appareils?debut=2020-01-01&fin=2026-01-01", "/api/appareils/journee?id=x")]
 
             async def muet():
                 raise ErreurHA("Non connecté à Home Assistant")
             ha.appareils = muet
             refus.append((await c.get("/api/appareils")).status)
-            return r, j, refus
-    r, j, refus = asyncio.run(scenario())
+            return r, j, refus, estimes
+    r, j, refus, estimes = asyncio.run(scenario())
     assert refus == [400, 404, 503]
     cumulus = next(a for a in r["appareils"] if a["nom"] == "Cumulus")
     assert len(cumulus["jours"]) == 7 and cumulus["hp_kwh"] == 0 and cumulus["total_kwh"] > 10 and r["offre"] == "TEMPO"
     assert all(v > 0 for v in cumulus["couts"].values()) and cumulus["cout"] == cumulus["couts"]["TEMPO"]
     assert cumulus["couts"]["TEMPO"] < cumulus["couts"]["HC_HP"] < cumulus["couts"]["BASE"]
     assert len(j["heures"]) in (23, 24, 25) and abs(sum(h["total_kwh"] for h in j["heures"]) - j["total"]["total_kwh"]) < 0.01
+    par_nom = {a["nom"]: a for a in r["appareils"]}
+    led, repos = par_nom["Éclairage miroir"], par_nom["Ventilateur"]
+    assert led["estime"] and led["total_kwh"] == round(7 * 5 * 0.004, 3) and led["cout"] > 0  # 4 W, 5 h par soir
+    assert estimes == [0, 0.02]  # la journée n'est estimée que si la période l'est
+    assert not repos["estime"] and repos["total_kwh"] == 0 and repos["joignable"] and repos["allume"] is False
+    assert not cumulus["estime"]
