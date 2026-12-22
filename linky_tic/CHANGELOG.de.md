@@ -2,6 +2,12 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta8
+
+- **Neue Seite Consommation › Appareils**: Verbrauch und Kosten jedes von Home Assistant erfassten Geräts (Warmwasserspeicher, Steckdosen, Schutzschalter…), Tag für Tag und Stunde für Stunde, in den Tarifen Tempo, HC/HP und Base. CSV-Export.
+- **Keine Einrichtung nötig**: Die Seite übernimmt die „Einzelnen Geräte“ aus dem Energie-Dashboard von Home Assistant, mit ihrem Verlauf.
+- **Falsche Sprünge werden ausgelassen**: Nach einem Stromausfall kann eine Steckdose ihre ganze Summe in einer Stunde melden. Eine Stunde, in der ein Gerät mehr als das ganze Haus verbraucht, wird nicht gezählt, und die Seite weist darauf hin.
+
 ## 2.2.0-beta7
 
 - **Exporte: immer mit der Zählernummer.** Startete das Add-on, während Home Assistant gestoppt war, konnte VictoriaMetrics den ganzen Verlauf ohne Nummer erhalten und dann noch einmal mit Nummer. Die zuletzt gelesene Nummer wird jetzt gespeichert.

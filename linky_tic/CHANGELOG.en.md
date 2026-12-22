@@ -2,6 +2,12 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta8
+
+- **New page Consommation › Appareils**: the consumption and cost of each device tracked by Home Assistant (water heater, plugs, breakers…), day by day and hour by hour, on Tempo, off-peak/peak (HC/HP) and flat-rate (Base) plans. CSV export.
+- **Nothing to set up**: the page uses the “Individual devices” of the Home Assistant Energy dashboard, with their history.
+- **False jumps left out**: after a power cut, a plug may send its whole total within one hour. An hour in which a device exceeds the whole house is not counted, and the page says so.
+
 ## 2.2.0-beta7
 
 - **Exports: always with the meter number.** If the add-on started while Home Assistant was stopped, VictoriaMetrics could receive the whole history without a number, then a second time with it. The last number read is now remembered.

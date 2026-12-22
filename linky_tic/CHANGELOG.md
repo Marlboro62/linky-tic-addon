@@ -2,6 +2,12 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 2.2.0-beta8
+
+- **Nouvelle page Consommation › Appareils** : la consommation et le coût de chaque appareil suivi par Home Assistant (cumulus, prises, disjoncteurs…), jour par jour et heure par heure, en Tempo, en HC/HP et en Base. Export CSV.
+- **Rien à configurer** : la page reprend les « Appareils individuels » du tableau de bord Énergie de Home Assistant, avec leur historique.
+- **Faux sauts écartés** : après une coupure, une prise peut renvoyer tout son total en une heure. Une heure où un appareil dépasse la maison entière n'est pas comptée, et la page le signale.
+
 ## 2.2.0-beta7
 
 - **Exports : toujours avec le numéro du compteur.** Si l'add-on démarrait alors que Home Assistant était arrêté, VictoriaMetrics pouvait recevoir tout l'historique sans numéro, puis une seconde fois avec. Le dernier numéro lu est maintenant gardé en mémoire.

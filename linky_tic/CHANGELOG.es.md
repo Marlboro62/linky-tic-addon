@@ -2,6 +2,12 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta8
+
+- **Nueva página Consommation › Appareils**: el consumo y el coste de cada aparato seguido por Home Assistant (termo, enchufes, disyuntores…), día a día y hora a hora, en Tempo, HC/HP y Base. Exportación CSV.
+- **Nada que configurar**: la página usa los «Dispositivos individuales» del panel Energía de Home Assistant, con su historial.
+- **Saltos falsos descartados**: tras un corte, un enchufe puede enviar todo su total en una hora. Una hora en la que un aparato supera a toda la casa no se cuenta, y la página lo indica.
+
 ## 2.2.0-beta7
 
 - **Exportaciones: siempre con el número del contador.** Si el complemento arrancaba con Home Assistant parado, VictoriaMetrics podía recibir todo el historial sin número y luego otra vez con él. Ahora se recuerda el último número leído.
