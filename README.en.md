@@ -108,6 +108,7 @@ In short:
 | **Jours** (days) | Day-by-day detail, per colour and rate, exportable to CSV |
 | **Courbe 30 min** (30-min curve) | Linky load curve (CCASN), with an export for **JC144's offer comparator** |
 | **Puissance max** (max power) | Max power of each day and its time, compared with the subscribed power |
+| **🏠 Étiquette énergie** (energy label) | Estimated A to G rating from your actual consumption, floor area, heating (electric, wood, gas, oil…) and hot water. **Not an official DPE** |
 | **☀️ Production** | If the meter injects (solar panels): production per day, month and **contract year**, and **EDF OA buy-back income** from your dated tariffs |
 | **Contrat** (contract) | Choice of supplier, offer and power from the catalogue, with the full price and subscription history, or manual entry of bill prices (incl. or excl. VAT) |
 | **Comparatif** (comparison) | Your real consumption priced at the current rate of **every offer in the catalogue** (Base, off-peak/peak, Tempo, EJP, weekend, seasonal, Flex), subscription included, ranked from cheapest to most expensive. **Your offer is placed in the ranking**, with the difference over the period and **per instalment** |
@@ -496,6 +497,7 @@ ZLinky ──► Zigbee2MQTT or ZHA ──► HA entities ──► WebSocket AP
 | `prix.py` | Dated price grids: price in force each day |
 | `import_edf.py` | Reading the EDF archive and rebuilding registers |
 | `import_enedis.py` | Reading Enedis daily files (.xlsx, .csv) |
+| `logement.py` | Estimated energy label of the home (French DPE scale) |
 | `production.py` | Daily injected production and buy-back contract income (EDF OA) |
 | `mqtt_export.py` | MQTT export: topics, publication, reading retained messages |
 | `exports.py`, `jc144.py` | Line protocol (InfluxDB, VictoriaMetrics), CSV for JC144 |

@@ -504,6 +504,18 @@ def application(service: Service) -> web.Application:
         except ValueError as e:
             raise web.HTTPBadRequest(text=str(e)) from None
 
+    async def logement_lire(req: web.Request) -> web.Response:
+        return repondre(await service.logement())
+
+    async def logement_enregistrer(req: web.Request) -> web.Response:
+        try:
+            d = await req.json()
+            if not isinstance(d, dict):
+                raise ValueError("Requête invalide")
+            return repondre(await service.enregistrer_logement(d))
+        except ValueError as e:
+            raise web.HTTPBadRequest(text=str(e)) from None
+
     async def import_enedis(req: web.Request) -> web.Response:
         """Fichiers journaliers du site Enedis (.xlsx ou .csv), en multipart."""
         if service.import_en_cours:
@@ -756,6 +768,8 @@ def application(service: Service) -> web.Application:
     app.router.add_post("/api/import/enedis", import_enedis)
     app.router.add_get("/api/production", production_vue)
     app.router.add_post("/api/production/contrat", production_contrat)
+    app.router.add_get("/api/logement", logement_lire)
+    app.router.add_post("/api/logement", logement_enregistrer)
     app.router.add_get("/api/import/edf/controle", import_edf_controle)
     app.router.add_get("/api/comparatif", comparatif)
     app.router.add_get("/api/signaux", signaux)

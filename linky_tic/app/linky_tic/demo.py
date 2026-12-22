@@ -188,6 +188,8 @@ async def preparer(service, jours: int = 400) -> None:
     for k, montant in enumerate((95.0, 105.0)):
         await service.base.enregistrer_contrat(Contrat(date(debut.year + k, 11, 1), montant, 0.0))
         await service.base.enregistrer_contrat(Contrat(date(debut.year + k + 1, 10, 1), 0.0, 0.0))
+    await service.enregistrer_logement({"surface": 110, "personnes": 3, "chauffage": "electrique", "appoint": "buches",
+                                        "eau": "cumulus", "quantites": {"buches": 2}})
     if os.environ.get("LINKY_TIC_DEMO_SOLAIRE"):
         await preparer_solaire(service, min(d.index), fin)
     await service.recalculer_tout()

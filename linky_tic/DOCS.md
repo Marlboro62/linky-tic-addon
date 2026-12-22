@@ -52,6 +52,17 @@ Panneau **Linky TIC** de la barre latérale :
 
 Les onglets sont regroupés en cinq menus : Tableau de bord, **Mes données**, **Contrat**, **Réseau** et **Système** (Exports, État). Une pastille rouge sur Réseau ou jaune sur Système signale une alerte ; survolez-la pour la lire. Un seul bouton, en haut à droite, règle le thème : automatique (suit Home Assistant), sombre ou clair. Le choix est gardé par le navigateur.
 
+## Étiquette énergie estimée
+
+**Mes données › Étiquette énergie** donne une note de A à G d'après votre consommation réelle des 12 derniers mois. **Ce n'est pas un DPE** : un DPE se calcule sur le bâti, par un diagnostiqueur. La note dépend ici de vos habitudes et de l'hiver.
+
+- **À saisir** : surface, occupants, chauffage principal et d'appoint, eau chaude. Avec du bois, du gaz, du fioul, du propane ou un réseau de chaleur, indiquez aussi la quantité annuelle : sans elle, aucune note n'est affichée, car elle serait trop bonne.
+- **Il faut un an de relevés** (329 jours sur 365, répartis sur tous les mois). Un historique EDF ou Enedis importé convient.
+- **Usages comptés**, comme dans un DPE : chauffage, eau chaude, climatisation, éclairage, ventilation. Le Linky ne les distingue pas, ils sont donc estimés : le chauffage électrique est ce que vous consommez d'octobre à mai en plus d'une journée d'été ; l'eau chaude vaut 800 kWh par personne avec un cumulus, 300 avec un ballon thermodynamique ou solaire ; l'éclairage et la ventilation, 2 kWh/m² chacun. « Tout compris » ajoute l'électroménager, la cuisson et le reste.
+- **Barème** : seuils officiels du DPE (arrêtés du 31 mars 2021 et du 25 mars 2024, petites surfaces comprises), la moins bonne des deux notes énergie et CO₂. L'électricité compte pour 1,9 en énergie primaire, puis 1,7 à partir du 1er janvier 2027.
+- **Équivalences** : gaz en kWh de la facture, fioul 9,97 kWh par litre, propane 12,57 kWh par kg, granulés 4,6 kWh par kg, bûches 1 600 kWh par stère (très variable selon le bois et son humidité).
+- L'électricité solaire que vous consommez directement n'est pas vue par le Linky : elle n'est pas comptée.
+
 ## Réseau
 
 **Tempo, 14 prochains jours** : couleur publiée par RTE, rouge annoncé par un signal PP, ou couleurs encore possibles. Depuis le 1er novembre 2026, un jour PP est un jour rouge Tempo : RTE le signale souvent deux jours avant, donc avant la couleur officielle, publiée la veille. Les couleurs possibles suivent les règles : dimanche toujours bleu, pas de rouge le week-end, les jours fériés, les 24 et 31 décembre ni d'avril à octobre, et un nombre de rouges encadré à chaque fin de mois (3 au plus fin novembre, 6 fin décembre, de 13 à 19 fin janvier, de 20 à 22 fin février, 22 fin mars). Une phrase indique combien de rouges il reste à placer d'ici la prochaine échéance ; un rouge est « attendu » quand tous les jours restants sont nécessaires pour y arriver. « En attente » ne veut pas dire bleu. Seule la couleur publiée par RTE fait foi.
