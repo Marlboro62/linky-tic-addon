@@ -117,6 +117,13 @@ def etats_avec_restauration(entrees: Iterable[Mapping[str, Any]]) -> list[tuple[
     return out
 
 
+def sans_ephemeres(textes: Iterable[tuple[datetime, str]], duree: timedelta = timedelta(seconds=60)) -> list[tuple[datetime, str]]:
+    """Sans les valeurs remplacées par une autre en moins d'une minute : au redémarrage de Home Assistant, le broker MQTT
+    redonne un ancien message du ZLinky, une seconde avant le bon."""
+    l = list(textes)
+    return [(t, v) for i, (t, v) in enumerate(l) if i + 1 == len(l) or l[i + 1][1] == v or l[i + 1][0] - t >= duree]
+
+
 def releves_historique(entrees: Iterable[Mapping[str, Any]]) -> list[Releve]:
     return [(t, v) for t, s in etats(entrees) if (v := nombre(s)) is not None]
 

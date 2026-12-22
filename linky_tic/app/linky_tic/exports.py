@@ -5,16 +5,18 @@ Mesures envoyées (horodatage en secondes) :
 - linky_tic_jour      : un point par jour (minuit, heure de Paris) ; tags prm, couleur ; champs kWh, coûts, puissance max ;
 - linky_tic_heure     : un point par heure et par (couleur, tarif) ; champs kwh, cout ;
 - linky_tic_courbe    : un point par demi-heure ; tags tarif, couleur ; champs puissance_w, kwh, cout.
-Les points d'un même horodatage remplacent les précédents : renvoyer les derniers jours est sans risque.
+InfluxDB remplace un point du même horodatage : les derniers jours sont renvoyés à chaque fois. VictoriaMetrics garde
+toutes les copies, ce qui fausse les sommes : il ne reçoit que les points terminés, une seule fois (`selection`).
 """
 
 from __future__ import annotations
 
 import base64
+import json
 import math
 from collections.abc import Iterable, Mapping
 from dataclasses import asdict, dataclass, field
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 from typing import Any
 
 import aiohttp
@@ -24,6 +26,8 @@ from .tarifs import PARIS
 TYPES_EXPORT = ("influxdb", "victoriametrics")
 DONNEES = ("jours", "heures", "courbe")
 INTERVALLE_MIN = 15  # minutes
+# Attente après la fin du point : dernier relevé, courbe du compteur, puissance max de la veille
+ATTENTE = {"jours": timedelta(hours=1), "heures": timedelta(minutes=15), "courbe": timedelta(minutes=15)}
 
 
 @dataclass
@@ -147,6 +151,17 @@ def lignes_courbe(points: Iterable[Mapping[str, Any]], prm: str) -> list[str]:
     return out
 
 
+def _fin(donnee: str, p: Mapping[str, Any]) -> datetime:
+    if donnee == "jours":
+        return jour_depuis(p["jour"] + timedelta(days=1))
+    return p["debut"] + (timedelta(hours=1) if donnee == "heures" else timedelta(minutes=30))
+
+
+def selection(donnee: str, points: Iterable[Mapping[str, Any]], apres: datetime | None, jusqua: datetime) -> list:
+    """Points terminés après `apres` (déjà envoyés sinon) et au plus tard à `jusqua`."""
+    return [p for p in points if (apres is None or _fin(donnee, p) > apres) and _fin(donnee, p) <= jusqua]
+
+
 # ---------------------------------------------------------------- envoi
 
 def requete_ecriture(c: ConfigExport) -> tuple[str, dict[str, str], dict[str, str]]:
@@ -170,6 +185,18 @@ async def envoyer(session: aiohttp.ClientSession, c: ConfigExport, lignes: list[
             if r.status >= 300:
                 raise RuntimeError(f"HTTP {r.status} : {(await r.text())[:300]}")
     return len(lignes)
+
+
+async def effacer(session: aiohttp.ClientSession, c: ConfigExport, prm: str) -> None:
+    """VictoriaMetrics : efface les séries Linky TIC de ce compteur, avant de renvoyer tout l'historique."""
+    _, _, entetes = requete_ecriture(c)
+    entetes.pop("Content-Type")
+    noms = "|".join({"jours": "jour", "heures": "heure", "courbe": "courbe"}[d] for d in c.donnees)
+    filtre = f'{{__name__=~"linky_tic_({noms})_.+",db={json.dumps(c.base)},prm={json.dumps(prm)}}}'
+    async with session.post(f"{c.url}/api/v1/admin/tsdb/delete_series", params={"match[]": filtre}, headers=entetes,
+                            timeout=aiohttp.ClientTimeout(total=60)) as r:
+        if r.status >= 300:
+            raise RuntimeError(f"effacement refusé, HTTP {r.status} : {(await r.text())[:200]}")
 
 
 async def tester(session: aiohttp.ClientSession, c: ConfigExport) -> str:
