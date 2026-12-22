@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta3
+
+- **Energielabel: gemessenes Warmwasser**. Wenn Sie den tatsächlichen Verbrauch Ihres Warmwasserspeichers kennen, geben Sie ihn in kWh pro Jahr ein: Er ersetzt die Schätzung pro Bewohner. Das Feld ist optional.
+
 ## 2.2.0-beta2
 
 - **Energielabel: Petroleumofen**, als Haupt- oder Zusatzheizung, mit der Menge in Litern pro Jahr. Die Seite weist darauf hin, dass ein echter DPE einen mobilen Ofen ignoriert und die eingebaute Heizung zugrunde legt.

@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta3
+
+- **Etiqueta energética: agua caliente medida**. Si conoces el consumo real de tu termo, introdúcelo en kWh al año: sustituye la estimación por ocupante. El campo es opcional.
+
 ## 2.2.0-beta2
 
 - **Etiqueta energética: estufa de parafina (queroseno)**, como calefacción principal o de apoyo, con la cantidad en litros al año. La página recuerda que un DPE real no tiene en cuenta una estufa portátil y usa la calefacción instalada.

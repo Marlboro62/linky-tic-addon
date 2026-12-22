@@ -2,6 +2,10 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 2.2.0-beta3
+
+- **Étiquette énergie : eau chaude mesurée**. Si vous connaissez la consommation réelle de votre cumulus ou de votre ballon, saisissez-la en kWh par an : elle remplace l'estimation par occupant. Le champ est facultatif.
+
 ## 2.2.0-beta2
 
 - **Étiquette énergie : poêle à pétrole**, en chauffage principal ou d'appoint, avec la quantité en litres par an. La page rappelle qu'un vrai DPE ignore un poêle mobile et retient le chauffage installé.

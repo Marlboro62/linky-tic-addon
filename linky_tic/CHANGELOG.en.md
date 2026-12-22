@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta3
+
+- **Energy label: measured hot water**. If you know the actual consumption of your water heater, enter it in kWh per year: it replaces the per-occupant estimate. The field is optional.
+
 ## 2.2.0-beta2
 
 - **Energy label: paraffin (kerosene) heater**, as main or backup heating, with the amount in litres per year. The page reminds you that a real DPE ignores a portable heater and uses the installed heating.
