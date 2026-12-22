@@ -1620,6 +1620,10 @@ class Service:
         d = lambda cle: (self.signaux.get(cle) or {}).get("donnees")  # noqa: E731
         return sg.jours_a_venir(d("tempo"), d("pp"), aujourd_hui(), nombre) if self.tempo and d("tempo") else []
 
+    def rouges_a_placer(self) -> dict[str, Any] | None:
+        d = lambda cle: (self.signaux.get(cle) or {}).get("donnees")  # noqa: E731
+        return sg.rouges_a_placer(d("tempo"), d("pp"), aujourd_hui()) if self.tempo and d("tempo") else None
+
     def _couleur_rte_du_jour(self) -> str | None:
         """Couleur publiée par RTE pour le jour Tempo en cours, si le compteur (STGE, LTARF, Eco-Devices) ne la donne pas."""
         if not self.tempo:

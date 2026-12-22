@@ -528,7 +528,8 @@ def application(service: Service) -> web.Application:
         lignes = await service.base.jours(jour, jour)
         if lignes and lignes[0].get("total_kwh") is not None:
             conso = lignes[0]["total_kwh"]
-        return repondre({"sources": service.signaux, "a_venir": service.jours_a_venir(), "conso_aujourdhui": conso,
+        return repondre({"sources": service.signaux, "a_venir": service.jours_a_venir(), "rouges_a_placer": service.rouges_a_placer(),
+                         "conso_aujourdhui": conso,
                          "niveau_carbone": sg.niveau_carbone(((service.signaux.get("carbone") or {}).get("donnees") or {}).get("actuel")),
                          "cle_ecowatt": bool(service.cfg.rte_ecowatt_cle)})
 

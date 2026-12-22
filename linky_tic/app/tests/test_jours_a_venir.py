@@ -61,8 +61,65 @@ def test_rouge_annonce_a_j2():
     l = sg.jours_a_venir(tempo, pp(j0="non_pp", j1="non_pp", j2="pp"), LUNDI)
     assert len(l) == 14 and l[0]["couleur"] == "BLEU" and not l[0]["rouge_annonce"]
     assert l[1]["possibles"] == ["BLEU", "BLANC"]  # non-PP : pas de rouge
-    assert l[2] == {"jour": "2026-12-23", "couleur": None, "possibles": ["ROUGE"], "rouge_annonce": True, "pp": "pp"}
+    assert l[2] == {"jour": "2026-12-23", "couleur": None, "possibles": ["ROUGE"], "rouge_annonce": True,
+                    "rouge_attendu": False, "pp": "pp"}
     assert sg.rouge_annonce(l, LUNDI) == {"jour": "2026-12-23", "dans": 2}
+
+
+def hiver(jour, rouges, publies=()):
+    """Calendrier complet du 1er novembre à la veille de `jour`, avec ces rouges (et ceux déjà publiés ensuite)."""
+    debut = date(2026, 11, 1)
+    c = {debut + timedelta(days=k): "BLEU" for k in range((jour - debut).days)} | {d: "ROUGE" for d in (*rouges, *publies)}
+    return {"calendrier": {d.isoformat(): x for d, x in c.items()}}
+
+
+CINQ = [date(2026, 11, 26), date(2026, 11, 30), date(2026, 12, 7), date(2026, 12, 8), date(2026, 12, 22)]
+
+
+def test_rouges_a_placer_fin_decembre():
+    jour = date(2026, 12, 22)
+    t = hiver(jour, CINQ)
+    assert sg.rouges_a_placer(t, None, jour) == {"jusquau": "2026-12-31", "tires": 5, "mini": 6, "maxi": 6, "manque": 1, "nombre_jours": 4,
+                                                 "jours": ["2026-12-23", "2026-12-28", "2026-12-29", "2026-12-30"]}
+    assert not any(j["rouge_attendu"] for j in sg.jours_a_venir(t, None, jour))
+    non = {"jours": [{"jour": "2026-12-23", "statut": "non_pp"}]}
+    assert sg.rouges_a_placer(t, non, jour)["nombre_jours"] == 3
+
+
+def test_rouge_attendu():
+    jour = date(2026, 12, 30)  # dernier jour possible, il manque un rouge
+    l = sg.jours_a_venir(hiver(jour, CINQ), None, jour)
+    assert l[0]["possibles"] == ["ROUGE"] and l[0]["rouge_attendu"] and not l[0]["rouge_annonce"] and l[1]["possibles"] == ["BLEU", "BLANC"]
+    # le même jour non PP : la couleur n'est plus attendue
+    l = sg.jours_a_venir(hiver(jour, CINQ), {"jours": [{"jour": "2026-12-30", "statut": "non_pp"}]}, jour)
+    assert l[0]["possibles"] == ["BLEU", "BLANC"] and not l[0]["rouge_attendu"]
+
+
+def test_maximum_du_mois():
+    jour = date(2026, 12, 23)
+    annonce = {"jours": [{"jour": "2026-12-28", "statut": "pp"}], "jours_pp": ["2026-12-28"]}
+    p = sg.rouges_a_placer(hiver(jour, CINQ), annonce, jour)  # le 6e est annoncé, pas encore publié
+    assert p["manque"] == 0 and p["jusquau"] == "2026-12-31"
+    l = {j["jour"]: j for j in sg.jours_a_venir(hiver(jour, CINQ), annonce, jour)}
+    assert "ROUGE" not in l["2026-12-29"]["possibles"] and "ROUGE" in l["2027-01-04"]["possibles"]
+    dix_neuf = CINQ + [date(2026, 12, 28)] + ouvres(date(2027, 1, 4), 13)
+    assert "ROUGE" not in sg.couleurs_possibles(date(2027, 1, 28), saison(dix_neuf))  # 19 fin janvier
+    assert "ROUGE" in sg.couleurs_possibles(date(2027, 2, 2), saison(dix_neuf))
+
+
+def test_rouges_a_placer_autres_mois():
+    six = [*CINQ, date(2026, 12, 28)]
+    p = sg.rouges_a_placer(hiver(date(2027, 1, 4), six), None, date(2027, 1, 4))
+    assert (p["jusquau"], p["manque"], p["maxi"], p["nombre_jours"], p["jours"]) == ("2027-01-31", 7, 19, 20, [])
+    assert sg.rouges_a_placer(hiver(date(2026, 11, 10), []), None, date(2026, 11, 10))["jusquau"] == "2026-12-31"
+    assert sg.rouges_a_placer(hiver(date(2027, 2, 10), six + ouvres(date(2027, 1, 4), 14)), None, date(2027, 2, 10))["jusquau"] == "2027-03-31"
+    for jour in (date(2026, 10, 20), date(2027, 4, 2)):  # hors période
+        assert sg.rouges_a_placer({"calendrier": {}}, None, jour) is None
+    trop = [*six, date(2026, 12, 15)]  # calendrier contraire à la règle
+    assert sg.rouges_a_placer(hiver(date(2026, 12, 29), trop), None, date(2026, 12, 29)) is None
+    incomplet = hiver(date(2026, 12, 22), CINQ)
+    del incomplet["calendrier"]["2026-12-01"]  # couleur passée inconnue : aucun compte
+    assert sg.rouges_a_placer(incomplet, None, date(2026, 12, 22)) is None
 
 
 def test_la_couleur_de_rte_l_emporte():
