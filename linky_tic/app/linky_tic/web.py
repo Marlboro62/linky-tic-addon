@@ -22,6 +22,7 @@ from . import capteurs as cap
 from . import mqtt_export as mq
 from . import sauvegarde as sv
 from . import signaux as sg
+from .acces import Acces
 from .decoupage import bornes_jour
 from .droits import ADMIN, Droits
 from .facturation import Taux, abonnement_ttc, detail, kwh_ttc, taux_du
@@ -152,7 +153,9 @@ def application(service: Service) -> web.Application:
             return web.json_response({"ok": False, "erreur": str(e) or type(e).__name__}, status=503)
         return web.json_response({"ok": True, "tic_en_ligne": service.tic_en_ligne(), "version": __version__})
 
-    app = web.Application(client_max_size=500 * 1024 * 1024, middlewares=[Droits(service).middleware()])  # archive EDF, export de la base à restaurer
+    acces = Acces(service.cfg)
+    app = web.Application(client_max_size=500 * 1024 * 1024,
+                          middlewares=[acces.middleware(), Droits(service).middleware()])  # archive EDF, export de la base à restaurer
     taches: set[asyncio.Task] = set()
 
     def en_fond(coro) -> None:
@@ -528,7 +531,8 @@ def application(service: Service) -> web.Application:
         lignes = await service.base.jours(jour, jour)
         if lignes and lignes[0].get("total_kwh") is not None:
             conso = lignes[0]["total_kwh"]
-        return repondre({"sources": service.signaux, "a_venir": service.jours_a_venir(), "conso_aujourdhui": conso,
+        return repondre({"sources": service.signaux, "a_venir": service.jours_a_venir(), "rouges_a_placer": service.rouges_a_placer(),
+                         "conso_aujourdhui": conso,
                          "niveau_carbone": sg.niveau_carbone(((service.signaux.get("carbone") or {}).get("donnees") or {}).get("actuel")),
                          "cle_ecowatt": bool(service.cfg.rte_ecowatt_cle)})
 
@@ -539,7 +543,7 @@ def application(service: Service) -> web.Application:
         # Adresse lue par Home Assistant : nom de l'add-on sur le réseau interne, sinon celle du navigateur
         url = f"http://{req.host}" if service.cfg.autonome or service.cfg.mode_demo else f"http://{socket.gethostname()}:{service.cfg.port_web}"
         return repondre({**{k: v for k, v in c.items() if k != "entites"}, "nombre": len(c["entites"]), "ha_connecte": service.ha.connecte.is_set(),
-                         "yaml": cap.yaml(service.entites_ha(), url, c["prefixe"])})
+                         "yaml": cap.yaml(service.entites_ha(), url, c["prefixe"], jeton=acces.jeton)})
 
     async def capteurs_enregistrer(req: web.Request) -> web.Response:
         try:
@@ -725,6 +729,10 @@ def application(service: Service) -> web.Application:
     app.router.add_get("/", statique)
     app.router.add_get("/api/etat", etat)
     app.router.add_get("/api/sante", sante)
+    app.router.add_post("/api/connexion", acces.connexion)
+    app.router.add_post("/api/deconnexion", acces.deconnexion)
+    app.router.add_get("/api/acces", acces.lire)
+    app.router.add_post("/api/acces", acces.enregistrer)
     app.router.add_get("/api/configuration", configuration_lire)
     app.router.add_post("/api/configuration", configuration_enregistrer)
     app.router.add_post("/api/configuration/tester-mqtt", configuration_tester_mqtt)

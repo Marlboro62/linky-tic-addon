@@ -39,5 +39,5 @@ configuration:
   zlinky_mqtt_tls: {name: "TLS (mqtt source)"}
   debug: {name: "Debug mode", description: "Detailed log"}
 network:
-  8100/tcp: Direct access to the web interface (no password, disabled by default)
+  8100/tcp: Direct access to the web interface (disabled by default, optional password under Système › État)
   5432/tcp: PostgreSQL for Grafana (read-only, local network only)

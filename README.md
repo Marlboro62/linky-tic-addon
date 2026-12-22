@@ -201,7 +201,7 @@ services:
 - Lancez `docker compose up -d`, puis ouvrez `http://ADRESSE:8099` : l'onglet **Configuration** demande où lire le ZLinky. Pour Home Assistant, indiquez son adresse et un jeton d'accès longue durée (à créer dans votre profil).
 - Les autres options du tableau ci-dessous s'écrivent dans `linky-tic/options.json`, par exemple `{"entite_easf01": "sensor.mon_index"}` si vos entités portent d'autres noms ; relancez ensuite avec `docker compose restart`.
 - Mise à jour : mettez le numéro de la [dernière version stable](https://github.com/Marlboro62/linky-tic-addon/releases/latest) dans `image`, puis relancez `docker compose up -d`. L'étiquette `latest` peut être une bêta.
-- L'interface n'a **pas de mot de passe** : gardez le port 8099 sur votre réseau local.
+- L'interface s'ouvre sans mot de passe tant que vous n'en choisissez pas un dans **Système › État › Accès à l'interface**. Dans tous les cas, gardez le port 8099 sur votre réseau local.
 
 ---
 
@@ -229,7 +229,7 @@ services:
 | `debug` | non | Journal détaillé. |
 
 **Section Réseau** (facultative) :
-- **8100** : accès direct à l'interface, sans passer par Home Assistant et **sans mot de passe**, donc avec un accès complet même pour un utilisateur non administrateur. Ne l'ouvrez que sur un réseau local de confiance.
+- **8100** : accès direct à l'interface, sans passer par Home Assistant avec un accès complet même pour un utilisateur non administrateur. Un **mot de passe facultatif** se règle dans **Système › État**. Ne l'ouvrez que sur un réseau local de confiance.
 - **5432** : PostgreSQL pour Grafana (`grafana_password`, lecture seule) ou pgAdmin et DBeaver (`admin_password`, lecture-écriture).
 
 ---

@@ -14,6 +14,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 
 async function api(chemin, opts) {
   const r = await fetch(chemin, opts);
+  if (r.status === 401) location.reload();  // session expirée : page de connexion
   if (!r.ok) throw new Error((await r.text()) || r.statusText);
   return r.json();
 }
@@ -235,13 +236,20 @@ async function accueil() {
 }
 // Carte « Ma saison Tempo » (mêmes données que l'onglet Réseau)
 // Couleurs publiées, rouges annoncés et couleurs encore possibles des prochains jours
-function joursAVenir(l) {
+function rougesAPlacer(p) {
+  if (!p) return "";
+  const n = p.manque, d = (j) => jourFr(j, { day: "numeric", month: "long" });
+  if (!n) return `<p class="av-rouges">🔴 Plus de rouge possible jusqu'au <b>${d(p.jusquau)}</b> : le maximum de ${p.maxi} est atteint.</p>`;
+  const jours = p.jours.length ? ` : ${p.jours.map(d).join(", ").replace(/, ([^,]*)$/, " ou $1")}` : "";
+  return `<p class="av-rouges">🔴 Encore ${p.mini === p.maxi ? "" : "au moins "}<b>${n} rouge${n > 1 ? "s" : ""}</b> à placer d'ici le <b>${d(p.jusquau)}</b>, parmi ${p.nombre_jours} jour${p.nombre_jours > 1 ? "s" : ""} possible${p.nombre_jours > 1 ? "s" : ""}${jours}.</p>`;
+}
+function joursAVenir(l, placer) {
   const txt = (j) => (j.couleur ? `jour ${LIB[j.couleur].toLowerCase()} (publié par RTE)` : j.rouge_annonce ? "rouge annoncé (signal PP)"
-    : j.possibles.length === 1 ? "bleu certain" : `${j.possibles.map((c) => LIB[c].toLowerCase()).join(", ").replace(/, ([^,]*)$/, " ou $1")} possible`);
-  return `<div class="av-jours">${l.map((j) => `<div class="av-jour ${j.couleur || j.rouge_annonce ? "sur" : ""}" title="${cap(jourFr(j.jour, { weekday: "long", day: "numeric", month: "long" }))} : ${txt(j)}">
+    : j.rouge_attendu ? "rouge attendu (minimum de rouges à atteindre d'ici la fin du mois)" : j.possibles.length === 1 ? "bleu certain" : `${j.possibles.map((c) => LIB[c].toLowerCase()).join(", ").replace(/, ([^,]*)$/, " ou $1")} possible`);
+  return `${rougesAPlacer(placer)}<div class="av-jours">${l.map((j) => `<div class="av-jour ${j.couleur || j.rouge_annonce ? "sur" : ""}" title="${cap(jourFr(j.jour, { weekday: "long", day: "numeric", month: "long" }))} : ${txt(j)}">
     <small>${jourFr(j.jour, { weekday: "short" })}</small><b>${jourFr(j.jour, { day: "numeric" })}</b>
-    <span class="av-c">${j.possibles.map((c) => `<i class="${c}"></i>`).join("")}</span><em>${j.couleur ? LIB[j.couleur] : j.rouge_annonce ? "Annoncé" : j.possibles.length === 1 ? "Certain" : "Possible"}</em></div>`).join("")}</div>
-    <p class="note">Plein : couleur publiée par RTE ou rouge annoncé par un signal PP. Clair : couleurs encore possibles d'après le calendrier (dimanche toujours bleu, pas de rouge le week-end, les jours fériés, les 24 et 31 décembre) et les jours déjà tirés. Seule la couleur publiée par RTE fait foi.</p>`;
+    <span class="av-c">${j.possibles.map((c) => `<i class="${c}"></i>`).join("")}</span><em>${j.couleur ? LIB[j.couleur] : j.rouge_annonce ? "Annoncé" : j.rouge_attendu ? "Attendu" : j.possibles.length === 1 ? "Certain" : "Possible"}</em></div>`).join("")}</div>
+    <p class="note">Plein : couleur publiée par RTE ou rouge annoncé par un signal PP. Clair : couleurs encore possibles d'après le calendrier (dimanche toujours bleu, pas de rouge le week-end, les jours fériés, les 24 et 31 décembre), les jours déjà tirés et le nombre de rouges prévu à chaque fin de mois. Seule la couleur publiée par RTE fait foi.</p>`;
 }
 async function saisonTempo(jours) {
   const box = $("#saison-tempo"), avant = box.hidden;
@@ -252,7 +260,7 @@ async function saisonTempo(jours) {
       const u = T.utilises[c] || 0, rest = T.restants[c] || 0, total = u + rest;
       return `<div class="rs-ligne"><span class="t-${c.toLowerCase()}"><b>${LIB[c]}</b></span><span>${u} utilisé${u > 1 ? "s" : ""} · <b>${rest} restant${rest > 1 ? "s" : ""}</b> sur ${total}</span></div>`
         + `<div class="rs-barre"><i style="width:${(100 * u) / Math.max(1, total)}%;background:var(--${c.toLowerCase()}-hp)"></i></div>`;
-    }).join("") + (sig.a_venir?.length ? `<h3 class="sous-titre">7 prochains jours</h3>${joursAVenir(sig.a_venir.slice(0, 7))}` : "");
+    }).join("") + (sig.a_venir?.length ? `<h3 class="sous-titre">7 prochains jours</h3>${joursAVenir(sig.a_venir.slice(0, 7), sig.rouges_a_placer)}` : "");
   }
   if (box.hidden !== avant) barresEmpilees($("#graphe-accueil"), jours);  // la largeur du graphique a changé
 }
@@ -1205,6 +1213,37 @@ $("#f-prix").addEventListener("submit", async (ev) => {
 });
 
 /* ------------------------------------------------------------ état */
+/* ------------------------------------------------------------ mot de passe de l'interface */
+async function accesUI() {
+  const a = await api("api/acces"), f = $("#f-acces");
+  $("#ac-etat").textContent = a.actif ? "Mot de passe actif" : "Sans mot de passe";
+  $("#ac-actuel").hidden = !a.actif || a.home_assistant;
+  f.nouveau.minLength = a.minimum;
+  $("#ac-retirer").hidden = !a.actif;
+  $("#ac-quitter").hidden = !a.actif || a.home_assistant;
+  $("#ac-ha").hidden = !a.home_assistant;
+  $("#ac-oubli").hidden = !a.actif;
+  $("#ac-oubli").innerHTML = a.home_assistant ? "Mot de passe oublié ? Choisissez-en un autre ici, depuis Home Assistant."
+    : `Mot de passe oublié ? Supprimez le fichier <code>${esc(a.fichier)}</code>, puis redémarrez Linky TIC.`;
+}
+async function accesEnregistrer(nouveau) {
+  const f = $("#f-acces"), s = $("#ac-statut");
+  try {
+    const r = await api("api/acces", postJson({ actuel: f.actuel.value, nouveau }));
+    f.reset();
+    s.textContent = r.actif ? "Mot de passe enregistré. Les autres navigateurs devront se connecter. Avec les capteurs YAML, recopiez leur texte (onglet Exports) : il contient maintenant une clé de lecture."
+      : "Mot de passe retiré : l'interface est ouverte à tout votre réseau.";
+    await accesUI();
+  } catch (e) { s.textContent = e.message; }
+}
+$("#f-acces").addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  const f = ev.target;
+  if (f.nouveau.value !== f.confirmation.value) { $("#ac-statut").textContent = "Les deux mots de passe sont différents."; return; }
+  accesEnregistrer(f.nouveau.value);
+});
+$("#ac-retirer").addEventListener("click", () => { if (confirm("Retirer le mot de passe ? Tout votre réseau pourra ouvrir l'interface.")) accesEnregistrer(""); });
+$("#ac-quitter").addEventListener("click", async () => { await api("api/deconnexion", postJson({})); location.reload(); });
 async function notifUI() {
   const c = await api("api/notifications"), f = $("#f-notif");
   f.service.value = c.service; f.seuil_puissance.value = c.seuil_puissance; f.actif.checked = c.actif;
@@ -1230,6 +1269,7 @@ $("#nt-tester").onclick = async () => {
 };
 
 async function etat() {
+  accesUI().catch((e) => console.error(e));
   notifUI().catch((e) => console.error(e));
   await chargerEtat();
   const e = ETAT, ligne = (l, v) => `<div><span>${l}</span><span>${v ?? "—"}</span></div>`;
@@ -1691,7 +1731,7 @@ async function reseauVue(actualiser) {
   </tbody></table>`;
 
   $("#rs-a-venir").hidden = !r.a_venir?.length;
-  if (r.a_venir?.length) $("#rs-a-venir").innerHTML = `<h2>📆 Tempo : 14 prochains jours</h2>${joursAVenir(r.a_venir)}`;
+  if (r.a_venir?.length) $("#rs-a-venir").innerHTML = `<h2>📆 Tempo : 14 prochains jours</h2>${joursAVenir(r.a_venir, r.rouges_a_placer)}`;
 
   // Tempo
   const t = S.tempo?.donnees;

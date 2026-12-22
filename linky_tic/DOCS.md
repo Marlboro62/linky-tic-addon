@@ -54,7 +54,7 @@ Les onglets sont regroupés en cinq menus : Tableau de bord, **Mes données**, *
 
 ## Réseau
 
-**Tempo, 14 prochains jours** : couleur publiée par RTE, rouge annoncé par un signal PP, ou couleurs encore possibles. Depuis le 1er novembre 2026, un jour PP est un jour rouge Tempo : RTE le signale souvent deux jours avant, donc avant la couleur officielle, publiée la veille. Les couleurs possibles suivent les règles : dimanche toujours bleu, pas de rouge le week-end, les jours fériés, les 24 et 31 décembre ni d'avril à octobre, 3 rouges au plus en novembre, 6 avant janvier et 22 par saison. « En attente » ne veut pas dire bleu. Seule la couleur publiée par RTE fait foi.
+**Tempo, 14 prochains jours** : couleur publiée par RTE, rouge annoncé par un signal PP, ou couleurs encore possibles. Depuis le 1er novembre 2026, un jour PP est un jour rouge Tempo : RTE le signale souvent deux jours avant, donc avant la couleur officielle, publiée la veille. Les couleurs possibles suivent les règles : dimanche toujours bleu, pas de rouge le week-end, les jours fériés, les 24 et 31 décembre ni d'avril à octobre, et un nombre de rouges encadré à chaque fin de mois (3 au plus fin novembre, 6 fin décembre, de 13 à 19 fin janvier, de 20 à 22 fin février, 22 fin mars). Une phrase indique combien de rouges il reste à placer d'ici la prochaine échéance ; un rouge est « attendu » quand tous les jours restants sont nécessaires pour y arriver. « En attente » ne veut pas dire bleu. Seule la couleur publiée par RTE fait foi.
 
 Onglet **Réseau**, lu directement aux sources publiques, sans compte :
 - **Tempo** (RTE) : aujourd'hui, demain, jours utilisés et restants de la saison ;
@@ -159,7 +159,12 @@ Cet accès est en lecture seule, sur le réseau local uniquement, sans SSL.
 
 **Comparateur d'offres de JC144** : l'onglet Courbe 30 min exporte un CSV `conso-courbe-30min_…` que le [comparateur](https://github.com/JC144/EDF_Simulateur_Prix) lit directement. Ne le renommez pas. Seuls les jours complets sont exportés.
 
-**Port 8100** : accès direct à l'interface, sans l'ingress de Home Assistant et **sans mot de passe** : la lecture seule des non-administrateurs ne s'y applique pas. Ne l'ouvrez que sur un réseau local de confiance.
+**Port 8100** : accès direct à l'interface, sans l'ingress de Home Assistant et sans mot de passe tant que vous n'en choisissez pas un : la lecture seule des non-administrateurs ne s'y applique pas. Ne l'ouvrez que sur un réseau local de confiance.
+
+**Mot de passe de l'interface** (facultatif, **Système › État › Accès à l'interface**) : il protège l'accès sans Home Assistant (port 8100, Docker, Proxmox). Il n'est jamais demandé quand vous ouvrez Linky TIC depuis Home Assistant. Une connexion dure 30 jours ; changer le mot de passe déconnecte les autres navigateurs. Après 5 erreurs, il faut attendre une minute. Sans HTTPS, le mot de passe circule en clair : n'exposez pas l'interface sur Internet.
+
+- **Capteurs YAML** : recopiez leur texte après avoir mis un mot de passe. Il contient alors une clé qui ne permet que de lire ces capteurs ; ne la partagez pas.
+- **Mot de passe oublié** : dans l'add-on, choisissez-en un autre depuis Home Assistant. Avec Docker ou Proxmox, supprimez `acces.json` du dossier `/data`, puis redémarrez Linky TIC.
 
 ## Mode démo
 

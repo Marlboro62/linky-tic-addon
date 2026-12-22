@@ -69,13 +69,17 @@ def valeurs(entites: list[tuple], contenu: Mapping[str, Any]) -> dict[str, Any]:
     return {e[0]: valeur(contenu, e[2], e[4], e[1], e[9]) for e in _actives(entites)}
 
 
-def yaml(entites: list[tuple], url: str, prefixe: str = PREFIXE_DEFAUT, intervalle: int = 60) -> str:
+def yaml(entites: list[tuple], url: str, prefixe: str = PREFIXE_DEFAUT, intervalle: int = 60,
+         jeton: str | None = None) -> str:
     """Configuration de l'intégration « rest » de Home Assistant : vrais capteurs, avec identifiant unique. Le PRM (donnée
-    personnelle) n'y figure pas : ce texte est souvent partagé ; le préfixe distingue deux compteurs."""
+    personnelle) n'y figure pas : ce texte est souvent partagé ; le préfixe distingue deux compteurs. `jeton` : clé de lecture, si
+    l'interface a un mot de passe."""
     q = lambda s: json.dumps(s, ensure_ascii=False)  # noqa: E731 (chaîne JSON : aussi une chaîne YAML valide)
     nom_appareil = "Linky TIC" if prefixe == PREFIXE_DEFAUT else prefixe.replace("_", " ").capitalize()
     out = ["# Linky TIC : capteurs sans MQTT, générés par l'add-on (onglet Exports)", "rest:", f"  - resource: {q(url + '/api/capteurs/valeurs')}",
            f"    scan_interval: {intervalle}", "    timeout: 30"]
+    if jeton:
+        out += ["    headers:", f"      Authorization: {q('Bearer ' + jeton)}  # clé de lecture : ne la partagez pas"]
     for composant in ("sensor", "binary_sensor"):
         lignes = [e for e in _actives(entites) if e[1] == composant]
         if lignes:

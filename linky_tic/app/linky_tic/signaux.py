@@ -84,41 +84,83 @@ def rouge_possible(j: date) -> bool:
             and j not in jours_feries(j.year))
 
 
-NB_ROUGES_NOVEMBRE, NB_ROUGES_AVANT_JANVIER = 3, 6
+# Rouges tirés depuis le 1er novembre, à la fin de chaque mois : (minimum, maximum) (délibération CRE 2026-189, figure 1)
+CUMUL_ROUGES = {11: (0, 3), 12: (6, 6), 1: (13, 19), 2: (20, 22), 3: (22, 22)}
 
 
 def couleurs_possibles(j: date, calendrier: Mapping[date, str]) -> list[str]:
     """Couleurs qu'un jour à venir peut encore prendre, d'après les règles et les jours déjà tirés de la saison :
-    dimanche toujours bleu ; rouges limités à 22 par saison, 3 en novembre et 6 avant janvier ; blancs à 43."""
+    dimanche toujours bleu ; rouges limités à 22 par saison et au maximum cumulé de chaque mois ; blancs à 43."""
     d0, d1, _ = saison_tempo(j)
     tires = {k: c for k, c in calendrier.items() if d0 <= k <= d1}
     rouges = [k for k, c in tires.items() if c == "ROUGE"]
     out = ["BLEU"]
     if j.weekday() != 6 and sum(1 for c in tires.values() if c == "BLANC") < NB_BLANCS:
         out.append("BLANC")
-    if (rouge_possible(j) and len(rouges) < NB_ROUGES
-            and not (j.month == 11 and len(rouges) >= NB_ROUGES_NOVEMBRE)
-            and not (j.month == 12 and len(rouges) >= NB_ROUGES_AVANT_JANVIER)):
+    if rouge_possible(j) and len(rouges) < CUMUL_ROUGES[j.month][1]:
         out.append("ROUGE")
     return out
 
 
+def _tirages(tempo: Mapping[str, Any] | None, pp: Mapping[str, Any] | None) -> tuple[dict[date, str], dict[date, str], dict[str, str]]:
+    """Couleurs publiées par RTE, les mêmes complétées des rouges annoncés par un signal PP, et statuts PP par jour."""
+    publiees = {date.fromisoformat(j): c for j, c in ((tempo or {}).get("calendrier") or {}).items()}
+    statuts = {j["jour"]: j["statut"] for j in (pp or {}).get("jours") or []} | {j: "pp" for j in (pp or {}).get("jours_pp") or []}
+    return publiees, {date.fromisoformat(j): "ROUGE" for j, s in statuts.items() if s == "pp"} | publiees, statuts
+
+
+def _echeances(connus: Mapping[date, str], statuts: Mapping[str, str], jour: date) -> list[dict[str, Any]]:
+    """Fins de mois à venir de la période des rouges : rouges tirés, minimum, maximum et jours où un rouge peut encore tomber.
+    Vide hors période, ou s'il manque des couleurs passées (le compte des rouges serait faux)."""
+    a = jour.year if jour.month >= 11 else jour.year - 1
+    debut, fin = date(a, 11, 1), date(a + 1, 3, 31)
+    if not debut <= jour <= fin:
+        return []
+    jours = [debut + timedelta(days=k) for k in range((fin - debut).days + 1)]
+    if any(j < jour and rouge_possible(j) and j not in connus for j in jours):
+        return []
+    libres = [j for j in jours if j >= jour and rouge_possible(j) and j not in connus and statuts.get(j.isoformat()) != "non_pp"]
+    out = []
+    for mois, (mini, maxi) in CUMUL_ROUGES.items():
+        f = (date(a + (mois < 11), mois, 28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)
+        if f >= jour:
+            out.append({"fin": f, "tires": sum(1 for j, c in connus.items() if c == "ROUGE" and debut <= j <= f),
+                        "mini": mini, "maxi": maxi, "libres": [j for j in libres if j <= f]})
+    return out
+
+
+def rouges_a_placer(tempo: Mapping[str, Any] | None, pp: Mapping[str, Any] | None, jour: date) -> dict[str, Any] | None:
+    """Prochaine échéance des rouges : maximum du mois déjà atteint, sinon nombre qu'il reste à tirer pour le minimum."""
+    _, connus, statuts = _tirages(tempo, pp)
+    e = _echeances(connus, statuts, jour)
+    if not e or e[0]["tires"] > e[0]["maxi"]:  # plus de rouges que la règle ne le permet (calendrier fictif de la démo)
+        return None
+    x = e[0] if e[0]["tires"] >= e[0]["maxi"] else next((x for x in e if x["tires"] < x["mini"]), None)
+    if x is None or (x["tires"] < x["mini"] and not x["libres"]):
+        return None
+    return {"jusquau": x["fin"].isoformat(), "tires": x["tires"], "mini": x["mini"], "maxi": x["maxi"],
+            "manque": max(0, x["mini"] - x["tires"]), "nombre_jours": len(x["libres"]),
+            "jours": [j.isoformat() for j in x["libres"]] if len(x["libres"]) <= 6 else []}
+
+
 def jours_a_venir(tempo: Mapping[str, Any] | None, pp: Mapping[str, Any] | None, jour: date, nombre: int = 14) -> list[dict[str, Any]]:
     """Aujourd'hui et les jours suivants : couleur publiée par RTE, sinon rouge annoncé par un signal PP, sinon couleurs
-    encore possibles. Un jour PP est un jour rouge Tempo depuis le 1er novembre 2026 ; la couleur de RTE l'emporte."""
-    calendrier = {date.fromisoformat(j): c for j, c in ((tempo or {}).get("calendrier") or {}).items()}
-    statuts = {j["jour"]: j["statut"] for j in (pp or {}).get("jours") or []} | {j: "pp" for j in (pp or {}).get("jours_pp") or []}
+    encore possibles. Un jour PP est un jour rouge Tempo depuis le 1er novembre 2026 ; la couleur de RTE l'emporte.
+    Rouge « attendu » : tous les jours restants sont nécessaires pour atteindre le minimum d'une fin de mois."""
+    calendrier, connus, statuts = _tirages(tempo, pp)
+    attendus = {j for e in _echeances(connus, statuts, jour) if e["mini"] - e["tires"] >= len(e["libres"]) for j in e["libres"]}
     out = []
     for k in range(nombre):
         j = jour + timedelta(days=k)
         couleur, statut = calendrier.get(j), statuts.get(j.isoformat())
-        possibles = [couleur] if couleur else couleurs_possibles(j, calendrier)
+        possibles = [couleur] if couleur else couleurs_possibles(j, connus)
         annonce = not couleur and statut == "pp"
-        if annonce:
+        if annonce or j in attendus:
             possibles = ["ROUGE"]
         elif not couleur and statut == "non_pp":
             possibles = [c for c in possibles if c != "ROUGE"]
-        out.append({"jour": j.isoformat(), "couleur": couleur, "possibles": possibles, "rouge_annonce": annonce, "pp": statut})
+        out.append({"jour": j.isoformat(), "couleur": couleur, "possibles": possibles, "rouge_annonce": annonce,
+                    "rouge_attendu": j in attendus, "pp": statut})
     return out
 
 

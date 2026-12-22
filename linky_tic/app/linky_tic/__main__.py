@@ -43,7 +43,7 @@ async def principal() -> None:
     log.info("Interface web sur le port %s (ingress)", cfg.port_web)
     if cfg.port_direct:
         await web.TCPSite(runner, "0.0.0.0", cfg.port_direct).start()
-        log.info("Accès direct à l'interface sur le port %s (sans mot de passe : réseau local uniquement)", cfg.port_direct)
+        log.info("Accès direct à l'interface sur le port %s (réseau local ; mot de passe facultatif dans Système › État)", cfg.port_direct)
 
     boucle = asyncio.create_task(service.boucle())
     catalogue = asyncio.create_task(service.boucle_catalogue())  # noqa: F841 (gardée en vie)
