@@ -52,7 +52,7 @@ Le panneau est visible par tous les utilisateurs de Home Assistant. Un utilisate
 
 **Deux menus au choix**, avec le bouton placé à gauche de celui du thème, en haut à droite : **en haut**, avec les pages du menu ouvert en onglets (par défaut), ou **à gauche**, avec toutes les pages visibles. Sur téléphone, le menu à gauche se replie derrière un bouton. Le thème suit Home Assistant, ou reste sombre ou clair. Ces deux choix sont gardés par chaque navigateur : votre PC et votre téléphone peuvent être réglés différemment.
 
-Les longs tableaux et les réglages rares sont repliés : cliquez sur leur titre pour les ouvrir. Un point rouge sur Tempo et réseau, ou jaune sur Réglages, signale une alerte ; survolez-le pour la lire. Les anciens liens directs (`#/etat`, `#/prix`…) ouvrent la page qui a remplacé l'onglet.
+Les longs tableaux et les réglages rares sont repliés : cliquez sur leur titre pour les ouvrir. Un point rouge sur Tempo et réseau, ou jaune sur Réglages, signale une alerte ; survolez-le pour la lire. Le point jaune prévient notamment d'une sauvegarde ou d'un export en échec, d'un export activé mais mal réglé, et d'un second Linky TIC qui publie le même compteur par MQTT (par exemple la version stable et la bêta ensemble) : arrêtez alors l'un des deux. Les anciens liens directs (`#/etat`, `#/prix`…) ouvrent la page qui a remplacé l'onglet.
 
 ## Étiquette énergie estimée
 

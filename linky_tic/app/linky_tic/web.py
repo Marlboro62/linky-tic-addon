@@ -422,7 +422,9 @@ def application(service: Service) -> web.Application:
 
     async def exports_liste(req: web.Request) -> web.Response:
         etats = await service.etat_exports()
-        return repondre({t: {**(await service.config_export(t)).public(), "etat": etats.get(t)} for t in exp.TYPES_EXPORT})
+        configs = {t: await service.config_export(t) for t in exp.TYPES_EXPORT}
+        return repondre({t: {**c.public(), "etat": etats.get(t), "probleme": service.probleme_export(c, etats.get(t))}
+                         for t, c in configs.items()})
 
     async def export_enregistrer(req: web.Request) -> web.Response:
         t = _type_export(req)
@@ -569,7 +571,7 @@ def application(service: Service) -> web.Application:
     async def mqtt_lire_config(req: web.Request) -> web.Response:
         etat = await service.base.lire_etat("mqtt", {}) or {}
         return repondre({**(await service.config_mqtt()).public(), "dernier": etat.get("dernier"), "erreur": etat.get("erreur"),
-                         "prm": service.prm})
+                         "prm": service.prm, "doublon": service.mqtt_doublon})
 
     async def mqtt_enregistrer(req: web.Request) -> web.Response:
         return repondre((await service.enregistrer_config_mqtt(await req.json())).public())

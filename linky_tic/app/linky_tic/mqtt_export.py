@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import secrets
 import ssl
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass
@@ -364,7 +365,8 @@ async def publier(cfg: ConfigMqtt, messages: list[tuple[str, str]], conserves: l
     tous = [(t, ch, True) for t, ch in conserves] + [(t, ch, cfg.retain) for t, ch in messages]
     if not tous:
         return 0
-    async with _client(cfg, "linky-tic") as c:
+    # Identifiant propre à chaque connexion : deux clients du même nom se coupent mutuellement la connexion
+    async with _client(cfg, f"linky-tic-{secrets.token_hex(3)}") as c:
         for i, (topic, charge, retain) in enumerate(tous):
             qos = max(1, cfg.qos) if i == len(tous) - 1 else cfg.qos
             await c.publish(topic, charge, qos=qos, retain=retain)
@@ -402,6 +404,26 @@ async def lire(cfg: ConfigMqtt, prm: str, silence: float = 1.0, maximum: float =
             except (asyncio.CancelledError, Exception):  # noqa: BLE001
                 pass
     return sorted(vus.values(), key=lambda m: (m["categorie"], m["topic"]))
+
+
+async def dernier_etat(cfg: ConfigMqtt, prm: str, delai: float = 1.5) -> dict[str, Any] | None:
+    """Message « etat » conservé par le broker ; None s'il n'y en a pas. Connexion à part : un broker qui refuse la lecture
+    et coupe la connexion n'empêche pas de publier."""
+    topic = f"{cfg.prefixe}/{prm or 'inconnu'}/etat"
+    async with _client(cfg, f"linky-tic-{secrets.token_hex(3)}") as c:
+        await c.subscribe(topic)
+
+        async def premier() -> dict[str, Any] | None:
+            async for m in c.messages:
+                if str(m.topic) == topic:
+                    d = json.loads(m.payload)
+                    return d if isinstance(d, dict) else None
+            return None
+
+        try:
+            return await asyncio.wait_for(premier(), delai)
+        except TimeoutError:
+            return None
 
 
 async def tester(cfg: ConfigMqtt, prm: str) -> str:
