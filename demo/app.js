@@ -1849,7 +1849,7 @@ const chMode = () => $("#ch-modes input:checked")?.value || "aucun";
 function capteursAfficher() {
   const m = chMode();
   $("#ch-yaml-bloc").hidden = m !== "yaml";
-  $("#ch-prefixe-l").hidden = !["rest", "yaml"].includes(m);
+  $("#ch-prefixe-l").hidden = $("#ch-prefixe-aide").hidden = !["rest", "yaml"].includes(m);
 }
 async function capteursUI() {
   CH = await api("api/capteurs");

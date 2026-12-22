@@ -2,6 +2,11 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 2.0.4
+
+- **Capteurs YAML sans votre numéro de compteur** : le texte à copier ne contient plus le PRM, il peut être partagé sans risque. Si vous avez déjà collé l'ancien texte, il continue de fonctionner. En le remplaçant, les capteurs sont recréés : supprimez alors les anciens.
+- **Préfixe expliqué** : avec un seul compteur, il n'y a rien à changer.
+
 ## 2.0.3
 
 - **Journée en cours en direct** : la consommation et le coût du jour n'avançaient que par heures entières, et rien ne s'affichait avant 1 h du matin. Ils suivent maintenant chaque relevé du compteur, dans le tableau de bord, la carte Linky et MQTT.

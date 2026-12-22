@@ -2,6 +2,11 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.0.4
+
+- **Sensores YAML sin tu número de contador**: el texto para copiar ya no contiene el PRM y se puede compartir sin riesgo. Si ya pegaste el texto antiguo, sigue funcionando. Al sustituirlo, los sensores se crean de nuevo: elimina entonces los antiguos.
+- **Prefijo explicado**: con un solo contador no hay nada que cambiar.
+
 ## 2.0.3
 
 - **Día en curso en directo**: el consumo y el coste del día solo avanzaban por horas completas y no se mostraba nada antes de la 1 h. Ahora siguen cada lectura del contador, en el panel, la tarjeta Linky y MQTT.

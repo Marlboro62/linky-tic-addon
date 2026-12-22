@@ -2,6 +2,11 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.0.4
+
+- **YAML sensors without your meter number**: the text to copy no longer contains the PRM and can be shared safely. If you already pasted the old text, it keeps working. If you replace it, the sensors are created again: delete the old ones.
+- **Prefix explained**: with a single meter, there is nothing to change.
+
 ## 2.0.3
 
 - **Current day live**: today's consumption and cost only advanced by whole hours, and nothing was shown before 1 a.m. They now follow each meter reading, on the dashboard, the Linky card and MQTT.
