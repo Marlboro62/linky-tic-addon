@@ -65,8 +65,11 @@ class Contexte:
     def plausible(self, heure: datetime, kwh: float) -> bool:
         """Un appareil ne consomme pas plus que la maison (marge : horloges et arrondis des prises)."""
         maison = self.maison.get(heure)
-        # Maison inconnue ou à zéro (trou dans les relevés du Linky) : on s'en tient à la puissance souscrite
-        return kwh <= (maison * 1.15 + 0.15 if maison else self.puissance * 1.2)
+        if not maison:  # inconnue ou à zéro (trou dans les relevés du Linky) : on s'en tient à la puissance souscrite
+            return kwh <= self.puissance * 1.2
+        # Un relevé du Linky en retard range la consommation dans l'heure d'à côté : la plus forte des trois compte
+        voisines = [self.maison.get(heure + k * HEURE) or 0.0 for k in (-1, 1)]
+        return kwh <= max(maison, *voisines) * 1.15 + 0.15
 
 
 def _moities(ctx: Contexte, heure: datetime) -> list[tuple[str | None, str, dict[str, float | None]]]:
