@@ -2,6 +2,12 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta6
+
+- **VictoriaMetrics: sumas correctas.** Guardaba una copia de los últimos 3 días en cada envío, lo que inflaba las sumas. Cada punto se envía ahora una sola vez, cuando está terminado; el total de un día llega al día siguiente, hacia la 1 h.
+- **Para hacer una vez si usa VictoriaMetrics**: Réglages › Exports › **Effacer et tout renvoyer**, para quitar las copias ya guardadas. El borrado es definitivo: se perderán los puntos más antiguos que el historial del complemento.
+- **Color Tempo tras reiniciar Home Assistant**: un mensaje antiguo del contador, sustituido enseguida, podía dar al día un color incorrecto durante unos minutos. Ahora se ignora.
+
 ## 2.2.0-beta5
 
 - **Publicación desde el arranque**: los sensores, las estadísticas y la exportación MQTT salen en cuanto termina la recuperación, en lugar de esperar 5 minutos. La exportación MQTT ya no sale como « inconnu » antes de leer el contador.

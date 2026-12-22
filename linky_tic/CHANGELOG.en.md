@@ -2,6 +2,12 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta6
+
+- **VictoriaMetrics: correct sums.** It kept a copy of the last 3 days at every export, which inflated the sums. Each point is now sent only once, when it is complete; a day's total arrives the next day, around 1 am.
+- **To do once if you use VictoriaMetrics**: Réglages › Exports › **Effacer et tout renvoyer**, to remove the copies already stored. This deletion is permanent: points older than the add-on's history will be lost.
+- **Tempo colour after a Home Assistant restart**: an old message from the meter, replaced right away, could give the day a wrong colour for a few minutes. It is now ignored.
+
 ## 2.2.0-beta5
 
 - **Publishing right at startup**: sensors, statistics and the MQTT export go out as soon as the catch-up ends, instead of 5 minutes later. The MQTT export is no longer sent under “inconnu” before the meter has been read.

@@ -2,6 +2,12 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 2.2.0-beta6
+
+- **VictoriaMetrics : sommes justes.** Il gardait une copie des 3 derniers jours à chaque envoi, ce qui gonflait les sommes. Chaque point part maintenant une seule fois, quand il est terminé ; le total d'un jour arrive le lendemain, vers 1 h.
+- **À faire une fois si vous utilisez VictoriaMetrics** : Réglages › Exports › **Effacer et tout renvoyer**, pour enlever les copies déjà enregistrées. L'effacement est définitif : les points plus anciens que l'historique de l'add-on seront perdus.
+- **Couleur Tempo après un redémarrage de Home Assistant** : un ancien message du compteur, remplacé aussitôt, pouvait donner une mauvaise couleur au jour pendant quelques minutes. Il est ignoré.
+
 ## 2.2.0-beta5
 
 - **Publication dès le démarrage** : les capteurs, les statistiques et l'export MQTT partent dès la fin du rattrapage, au lieu d'attendre 5 minutes. L'export MQTT ne part plus sous « inconnu » avant la lecture du compteur.
