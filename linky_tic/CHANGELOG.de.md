@@ -2,6 +2,12 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta5
+
+- **Veröffentlichung direkt beim Start**: Sensoren, Statistiken und MQTT-Export werden gleich nach dem Nachholen gesendet, statt erst nach 5 Minuten. Der MQTT-Export läuft nicht mehr unter „inconnu“, bevor der Zähler gelesen wurde.
+- **Zwei Linky TIC gleichzeitig**: Veröffentlicht ein anderes Add-on denselben Zähler über MQTT, zum Beispiel stabile Version und Beta, erscheint eine Warnung.
+- **Export ohne Versand**: Ein aktivierter, aber falsch eingestellter oder fehlgeschlagener Export zeigt einen gelben Punkt auf Réglages, mit dem Grund.
+
 ## 2.2.0-beta4
 
 - **Zwei Menüs zur Wahl**: oben mit Reitern oder links mit allen Seiten. Die Schaltfläche liegt links neben der für das Design, und jeder Browser behält seine Wahl.

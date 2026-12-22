@@ -2,6 +2,12 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 2.2.0-beta5
+
+- **Publication dès le démarrage** : les capteurs, les statistiques et l'export MQTT partent dès la fin du rattrapage, au lieu d'attendre 5 minutes. L'export MQTT ne part plus sous « inconnu » avant la lecture du compteur.
+- **Deux Linky TIC à la fois** : si un autre add-on publie le même compteur par MQTT, par exemple la version stable et la bêta, un avertissement le signale.
+- **Export qui n'envoie rien** : un export activé mais mal réglé, ou en échec, affiche un point jaune sur Réglages, avec la raison.
+
 ## 2.2.0-beta4
 
 - **Deux menus au choix** : en haut avec des onglets, ou à gauche avec toutes les pages visibles. Le bouton est à gauche de celui du thème, et chaque navigateur garde son choix.

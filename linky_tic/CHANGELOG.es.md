@@ -2,6 +2,12 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta5
+
+- **Publicación desde el arranque**: los sensores, las estadísticas y la exportación MQTT salen en cuanto termina la recuperación, en lugar de esperar 5 minutos. La exportación MQTT ya no sale como « inconnu » antes de leer el contador.
+- **Dos Linky TIC a la vez**: si otro complemento publica el mismo contador por MQTT, por ejemplo la versión estable y la beta, un aviso lo indica.
+- **Exportación que no envía nada**: una exportación activada pero mal configurada, o con errores, muestra un punto amarillo en Réglages, con el motivo.
+
 ## 2.2.0-beta4
 
 - **Dos menús a elegir**: arriba con pestañas, o a la izquierda con todas las páginas visibles. El botón está a la izquierda del botón del tema, y cada navegador guarda su elección.

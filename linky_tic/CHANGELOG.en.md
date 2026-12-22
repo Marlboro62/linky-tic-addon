@@ -2,6 +2,12 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta5
+
+- **Publishing right at startup**: sensors, statistics and the MQTT export go out as soon as the catch-up ends, instead of 5 minutes later. The MQTT export is no longer sent under “inconnu” before the meter has been read.
+- **Two Linky TIC add-ons at once**: if another add-on publishes the same meter over MQTT, for example the stable version and the beta, a warning tells you.
+- **Export that sends nothing**: an export that is enabled but badly configured, or failing, shows a yellow dot on Réglages, with the reason.
+
 ## 2.2.0-beta4
 
 - **Two menus to choose from**: at the top with tabs, or on the left with every page visible. The button is to the left of the theme button, and each browser keeps its own choice.
