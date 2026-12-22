@@ -76,7 +76,7 @@ def yaml(entites: list[tuple], url: str, prefixe: str = PREFIXE_DEFAUT, interval
     l'interface a un mot de passe."""
     q = lambda s: json.dumps(s, ensure_ascii=False)  # noqa: E731 (chaîne JSON : aussi une chaîne YAML valide)
     nom_appareil = "Linky TIC" if prefixe == PREFIXE_DEFAUT else prefixe.replace("_", " ").capitalize()
-    out = ["# Linky TIC : capteurs sans MQTT, générés par l'add-on (onglet Exports)", "rest:", f"  - resource: {q(url + '/api/capteurs/valeurs')}",
+    out = ["# Linky TIC : capteurs sans MQTT, générés par l'add-on (Réglages › Exports)", "rest:", f"  - resource: {q(url + '/api/capteurs/valeurs')}",
            f"    scan_interval: {intervalle}", "    timeout: 30"]
     if jeton:
         out += ["    headers:", f"      Authorization: {q('Bearer ' + jeton)}  # clé de lecture : ne la partagez pas"]

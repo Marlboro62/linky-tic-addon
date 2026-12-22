@@ -280,7 +280,7 @@ class Service:
     async def initialiser_grille(self) -> None:
         """Première installation : pas de grille tant qu'aucune offre n'est choisie."""
         if (await self.base.grille()).vide():
-            self.noter("Aucune grille de prix : choisissez votre offre dans l'onglet Contrat (Mon offre) pour calculer les coûts",
+            self.noter("Aucune grille de prix : choisissez votre offre dans Budget › Mon offre pour calculer les coûts",
                        "warning")
 
     # ------------------------------------------------------------------ import de l'historique de HA

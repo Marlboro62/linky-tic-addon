@@ -20,7 +20,7 @@ ports:
   8100/tcp: null
   5432/tcp: null
 ports_description:
-  8100/tcp: "Accès direct à l'interface web : désactivé par défaut, mot de passe facultatif (Système › État)"
+  8100/tcp: "Accès direct à l'interface web : désactivé par défaut, mot de passe facultatif (Réglages › Accès)"
   5432/tcp: "PostgreSQL pour Grafana (grafana_password, lecture seule) ou pgAdmin/DBeaver (admin_password), réseau local uniquement"
 # Copie de la base dans un partage CIFS ou NFS monté par Home Assistant (Stockage réseau, utilisation « Partage »)
 map:

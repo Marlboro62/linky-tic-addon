@@ -17,6 +17,7 @@
     }
     document.documentElement.dataset.theme = t;
     document.documentElement.dataset.choixTheme = choix;
+    document.documentElement.dataset.menu = localStorage.getItem("linky_tic_menu") === "gauche" ? "gauche" : "haut";
   })();
 </script>
 </head>
@@ -40,6 +41,12 @@
   <symbol id="i-config" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h8M16 18h4"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="14" cy="18" r="2"/></symbol>
   <symbol id="i-lune" viewBox="0 0 24 24"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z"/></symbol>
   <symbol id="i-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></symbol>
+  <symbol id="i-cloche" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a2 2 0 0 0 3.4 0"/></symbol>
+  <symbol id="i-base" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5M3 12c0 1.7 4 3 9 3s9-1.3 9-3"/></symbol>
+  <symbol id="i-cle" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+  <symbol id="i-carbone" viewBox="0 0 24 24"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10zM2 21c0-3 1.9-5.4 5.1-6"/></symbol>
+  <symbol id="i-menu-haut" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/></symbol>
+  <symbol id="i-menu-gauche" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></symbol>
   <symbol id="i-bas" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
 </svg>
 <header>
@@ -51,42 +58,17 @@
     <span class="pastille neutre" id="p-tarif">—</span>
     <span class="pastille neutre jauge" id="p-sinsts"><b id="p-va">— VA</b><span class="piste"><i></i></span></span>
     <span class="pastille neutre" id="p-lecture" title="Votre profil Home Assistant n'est pas administrateur : consultation seule." hidden>🔒 Lecture seule</span>
+    <button class="theme" id="disposition" type="button"></button>
     <button class="theme" id="theme" type="button"></button>
   </div>
 </header>
-<nav>
-  <button data-onglet="accueil" class="actif"><svg class="ic" aria-hidden="true"><use href="#i-accueil"/></svg><span>Tableau de bord</span></button>
-  <div class="groupe">
-    <button type="button" class="tete" aria-haspopup="true" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-courbe"/></svg><span>Mes données</span><svg class="ic chevron" aria-hidden="true"><use href="#i-bas"/></svg></button>
-    <div class="menu">
-      <button data-onglet="conso"><svg class="ic" aria-hidden="true"><use href="#i-eclair"/></svg><span>Consommation</span></button>
-      <button data-onglet="mois"><svg class="ic" aria-hidden="true"><use href="#i-mois"/></svg><span>Par mois</span></button>
-      <button data-onglet="jours"><svg class="ic" aria-hidden="true"><use href="#i-jours"/></svg><span>Jours</span></button>
-      <button data-onglet="courbe"><svg class="ic" aria-hidden="true"><use href="#i-courbe"/></svg><span>Courbe 30 min</span></button>
-      <button data-onglet="puissance"><svg class="ic" aria-hidden="true"><use href="#i-puissance"/></svg><span>Puissance max</span></button>
-      <button data-onglet="logement"><svg class="ic" aria-hidden="true"><use href="#i-logement"/></svg><span>Étiquette énergie</span></button>
-      <button data-onglet="production" id="nav-production" hidden><svg class="ic" aria-hidden="true"><use href="#i-soleil"/></svg><span>Production</span></button>
-    </div>
-  </div>
-  <div class="groupe">
-    <button type="button" class="tete" aria-haspopup="true" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-prix"/></svg><span>Contrat</span><svg class="ic chevron" aria-hidden="true"><use href="#i-bas"/></svg></button>
-    <div class="menu">
-      <button data-onglet="prix"><svg class="ic" aria-hidden="true"><use href="#i-prix"/></svg><span>Contrat</span></button>
-      <button data-onglet="comparatif"><svg class="ic" aria-hidden="true"><use href="#i-comparatif"/></svg><span>Comparatif</span></button>
-      <button data-onglet="offres"><svg class="ic" aria-hidden="true"><use href="#i-offres"/></svg><span>Offres</span></button>
-    </div>
-  </div>
-  <button data-onglet="reseau"><svg class="ic" aria-hidden="true"><use href="#i-reseau"/></svg><span>Réseau</span></button>
-  <div class="groupe admin">
-    <button type="button" class="tete" aria-haspopup="true" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-etat"/></svg><span>Système</span><svg class="ic chevron" aria-hidden="true"><use href="#i-bas"/></svg></button>
-    <div class="menu">
-      <button data-onglet="exports" class="admin"><svg class="ic" aria-hidden="true"><use href="#i-exports"/></svg><span>Exports</span></button>
-      <button data-onglet="etat" class="admin"><svg class="ic" aria-hidden="true"><use href="#i-etat"/></svg><span>État</span></button>
-      <button data-onglet="config" id="nav-config" class="admin" hidden><svg class="ic" aria-hidden="true"><use href="#i-config"/></svg><span>Configuration</span></button>
-    </div>
-  </div>
-</nav>
+<nav id="nav-haut" aria-label="Menu"></nav>
+<nav id="nav-pages" aria-label="Pages du menu" hidden></nav>
+<div class="corps">
+<button type="button" id="nav-mobile" aria-expanded="false" aria-controls="nav-cote"></button>
+<nav id="nav-cote" aria-label="Toutes les pages"></nav>
 <main>
+  <div class="titre-page" id="titre-page" hidden></div>
   <section id="accueil" class="onglet actif">
     <div class="accueil-haut">
       <div class="carte bandeau-accueil">
@@ -149,12 +131,6 @@
       <div id="a-glissant" class="graphe haut"></div>
       <div class="legende" id="a-glissant-legende"></div>
     </div>
-    <div class="carte" id="a-carte-pmax">
-      <h2>Pics de puissance maximale</h2>
-      <div class="choix" id="a-pmax-choix"></div>
-      <div id="a-pmax" class="graphe haut"></div>
-      <p class="note">Puissance apparente maximale de chaque jour (SMAXSN). Le Linky tolère des dépassements brefs de la puissance souscrite ; des pics réguliers au-dessus de la ligne exposent à une disjonction.</p>
-    </div>
   </section>
 
   <section id="mois" class="onglet">
@@ -170,18 +146,17 @@
         <span><i style="background:var(--hc)"></i>Consommation HC</span><span><i style="background:var(--hp)"></i>Consommation HP</span>
         <span><i style="background:#7d8aa5"></i>Abonnement</span><span><i style="background:#f5c542;height:3px"></i>Mensualité prélevée</span>
       </div>
-      <div class="tableau-defile"><table id="m-table"></table></div>
+      <details class="pli"><summary><span>Détail mois par mois</span><svg class="ic" aria-hidden="true"><use href="#i-bas"/></svg></summary><div class="tableau-defile"><table id="m-table"></table></div></details>
       <p class="note" id="m-note"></p>
     </div>
-    <div class="carte" id="m-facturation-carte">
-      <div class="entete-carte"><h2>💲 Taxes et contributions (estimation)</h2><span class="note" id="m-taxes-total"></span></div>
+    <details class="carte pli" id="m-facturation-carte"><summary><span>💲 Taxes et contributions (estimation)</span><svg class="ic" aria-hidden="true"><use href="#i-bas"/></svg></summary>
+      <div class="entete-carte"><span class="note" id="m-taxes-total"></span></div>
       <div id="m-facturation"></div>
-    </div>
-    <div class="carte">
-      <h2>Mensualité et abonnement</h2>
+    </details>
+    <details class="carte pli"><summary><span>Régler la mensualité, l'abonnement et les taxes</span><svg class="ic" aria-hidden="true"><use href="#i-bas"/></svg></summary>
       <p class="note">Montant prélevé chaque mois par le fournisseur, et abonnement mensuel TTC (sur votre facture ou votre échéancier).
         Une nouvelle ligne s'applique à partir de son premier mois, par exemple après un nouvel échéancier.
-        Si un abonnement daté existe (offre du catalogue ou grille saisie dans l'onglet Contrat), c'est lui qui compte : celui saisi ici ne sert qu'avant sa date.</p>
+        Si un abonnement daté existe (offre du catalogue ou grille saisie dans Budget › Mon offre), c'est lui qui compte : celui saisi ici ne sert qu'avant sa date.</p>
       <form id="f-mensualite" class="barre-outils admin">
         <label>À partir de <input type="month" name="debut" required></label>
         <label>Mensualité <input name="mensualite" inputmode="decimal" size="8" required> €</label>
@@ -200,7 +175,7 @@
         <button type="submit">Enregistrer</button> <span id="taux-msg" class="note"></span>
       </form>
       <div id="l-taux"></div>
-    </div>
+    </details>
   </section>
 
   <section id="jours" class="onglet">
@@ -213,7 +188,7 @@
       </div>
       <div id="j-resume" class="resume"></div>
       <div id="graphe-jours" class="graphe"></div>
-      <div class="tableau-defile"><table id="t-jours"></table></div>
+      <details class="pli"><summary><span>Tableau détaillé</span><small>un jour par ligne</small><svg class="ic" aria-hidden="true"><use href="#i-bas"/></svg></summary><div class="tableau-defile"><table id="t-jours"></table></div></details>
     </div>
   </section>
 
@@ -228,8 +203,7 @@
       <div id="graphe-courbe" class="graphe haut"></div>
       <p class="note">Barres : puissance moyenne de chaque demi-heure (courbe de charge CCASN du Linky, sinon d'après les index). Fond : heures creuses, d'après l'index qui a monté pendant chaque demi-heure (plages réelles du compteur).</p>
     </div>
-    <div class="carte">
-      <h2>Exporter pour le comparateur d'offres de JC144</h2>
+    <details class="carte pli"><summary><span>Exporter pour le comparateur d'offres de JC144</span><small>fichier CSV</small><svg class="ic" aria-hidden="true"><use href="#i-bas"/></svg></summary>
       <p class="note">Fichier CSV de la courbe à la demi-heure, au format que le
         <a href="https://comparateur-abonnements-electricite.fr" target="_blank" rel="noopener">comparateur de JC144</a>
         (<a href="https://github.com/JC144/EDF_Simulateur_Prix" target="_blank" rel="noopener">EDF_Simulateur_Prix</a>) lit directement :
@@ -241,7 +215,7 @@
         <label>au <input type="date" id="jc-fin"></label>
         <button id="jc-telecharger">Télécharger le CSV</button> <span class="note" id="jc-msg"></span>
       </div>
-    </div>
+    </details>
   </section>
 
   <section id="logement" class="onglet">
@@ -279,8 +253,7 @@
         Après une coupure de relevés, l'énergie de la coupure est comptée le jour où les relevés reprennent.</p></div>
     <div class="carte"><h2>Par année de contrat</h2><div id="pr-annees" class="tableau-defile"></div></div>
     <div class="carte"><h2>Par mois</h2><div id="pr-mois" class="tableau-defile"></div></div>
-    <div class="carte admin">
-      <h2>Contrat de rachat (EDF OA)</h2>
+    <details class="carte pli admin"><summary><span>Contrat de rachat (EDF OA)</span><small>tarifs et date de mise en service</small><svg class="ic" aria-hidden="true"><use href="#i-bas"/></svg></summary>
       <p class="note">Le tarif de rachat de votre contrat (« obligation d'achat ») est révisé chaque année à la date
         anniversaire du contrat : ajoutez une ligne par tarif, avec sa date d'effet, d'après votre facture de rachat ou
         votre espace EDF OA. Le revenu de chaque jour applique le tarif en vigueur ce jour-là.</p>
@@ -290,14 +263,20 @@
           <button type="button" class="secondaire" id="rachat-ajouter">Ajouter un tarif</button></div>
         <div class="barre-outils" style="grid-column:1/-1"><button type="submit">Enregistrer</button> <span class="note" id="rachat-msg"></span></div>
       </form>
-    </div>
+    </details>
   </section>
   <section id="puissance" class="onglet">
     <div class="carte" id="pu-analyse"><h2>⚡ Puissance souscrite</h2><p class="note">Calcul…</p></div>
     <div class="carte">
       <h2>Puissance maximale par jour (60 derniers jours)</h2>
       <div id="graphe-pmax" class="graphe"></div>
-      <div class="tableau-defile"><table id="t-pmax"></table></div>
+      <details class="pli"><summary><span>Tableau détaillé</span><small>60 derniers jours</small><svg class="ic" aria-hidden="true"><use href="#i-bas"/></svg></summary><div class="tableau-defile"><table id="t-pmax"></table></div></details>
+    </div>
+    <div class="carte" id="a-carte-pmax">
+      <h2>Pics de puissance maximale</h2>
+      <div class="choix" id="a-pmax-choix"></div>
+      <div id="a-pmax" class="graphe haut"></div>
+      <p class="note">Puissance apparente maximale de chaque jour (SMAXSN). Le Linky tolère des dépassements brefs de la puissance souscrite ; des pics réguliers au-dessus de la ligne exposent à une disjonction.</p>
     </div>
   </section>
 
@@ -321,8 +300,7 @@
       <p class="note admin" id="o-pourquoi"></p>
       <div id="o-abonnements"></div>
     </div>
-    <div class="carte admin">
-      <h2>Saisie manuelle d'une grille</h2>
+    <details class="carte pli admin"><summary><span>Saisir une grille de prix à la main</span><svg class="ic" aria-hidden="true"><use href="#i-bas"/></svg></summary>
       <p class="note">Chaque grille s'applique à partir de sa date de début, jusqu'à la suivante : saisissez-en une par changement
         de prix, par exemple d'après votre facture (« Évolution au 01/02/26… »). Les prix du kWh, l'abonnement, ou les deux.
         Après un enregistrement, tous les coûts sont recalculés.</p>
@@ -345,8 +323,8 @@
         </div>
         <button type="submit">Enregistrer la grille</button> <span id="prix-msg"></span>
       </form>
-    </div>
-    <div class="carte"><h2>Grilles enregistrées</h2><div id="l-prix"></div></div>
+    </details>
+    <details class="carte pli"><summary><span>Grilles enregistrées</span><svg class="ic" aria-hidden="true"><use href="#i-bas"/></svg></summary><div id="l-prix"></div></details>
   </section>
 
   <section id="comparatif" class="onglet">
@@ -354,7 +332,7 @@
       <div class="entete-carte"><h2>⚖️ Comparatif des offres</h2><span class="note" id="cp-periode"></span></div>
       <p class="note">Votre consommation réelle de la période, demi-heure par demi-heure, chiffrée au <b>prix actuel</b> de
         chaque offre du catalogue pour votre puissance, abonnement compris. Classement de la moins chère à la plus chère ;
-        l'écart est comparé à votre offre actuelle (onglet Contrat), sur la période et par mensualité.</p>
+        l'écart est comparé à votre offre actuelle (Budget › Mon offre), sur la période et par mensualité.</p>
       <form id="f-comparatif" class="barre-outils">
         <label>du <input type="date" name="debut"></label>
         <label>au <input type="date" name="fin"></label>
@@ -365,7 +343,8 @@
       </form>
       <div id="cp-tuiles" class="tuiles"></div>
       <div id="cp-types" class="choix"></div>
-      <div id="cp-tableau" class="tableau-defile"></div>
+      <div id="cp-tableau" class="tableau-defile court"></div>
+      <button type="button" id="cp-tout" class="secondaire" hidden></button>
       <p class="note" id="cp-note"></p>
     </div>
   </section>
@@ -449,8 +428,8 @@
       pour Grafana par exemple. La première fois, tout l'historique est envoyé ; ensuite, les 3 derniers jours à chaque passage
       (les points déjà présents sont remplacés). Mesures : <code>linky_tic_jour</code>, <code>linky_tic_heure</code>, <code>linky_tic_courbe</code>.</p>
     <div id="x-cartes"></div>
-    <div class="carte">
-      <div class="entete-carte"><h2>📡 MQTT</h2><span class="note" id="mq-etat"></span></div>
+    <details class="carte pli"><summary><span>📡 MQTT</span><svg class="ic" aria-hidden="true"><use href="#i-bas"/></svg></summary>
+      <div class="entete-carte"><span class="note" id="mq-etat"></span></div>
       <p class="note">Publie toutes les informations de l'add-on sur un broker MQTT, en JSON et en messages conservés (retain) :
         consommation (aujourd'hui, hier, semaine, mois, année, 7 derniers jours), valeurs instantanées du compteur, bilan
         mensuel, signaux du réseau (Tempo, EJP, jours PP, EcoWatt, carbone, Enedis) et comparatif des offres. Topics :
@@ -481,12 +460,12 @@
         <button id="mq-publier" class="secondaire">Publier maintenant</button>
       </div>
       <div id="mq-statut" class="etat-export"></div>
-    </div>
-    <div class="carte">
-      <div class="entete-carte"><h2>👁️ Messages MQTT</h2><button id="mq-lire" class="secondaire">Actualiser</button></div>
+    </details>
+    <details class="carte pli"><summary><span>👁️ Messages MQTT</span><svg class="ic" aria-hidden="true"><use href="#i-bas"/></svg></summary>
+      <div class="entete-carte"><button id="mq-lire" class="secondaire">Actualiser</button></div>
       <p class="note">Derniers messages conservés sur le broker, tels que les voit un abonné.</p>
       <div id="mq-messages"></div>
-    </div>
+    </details>
   </section>
 
   <section id="config" class="onglet">
@@ -566,8 +545,7 @@
     <div class="carte"><h2>Base de données</h2><div id="e-base" class="grille-infos"></div>
       <p><button id="e-import" class="secondaire">Réimporter tout l'historique de Home Assistant</button></p>
     </div>
-    <div class="carte">
-      <h2>Importer l'historique EDF</h2>
+    <details class="carte pli"><summary><span>Importer l'historique EDF</span><svg class="ic" aria-hidden="true"><use href="#i-bas"/></svg></summary>
       <p class="note">Dans votre espace client EDF, « Télécharger mes données » fournit une archive
         <code>mes-donnees-elec-….zip</code> : jusqu'à 3 ans de courbe de charge et d'index Tempo, d'avant votre ZLinky.
         Déposez-la ici telle quelle (ou ses fichiers CSV). Les jours sont reconstruits avec la même précision que la TIC
@@ -578,9 +556,8 @@
         <button id="edf-importer">Importer</button> <span class="note" id="edf-msg"></span>
       </div>
       <div id="edf-rapport"></div>
-    </div>
-    <div class="carte">
-      <h2>Importer l'historique Enedis</h2>
+    </details>
+    <details class="carte pli"><summary><span>Importer l'historique Enedis</span><svg class="ic" aria-hidden="true"><use href="#i-bas"/></svg></summary>
       <p class="note">Vous n'êtes pas client EDF ? Sur le site d'Enedis (« Mon compte » › Mes données), téléchargez vos
         données <b>journalières</b> : un fichier Excel <code>.xlsx</code> (ou un onglet enregistré en CSV, une ligne
         <code>jj/mm/aaaa;valeur</code> par jour). Sont repris, d'avant votre ZLinky : la <b>consommation</b> en option base
@@ -592,9 +569,8 @@
         <button id="enedis-importer">Importer</button> <span class="note" id="enedis-msg"></span>
       </div>
       <div id="enedis-rapport"></div>
-    </div>
-    <div class="carte">
-      <h2>🛠️ Corriger la base</h2>
+    </details>
+    <details class="carte pli"><summary><span>🛠️ Corriger la base</span><small>couleur d'un jour, relevés faux, recalcul</small><svg class="ic" aria-hidden="true"><use href="#i-bas"/></svg></summary>
       <p class="note">Corrections ciblées, journalisées, suivies d'un recalcul des jours concernés. Pour un relevé aberrant
         (pic d'index, valeur republiée par erreur…), affichez d'abord les relevés de la période, puis supprimez-les :
         les jours sont recalculés en interpolant entre les relevés restants. Pensez à télécharger la base avant.</p>
@@ -628,7 +604,7 @@
         <label>au <input type="date" name="fin" required></label>
         <button type="submit" class="secondaire">Recalculer ces jours</button> <span class="note" id="recalcul-msg"></span>
       </form>
-    </div>
+    </details>
     <div class="carte">
       <h2>💾 Sauvegarder la base</h2>
       <p class="note">La base fait déjà partie des sauvegardes de Home Assistant, que vous pouvez envoyer vers
@@ -675,9 +651,10 @@
       </details>
     </div>
     <div class="carte"><h2>Capteur publié</h2><div id="e-capteur"></div></div>
-    <div class="carte"><h2>Journal</h2><div id="e-journal" class="journal"></div></div>
+    <details class="carte pli"><summary><span>Journal</span><svg class="ic" aria-hidden="true"><use href="#i-bas"/></svg></summary><div id="e-journal" class="journal"></div></details>
   </section>
 </main>
+</div>
 <div id="bulle" class="bulle"></div>
 <script src="app.js"></script>
 </body>

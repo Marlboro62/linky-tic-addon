@@ -21,7 +21,7 @@ Consommation par jour, heures creuses et pleines par couleur Tempo, coûts, puis
 
 ## Historique d'avant le ZLinky (EDF)
 
-Dans l'espace client EDF, « Télécharger mes données » fournit une archive `mes-donnees-elec-….zip`. Déposez-la dans l'onglet **État**, carte « Importer l'historique EDF ».
+Dans l'espace client EDF, « Télécharger mes données » fournit une archive `mes-donnees-elec-….zip`. Déposez-la dans **Réglages › Données et sauvegardes**, carte « Importer l'historique EDF ».
 - **Courbe à la demi-heure** (2 ans) : les jours sont reconstruits avec la même précision que la TIC.
 - **Index journaliers** (3 ans) : ils donnent la couleur de chaque jour et les jours d'avant la courbe, au kWh près.
 - **Raccord** : l'historique se raccorde sans saut à vos premiers relevés ZLinky, qui ne sont jamais remplacés.
@@ -39,22 +39,24 @@ Dans l'espace client EDF, « Télécharger mes données » fournit une archive `
 
 ## Interface
 
-Le panneau est visible par tous les utilisateurs de Home Assistant. Un utilisateur **non administrateur** est en **lecture seule** : les onglets Exports et État et les saisies sont masqués, et l'add-on refuse ses modifications. Pour retirer le menu d'un profil, modifiez la barre latérale de ce profil.
+Le panneau est visible par tous les utilisateurs de Home Assistant. Un utilisateur **non administrateur** est en **lecture seule** : le menu Réglages et les saisies sont masqués, et l'add-on refuse ses modifications. Pour retirer le menu d'un profil, modifiez la barre latérale de ce profil.
 
-Panneau **Linky TIC** de la barre latérale :
-- **Tableau de bord** : hier, semaine, mois, année, puissance max, 30 derniers jours par couleur et par tarif ;
-- **Consommation** : par année civile et, en dessous, par période de contrat (date de début du contrat réglable, par exemple 13/10 : chaque période repart à cette date), en kWh ou en euros. La page présente l'évolution par rapport à N-1, la répartition HC/HP et par couleur, des comparaisons mensuelles, HC/HP sur 12 mois glissants et les pics de puissance max ;
-- **Par mois** : le bilan de chaque mois comparé à la mensualité prélevée par le fournisseur. Saisissez la mensualité et l'abonnement mensuel TTC en bas de la page. Chaque mois reçoit un statut « Économie », « Normal » ou « Dépassement » (seuil de 5 %). La page affiche aussi le solde cumulé et une régularisation estimée en fin de période ;
-- **Jours** : tableau détaillé par couleur et par tarif, avec export CSV ;
-- **Contrat** : choix du fournisseur, de l'offre et de la puissance dans le catalogue, qui applique prix et abonnements datés. On peut aussi saisir une grille à la main ;
-- **Offres** : catalogue collectif des offres. Le **mode IA** permet d'en proposer de nouvelles (voir plus bas) ;
-- **Courbe 30 min**, **Puissance max**, **Exports**, **État**.
+| Menu | Pages |
+|---|---|
+| **Accueil** | Aujourd'hui, hier, semaine, mois, année, puissance max, 30 derniers jours et saison Tempo |
+| **Consommation** | **Années** (civiles, et par période de contrat dont la date de début se règle, par exemple 13/10), **Mois** (comparaison entre années, HC/HP sur 12 mois), **Jours** (par couleur et par tarif, export CSV), **Courbe 30 min** |
+| **Budget** | **Bilan mensuel** (coût comparé à la mensualité, statut « Économie », « Normal » ou « Dépassement » à 5 %, solde et régularisation estimée, taxes), **Mon offre** (choix dans le catalogue ou grille saisie à la main), **Comparer**, **Catalogue** (et mode IA pour proposer des offres) |
+| **Tempo et réseau** | **Tempo** (et EJP), **EcoWatt et pointes**, **Carbone**, **Enedis** |
+| **Logement** | **Étiquette énergie**, **Puissance**, **Production** (si le compteur injecte) |
+| **Réglages** | **Compteur** (et journal), **Alertes**, **Exports**, **Données et sauvegardes** (imports, corrections, sauvegardes), **Accès** (mot de passe), **Configuration** (hors Home Assistant OS) |
 
-Les onglets sont regroupés en cinq menus : Tableau de bord, **Mes données**, **Contrat**, **Réseau** et **Système** (Exports, État). Une pastille rouge sur Réseau ou jaune sur Système signale une alerte ; survolez-la pour la lire. Un seul bouton, en haut à droite, règle le thème : automatique (suit Home Assistant), sombre ou clair. Le choix est gardé par le navigateur.
+**Deux menus au choix**, avec le bouton placé à gauche de celui du thème, en haut à droite : **en haut**, avec les pages du menu ouvert en onglets (par défaut), ou **à gauche**, avec toutes les pages visibles. Sur téléphone, le menu à gauche se replie derrière un bouton. Le thème suit Home Assistant, ou reste sombre ou clair. Ces deux choix sont gardés par chaque navigateur : votre PC et votre téléphone peuvent être réglés différemment.
+
+Les longs tableaux et les réglages rares sont repliés : cliquez sur leur titre pour les ouvrir. Un point rouge sur Tempo et réseau, ou jaune sur Réglages, signale une alerte ; survolez-le pour la lire. Les anciens liens directs (`#/etat`, `#/prix`…) ouvrent la page qui a remplacé l'onglet.
 
 ## Étiquette énergie estimée
 
-**Mes données › Étiquette énergie** donne une note de A à G d'après votre consommation réelle des 12 derniers mois. **Ce n'est pas un DPE** : un DPE se calcule sur le bâti, par un diagnostiqueur. La note dépend ici de vos habitudes et de l'hiver.
+**Logement › Étiquette énergie** donne une note de A à G d'après votre consommation réelle des 12 derniers mois. **Ce n'est pas un DPE** : un DPE se calcule sur le bâti, par un diagnostiqueur. La note dépend ici de vos habitudes et de l'hiver.
 
 - **À saisir** : surface, occupants, chauffage principal et d'appoint, eau chaude. Avec du bois, du gaz, du fioul, du pétrole, du propane ou un réseau de chaleur, indiquez aussi la quantité annuelle : sans elle, aucune note n'est affichée, car elle serait trop bonne.
 - **Il faut un an de relevés** (329 jours sur 365, répartis sur tous les mois). Un historique EDF ou Enedis importé convient.
@@ -68,7 +70,7 @@ Les onglets sont regroupés en cinq menus : Tableau de bord, **Mes données**, *
 
 **Tempo, 14 prochains jours** : couleur publiée par RTE, rouge annoncé par un signal PP, ou couleurs encore possibles. Depuis le 1er novembre 2026, un jour PP est un jour rouge Tempo : RTE le signale souvent deux jours avant, donc avant la couleur officielle, publiée la veille. Les couleurs possibles suivent les règles : dimanche toujours bleu, pas de rouge le week-end, les jours fériés, les 24 et 31 décembre ni d'avril à octobre, et un nombre de rouges encadré à chaque fin de mois (3 au plus fin novembre, 6 fin décembre, de 13 à 19 fin janvier, de 20 à 22 fin février, 22 fin mars). Une phrase indique combien de rouges il reste à placer d'ici la prochaine échéance ; un rouge est « attendu » quand tous les jours restants sont nécessaires pour y arriver. « En attente » ne veut pas dire bleu. Seule la couleur publiée par RTE fait foi.
 
-Onglet **Réseau**, lu directement aux sources publiques, sans compte :
+Menu **Tempo et réseau**, lu directement aux sources publiques, sans compte :
 - **Tempo** (RTE) : aujourd'hui, demain, jours utilisés et restants de la saison ;
 - **EJP** (EDF) : aujourd'hui, demain, jours tirés et restants. Le calendrier réel sert aussi au comparatif ;
 - **jours PP** (RTE, mécanisme de capacité) : aujourd'hui, demain, après-demain, prochaine annonce, jours signalés sur 22 (dont 6 avant le 31 décembre) et règles d'annonce ;
@@ -78,12 +80,12 @@ Onglet **Réseau**, lu directement aux sources publiques, sans compte :
 
 ## Comparatif des offres
 
-Onglet **Comparatif** : votre consommation réelle de la période (par défaut les 12 derniers mois), chiffrée au prix actuel de chaque offre du catalogue pour votre puissance, abonnement compris. Les offres sont classées de la moins chère à la plus chère. Votre offre est surlignée à son rang, et chaque ligne donne l'écart avec elle sur la période et par mensualité. Indiquez les heures creuses de votre point de livraison pour les offres HC/HP (par défaut 22:00-06:00). Les offres EJP utilisent les vrais jours EJP du calendrier EDF. Pour les jours Flex et de pointe, les jours rouges Tempo servent d'approximation (offres marquées ≈).
+**Budget › Comparer** : votre consommation réelle de la période (par défaut les 12 derniers mois), chiffrée au prix actuel de chaque offre du catalogue pour votre puissance, abonnement compris. Les offres sont classées de la moins chère à la plus chère. Votre offre est surlignée à son rang, et chaque ligne donne l'écart avec elle sur la période et par mensualité. Indiquez les heures creuses de votre point de livraison pour les offres HC/HP (par défaut 22:00-06:00). Les offres EJP utilisent les vrais jours EJP du calendrier EDF. Pour les jours Flex et de pointe, les jours rouges Tempo servent d'approximation (offres marquées ≈).
 
 ## Notifications et puissance souscrite
 
-- **Notifications** (onglet État) : jour rouge ou blanc demain, jour rouge annoncé deux jours avant, jour PP ou EJP demain, EcoWatt orange ou rouge, mensualité dépassée, puissance proche de la limite, ZLinky muet. Une seule fois par alerte, en notification persistante ou vers `notify.mobile_app_…`.
-- **Puissance souscrite** (onglet Puissance) : maximum sur un an, jours au-dessus de 90 % et 100 %, conseil et écart d'abonnement.
+- **Notifications** (Réglages › Alertes) : jour rouge ou blanc demain, jour rouge annoncé deux jours avant, jour PP ou EJP demain, EcoWatt orange ou rouge, mensualité dépassée, puissance proche de la limite, ZLinky muet. Une seule fois par alerte, en notification persistante ou vers `notify.mobile_app_…`.
+- **Puissance souscrite** (Logement › Puissance) : maximum sur un an, jours au-dessus de 90 % et 100 %, conseil et écart d'abonnement.
 - Les heures creuses du comparatif sont lues sur le compteur (index distributeur du STGE). Un tableau de bord Grafana prêt à importer est fourni (`grafana/linky-tic.json` du dépôt).
 
 ## Catalogue collectif des offres
@@ -91,7 +93,7 @@ Onglet **Comparatif** : votre consommation réelle de la période (par défaut l
 Les offres viennent du dépôt public [linky-tic-offres](https://github.com/Marlboro62/linky-tic-offres). Le catalogue est livré avec l'add-on, puis téléchargé une fois par jour.
 
 Pour proposer des offres nouvelles ou mises à jour :
-1. Onglet **Offres** : choisissez le fournisseur, puis cliquez sur **Mode IA**.
+1. **Budget › Catalogue** : choisissez le fournisseur, puis cliquez sur **Mode IA**.
 2. Copiez le prompt dans votre IA. Il contient les offres déjà connues, pour ne récupérer que les nouveautés.
 3. Collez la réponse, puis cliquez sur **Vérifier**. L'add-on contrôle le format, la plausibilité des prix et les différences avec le catalogue.
 4. Choisissez ensuite :
@@ -101,11 +103,11 @@ Pour proposer des offres nouvelles ou mises à jour :
 
 ## Prix Tempo
 
-Le plus simple : onglet **Contrat**, **Mon offre** (catalogue). La saisie manuelle reste possible dans le même onglet : une grille a une date de début, s'applique jusqu'à la suivante et contient les six prix du kWh, l'abonnement mensuel, ou les deux. Après chaque modification, tous les coûts sont recalculés.
+Le plus simple : **Budget › Mon offre** (catalogue). La saisie manuelle reste possible sur la même page : une grille a une date de début, s'applique jusqu'à la suivante et contient les six prix du kWh, l'abonnement mensuel, ou les deux. Après chaque modification, tous les coûts sont recalculés.
 
 **Depuis une facture** : choisissez « Prix HT, comme sur la facture » et recopiez les prix HT imprimés (« Évolution au 01/02/26 : … à 0,0796 €/kWh ») ; l'add-on ajoute l'accise et la TVA en vigueur à la date de début, et la CTA à l'abonnement.
 
-**Détail de la facture** (onglet Par mois) : énergie HT, accise, abonnement HT (CTA comprise) et TVA, avec des taux datés depuis 2022 (TVA de l'abonnement à 5,5 % jusqu'au 31/07/2025), modifiables dans la même page. L'abonnement est compté au prorata des jours quand il change en cours de mois.
+**Détail de la facture** (Budget › Bilan mensuel) : énergie HT, accise, abonnement HT (CTA comprise) et TVA, avec des taux datés depuis 2022 (TVA de l'abonnement à 5,5 % jusqu'au 31/07/2025), modifiables dans la même page. L'abonnement est compté au prorata des jours quand il change en cours de mois.
 
 Au premier démarrage, aucune grille n'est définie : choisissez votre offre dans **Contrat → Mon offre** (ou saisissez une grille) pour que les coûts soient calculés. L'add-on ne dépend d'aucune autre intégration.
 
@@ -125,7 +127,7 @@ Au premier démarrage, aucune grille n'est définie : choisissez votre offre dan
 | `grafana_password` | Active l'accès PostgreSQL en lecture seule pour Grafana (voir plus bas). |
 | `admin_password` | Active l'accès PostgreSQL en lecture-écriture (`linky_admin`) pour pgAdmin ou DBeaver. |
 | `mode_demo` | Données fictives dans une base séparée, sans Home Assistant. |
-| `signaux` | Onglet Réseau (Tempo, EJP, EcoWatt, carbone, état Enedis). |
+| `signaux` | Menu Tempo et réseau (Tempo, EJP, EcoWatt, carbone, état Enedis). |
 | `rte_ecowatt_cle` | Clé de l'API RTE « Ecowatt » (facultatif ; sans clé : monecowatt.fr). |
 | `debug` | Journal détaillé. |
 
@@ -142,14 +144,14 @@ Un capteur existant d'une autre intégration n'est pas touché : les deux peuven
 
 ## Exports et Grafana
 
-**Exports** (onglet Exports) : vers InfluxDB (1.8 ou 2.x) ou VictoriaMetrics, au format « line protocol ».
+**Exports** (Réglages › Exports) : vers InfluxDB (1.8 ou 2.x) ou VictoriaMetrics, au format « line protocol ».
 - **Mesures** :
   - `linky_tic_jour` : un point par jour, à minuit (heure de Paris) ;
   - `linky_tic_heure` : par heure, avec les tags `couleur` et `tarif` ;
   - `linky_tic_courbe` : par demi-heure, avec la puissance moyenne, les kWh et le coût.
 - **Fréquence** : tout l'historique au premier envoi, puis les 3 derniers jours à chaque passage (15 min au minimum).
 
-**Capteurs Home Assistant** (onglet Exports) : une soixantaine de capteurs pour vos tableaux de bord et automatisations, au choix :
+**Capteurs Home Assistant** (Réglages › Exports) : une soixantaine de capteurs pour vos tableaux de bord et automatisations, au choix :
 
 | Mode | Pour qui | À savoir |
 |---|---|---|
@@ -160,7 +162,7 @@ Un capteur existant d'une autre intégration n'est pas touché : les deux peuven
 
 En changeant de mode, les capteurs de l'ancien mode **MQTT** ou **Direct** sont retirés ; ceux du mode YAML disparaissent quand vous retirez le texte. Un capteur du même nom fourni par une autre intégration n'est jamais écrasé. Avec un seul compteur, ne changez rien au **préfixe** ; pour un second, mettez un autre nom, par exemple `linky_pac`. Le texte YAML ne contient pas votre numéro de compteur. En mode YAML, Home Assistant lit `/api/capteurs/valeurs` : l'interface n'a pas de mot de passe hors Home Assistant OS, gardez-la sur votre réseau local.
 
-**MQTT** (onglet Exports) : toutes les informations en JSON sous `linky_tic/<PRM>/` (consommation, instantané, mensuel, réseau, comparatif), en messages conservés. Le broker de Home Assistant (Mosquitto) est utilisé par défaut, avec ses identifiants automatiques ; un autre broker peut être saisi (hôte, port, identifiants, TLS). La carte « Messages MQTT » relit le broker. Avec la **découverte Home Assistant** (cochée par défaut), Home Assistant crée l'appareil « Linky TIC » et ses entités. Derrière un pont Mosquitto, faites entrer `linky_tic/<PRM>/#` et `homeassistant/+/linky_tic_<PRM>/+/config` (sens `in`).
+**MQTT** (Réglages › Exports) : toutes les informations en JSON sous `linky_tic/<PRM>/` (consommation, instantané, mensuel, réseau, comparatif), en messages conservés. Le broker de Home Assistant (Mosquitto) est utilisé par défaut, avec ses identifiants automatiques ; un autre broker peut être saisi (hôte, port, identifiants, TLS). La carte « Messages MQTT » relit le broker. Avec la **découverte Home Assistant** (cochée par défaut), Home Assistant crée l'appareil « Linky TIC » et ses entités. Derrière un pont Mosquitto, faites entrer `linky_tic/<PRM>/#` et `homeassistant/+/linky_tic_<PRM>/+/config` (sens `in`).
 
 **Accès direct à la base** pour Grafana (source de données PostgreSQL) :
 1. Renseignez l'option `grafana_password`.
@@ -169,11 +171,11 @@ En changeant de mode, les capteurs de l'ancien mode **MQTT** ou **Direct** sont 
 
 Cet accès est en lecture seule, sur le réseau local uniquement, sans SSL.
 
-**Comparateur d'offres de JC144** : l'onglet Courbe 30 min exporte un CSV `conso-courbe-30min_…` que le [comparateur](https://github.com/JC144/EDF_Simulateur_Prix) lit directement. Ne le renommez pas. Seuls les jours complets sont exportés.
+**Comparateur d'offres de JC144** : la page Consommation › Courbe 30 min exporte un CSV `conso-courbe-30min_…` que le [comparateur](https://github.com/JC144/EDF_Simulateur_Prix) lit directement. Ne le renommez pas. Seuls les jours complets sont exportés.
 
 **Port 8100** : accès direct à l'interface, sans l'ingress de Home Assistant et sans mot de passe tant que vous n'en choisissez pas un : la lecture seule des non-administrateurs ne s'y applique pas. Ne l'ouvrez que sur un réseau local de confiance.
 
-**Mot de passe de l'interface** (facultatif, **Système › État › Accès à l'interface**) : il protège l'accès sans Home Assistant (port 8100, Docker, Proxmox). Il n'est jamais demandé quand vous ouvrez Linky TIC depuis Home Assistant. Une connexion dure 30 jours ; changer le mot de passe déconnecte les autres navigateurs. Après 5 erreurs, il faut attendre une minute. Sans HTTPS, le mot de passe circule en clair : n'exposez pas l'interface sur Internet.
+**Mot de passe de l'interface** (facultatif, **Réglages › Accès**) : il protège l'accès sans Home Assistant (port 8100, Docker, Proxmox). Il n'est jamais demandé quand vous ouvrez Linky TIC depuis Home Assistant. Une connexion dure 30 jours ; changer le mot de passe déconnecte les autres navigateurs. Après 5 erreurs, il faut attendre une minute. Sans HTTPS, le mot de passe circule en clair : n'exposez pas l'interface sur Internet.
 
 - **Capteurs YAML** : recopiez leur texte après avoir mis un mot de passe. Il contient alors une clé qui ne permet que de lire ces capteurs ; ne la partagez pas.
 - **Mot de passe oublié** : dans l'add-on, choisissez-en un autre depuis Home Assistant. Avec Docker ou Proxmox, supprimez `acces.json` du dossier `/data`, puis redémarrez Linky TIC.
@@ -184,7 +186,7 @@ Option `mode_demo` : l'add-on tourne sur un an de **données fictives** (PRM `00
 
 ## Corriger la base
 
-Onglet **État**, carte « Corriger la base » : imposer la couleur Tempo d'un jour (ou revenir à celle du compteur), afficher puis supprimer des relevés aberrants sur une période, recalculer une période. Chaque correction est notée dans le journal et suivie du recalcul des jours concernés.
+**Réglages › Données et sauvegardes**, carte « Corriger la base » : imposer la couleur Tempo d'un jour (ou revenir à celle du compteur), afficher puis supprimer des relevés aberrants sur une période, recalculer une période. Chaque correction est notée dans le journal et suivie du recalcul des jours concernés.
 
 **Accès complet** : option `admin_password` et port 5432. pgAdmin ou DBeaver s'y connectent avec l'utilisateur `linky_admin` sur la base `linky_tic`, en lecture-écriture, sur le réseau local uniquement. Téléchargez la base avant toute modification.
 
@@ -208,7 +210,7 @@ Les index en Wh sont convertis automatiquement et l'historique de Home Assistant
 
 La base est dans `/data/postgres`. Elle est incluse dans les sauvegardes de Home Assistant, qui peuvent aller vers Google Drive, OneDrive, Home Assistant Cloud ou un NAS en SMB ou NFS (*Paramètres › Système › Sauvegardes*). Elle survit aux mises à jour et aux réinstallations depuis une sauvegarde. La sauvegarde de l'add-on se fait **à chaud**, sans l'arrêter : la base est copiée par `pg_dump` juste avant, puis recréée depuis cette copie après une restauration. Un watchdog relance l'add-on s'il ne répond plus.
 
-Onglet **État**, carte « Sauvegarder la base » :
+**Réglages › Données et sauvegardes**, carte « Sauvegarder la base » :
 - **Télécharger la base** : un export `linky_tic_AAAAMMJJ-HHMM.sql.gz` (SQL compressé), à garder sur un PC ;
 - **Restaurer** depuis ce fichier : tout ou rien, après une copie de la base actuelle dans `/data/sauvegardes/avant_restauration.sql.gz` ;
 - **Sauvegardes automatiques** : jusqu'à 20 destinations, chacune avec sa fréquence et son nombre de copies. La base est exportée une fois, puis envoyée à toutes en même temps. Si l'une est en panne, les autres sont servies quand même, et elle est retentée une heure plus tard.

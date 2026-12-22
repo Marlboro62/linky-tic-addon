@@ -96,8 +96,8 @@ async function chargerEtat() {
   $("#bandeau-demo").hidden = !ETAT.mode_demo;
   document.body.classList.toggle("lecture-seule", !!ETAT.lecture_seule);  // masque les éléments « admin »
   $("#p-lecture").hidden = !ETAT.lecture_seule;
-  $("#nav-config").hidden = !ETAT.autonome || ETAT.mode_demo;
-  if (ETAT.eait != null) $("#nav-production").hidden = false;
+  montrerPage("configuration", ETAT.autonome && !ETAT.mode_demo);
+  if (ETAT.eait != null) montrerPage("production", true);
   if (ETAT.autonome && ETAT.configure === false && !ETAT.mode_demo && !document.getElementById("config").classList.contains("actif")) ouvrir("config");
   // Légendes des graphiques et titres : sans couleur hors Tempo
   document.querySelectorAll(".legende i[class^='c-']").forEach((i) => {
@@ -153,7 +153,7 @@ function entete() {
   jauge.style.setProperty("--p", `${Math.min(100, part || 0)}%`);
   jauge.style.setProperty("--c", part < 60 ? "var(--accent)" : part < 85 ? "var(--alerte)" : "var(--erreur)");
 }
-// Pastilles d'alerte des onglets : rouge sur Réseau (EcoWatt, jour PP, demain rouge, panne Enedis), jaune sur État (TIC, sauvegardes)
+// Points d'alerte du menu : rouge sur Tempo et réseau (EcoWatt, jour PP, demain rouge, panne Enedis), jaune sur Réglages (TIC, sauvegardes)
 async function alertes() {
   const auj = iso(new Date()), dem = iso(new Date(Date.now() + 864e5)), R = [], E = [];
   const s = (await api("api/signaux").catch(() => ({}))).sources || {}, quand = (j) => (j === auj ? "aujourd'hui" : "demain");
@@ -168,10 +168,8 @@ async function alertes() {
   }
   // Démo : les pastilles sont montrées même sans alerte
   if (ETAT?.mode_demo) { if (!R.length) R.push("Exemple d'alerte (mode démo)"); if (!E.length) E.push("Exemple d'alerte (mode démo)"); }
-  for (const [o, l, n] of [["reseau", R, "rouge"], ["etat", E, "jaune"]]) {
-    const b = $(`nav [data-onglet="${o}"]`), tete = b.closest(".groupe")?.querySelector(".tete");
-    for (const x of [b, tete]) if (x) { if (l.length) { x.dataset.alerte = n; x.title = l.join(" · "); } else { delete x.dataset.alerte; x.title = ""; } }
-  }
+  ALERTES = { tempo: [R, "rouge"], compteur: [E, "jaune"] };
+  pointsAlerte();
 }
 // Bandeau d'accueil et anneau de puissance
 function bandeauAccueil() {
@@ -554,7 +552,7 @@ async function mois() {
     CONSO.jours = jours; CONSO.grilles = grilles; CONSO.periodes = calculerPeriodes();
   }
   const P = CONSO.periodes;
-  $("#m-debut-note").textContent = CONSO.debut === "1/1" ? "Année civile (réglable dans l'onglet Consommation : début de période)" : `Période de facturation à partir du ${CONSO.debut} (réglable dans l'onglet Consommation)`;
+  $("#m-debut-note").textContent = CONSO.debut === "1/1" ? "Année civile (réglable dans Consommation › Années : début du contrat)" : `Période de facturation à partir du ${CONSO.debut} (réglable dans l'onglet Consommation)`;
   if (!P.length) { $("#m-tuiles").innerHTML = "<p class=\"note\">Pas encore de jour complet en base.</p>"; await mensualites(); await tauxTaxes(); return; }
   if (!P.some((p) => p.nom === MOISP.periode)) MOISP.periode = P[0].nom;
   choix($("#m-choix"), P.map((p) => ({ cle: p.nom, nom: p.nom, c: p.c })), [MOISP.periode], (n) => { MOISP.periode = n[0]; mois(); });
@@ -633,14 +631,14 @@ function dessinerMois(b) {
 const COULEURS_FACTURE = { energie: "#2fbf71", accise: "#f0a020", abonnement: "#3b82f6", tva: "#a855f7" };
 function dessinerFacturation(b) {
   const f = b.facturation;
-  if (!f) { $("#m-facturation").innerHTML = "<p class=\"note\">Pas encore de jour avec un coût sur cette période (grille de prix à appliquer dans l'onglet Contrat).</p>"; $("#m-taxes-total").textContent = ""; return; }
+  if (!f) { $("#m-facturation").innerHTML = "<p class=\"note\">Pas encore de jour avec un coût sur cette période (grille de prix à appliquer dans Budget › Mon offre).</p>"; $("#m-taxes-total").textContent = ""; return; }
   $("#m-taxes-total").innerHTML = `Accise + TVA : <b>${eur(f.taxes)}</b> (${nf(f.part_taxes, 1)} % du total)`;
   $("#m-facturation").innerHTML = `<div class="barre-parts">${f.lignes.map((l) => `<span style="width:${Math.max(0, l.part)}%;background:${COULEURS_FACTURE[l.cle]}"></span>`).join("")}</div>
     <table class="facture"><tbody>${f.lignes.map((l) => `<tr><td><span class="pastille-couleur" style="background:${COULEURS_FACTURE[l.cle]}"></span><b>${l.libelle}</b><br><span class="note">${esc(l.detail).replace(/(\d)\.(\d)/g, "$1,$2")}</span></td><td>${nf(l.part, 1)} %</td><td><b>${eur(l.montant)}</b></td></tr>`).join("")}
     <tr class="total"><td>Total TTC</td><td></td><td>${eur(f.total_ttc)}</td></tr></tbody></table>
     <p class="note">Estimation sur ${f.jours} jour(s) du ${dateFr(b.facturation_debut)} au ${dateFr(b.facturation_fin)} (${nf(f.kwh, 0)} kWh). Les prix étant TTC, ces montants sont <b>déjà inclus</b> dans le total : ils ne s'y ajoutent pas.
     L'accise et la TVA sont calculées avec les taux en vigueur chaque jour (réglables ci-dessous). La CTA, calculée par le fournisseur sur la part acheminement de l'abonnement, reste comprise dans l'abonnement HT.
-    ${f.abonnement_connu ? "" : "<b>Abonnement inconnu</b> : appliquez une offre (onglet Contrat) ou saisissez l'abonnement avec la mensualité."}</p>`;
+    ${f.abonnement_connu ? "" : "<b>Abonnement inconnu</b> : appliquez une offre (Budget › Mon offre) ou saisissez l'abonnement avec la mensualité."}</p>`;
 }
 
 async function tauxTaxes() {
@@ -709,7 +707,7 @@ function tableVariantes(variantes, extra = []) {
     + "</tbody></table>";
 }
 
-/* Mon offre (onglet Contrat) */
+/* Mon offre (Budget › Mon offre) */
 async function contratUI() {
   const [resume, etat] = await Promise.all([api("api/offres/resume"), api("api/contrat")]);
   CAT.resume = resume;
@@ -753,7 +751,7 @@ async function contratOffres(c, kvaCompteur) {
   const applicable = type === typeOk && kvas.length > 0;
   $("#o-appliquer").disabled = !applicable;
   $("#o-pourquoi").textContent = applicable ? "" : !uniques.length ? `${f} n'a aucune offre active dans le catalogue.`
-    : `Votre compteur est en option ${nomType} : seules les offres ${nomType} servent au calcul des coûts.${tempo.length ? "" : ` ${f} n'en a pas dans le catalogue (onglet Offres pour en proposer une).`} Les autres offres sont affichées pour consultation.`;
+    : `Votre compteur est en option ${nomType} : seules les offres ${nomType} servent au calcul des coûts.${tempo.length ? "" : ` ${f} n'en a pas dans le catalogue (Budget › Catalogue pour en proposer une).`} Les autres offres sont affichées pour consultation.`;
   await contratApercu();
 }
 async function contratApercu() {
@@ -804,11 +802,11 @@ async function offres(recharger = true) {
   const auj = iso(new Date());
   $("#c-liste").innerHTML = liste.length ? liste.map((o) => {
     const finie = o.valid_until && o.valid_until < auj;
-    return `<div class="offre ${finie ? "terminee" : ""}"><div class="titre"><b>${esc(o.offer_name)}</b><span class="badge aucun">${R.types[o.offer_type]}</span>
+    return `<details class="offre ${finie ? "terminee" : ""}"><summary class="titre"><b>${esc(o.offer_name)}</b><span class="badge aucun">${R.types[o.offer_type]}</span>
       <span class="note">${o.valid_from ? "depuis le " + dateFr(o.valid_from) : "depuis l'origine"}${o.valid_until ? " jusqu'au " + dateFr(o.valid_until) : ""}${finie ? " · terminée" : ""}</span>
-      ${o.offer_url ? `<a href="${esc(o.offer_url)}" target="_blank" rel="noopener">fiche de l'offre</a>` : ""}</div>
+      ${o.offer_url ? `<a href="${esc(o.offer_url)}" target="_blank" rel="noopener">fiche de l'offre</a>` : ""}${icone("bas")}</summary>
       ${o.warning ? `<p class="note" style="padding:0 14px">⚠️ ${esc(o.warning)}</p>` : ""}
-      ${o.source ? `<p class="note" style="padding:0 14px">Source : ${esc(o.source).replace(/https?:\/\/[^\s;]+/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${u.split("/").pop() || u}</a>`)}</p>` : ""}<div class="tableau-defile">${tableVariantes(o.power_variants)}</div></div>`;
+      ${o.source ? `<p class="note" style="padding:0 14px">Source : ${esc(o.source).replace(/https?:\/\/[^\s;]+/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${u.split("/").pop() || u}</a>`)}</p>` : ""}<div class="tableau-defile">${tableVariantes(o.power_variants)}</div></details>`;
   }).join("") : "<p class=\"note\">Aucune offre pour ce choix.</p>";
   if (!$("#c-panneau-ia").hidden) panneauIA();
 }
@@ -876,7 +874,7 @@ function carteExport(t, c) {
   const e = c.etat || {}, v2 = t === "influxdb" && c.version === "2.x";
   const champ = (cle, lib, val, aide = "", type = "text", ph = "") => `<label>${lib}<input name="${cle}" type="${type}" value="${esc(val ?? "")}" placeholder="${esc(ph)}">${aide ? `<span class="aide">${aide}</span>` : ""}</label>`;
   const secret = (cle, lib, defini) => champ(cle, lib, "", defini ? "Enregistré : laisser vide pour le garder." : "", "password", defini ? "•••••••• (enregistré)" : "");
-  return `<div class="carte" data-export="${t}"><h2>${EXPORTS[t]}</h2><form class="formulaire">
+  return `<details class="carte pli" data-export="${t}"><summary><span>${EXPORTS[t]}</span><small>${c.actif ? "actif" : ""}</small>${icone("bas")}</summary><form class="formulaire">
     ${t === "influxdb" ? `<label>Version<select name="version"><option value="1.8"${!v2 ? " selected" : ""}>InfluxDB 1.8 (base, utilisateur)</option><option value="2.x"${v2 ? " selected" : ""}>InfluxDB 2.x (organisation, bucket, jeton)</option></select></label>` : ""}
     ${champ("url", "URL", c.url, t === "victoriametrics" ? "Par exemple http://192.168.1.10:8428" : "Par exemple http://192.168.1.10:8086", "text", "http://…")}
     ${v2 ? champ("organisation", "Organisation", c.organisation) + champ("bucket", "Bucket", c.bucket) + secret("jeton", "Jeton (API token)", c.jeton_defini)
@@ -890,12 +888,14 @@ function carteExport(t, c) {
     <button class="secondaire" data-action="exporter">Exporter maintenant</button><button class="secondaire" data-action="complet">Tout renvoyer</button>
     <span class="note" data-msg></span></div>
   <div class="etat-export">${e.dernier ? `Dernier export : ${new Date(e.dernier).toLocaleString("fr-FR")} · ${e.resultat === "ok" ? `<span class="baisse">réussi</span>, ${e.lignes} points depuis le ${dateFr(e.depuis)}` : `<span class="hausse">${esc(e.resultat)}</span>`}` : "Jamais exporté."}</div>
-  <h3 class="sous-titre">Métriques présentes <button class="secondaire" data-action="metriques" style="margin-left:8px">Actualiser</button></h3><div data-metriques class="note">—</div></div>`;
+  <h3 class="sous-titre">Métriques présentes <button class="secondaire" data-action="metriques" style="margin-left:8px">Actualiser</button></h3><div data-metriques class="note">—</div></details>`;
 }
 async function exportsVue(...args) { capteursUI().catch((e) => console.error(e)); mqttUI().catch((e) => console.error(e)); return exportsVueBase(...args); }
 async function exportsVueBase() { dessinerExports(await api("api/exports")); }
 function dessinerExports(L) {
+  const ouverts = [...document.querySelectorAll("[data-export][open]")].map((x) => x.dataset.export);
   $("#x-cartes").innerHTML = Object.keys(EXPORTS).map((t) => carteExport(t, L[t])).join("");
+  document.querySelectorAll("[data-export]").forEach((x) => { x.open = ouverts.includes(x.dataset.export); });
   document.querySelectorAll("[data-export]").forEach((carte) => {
     const t = carte.dataset.export, msg = carte.querySelector("[data-msg]");
     const lire = () => {
@@ -1048,7 +1048,7 @@ async function analysePuissance() {
       ${tuile("Jours au-dessus de 100 %", a.jours_dessus, "au-delà de la puissance souscrite", a.jours_dessus ? "hausse" : "")}
     </div>
     <p><b>${a.conseil === "garder" ? "✅" : a.conseil === "baisser" ? "💶" : "⚠️"} ${esc(a.texte)}</b></p>
-    <p class="note">Abonnement de votre offre${a.inferieur ? ecart(a.ecart_inferieur_an, a.inferieur) : ""}${a.superieur ? ecart(a.ecart_superieur_an, a.superieur) : ""}${a.ecart_inferieur_an == null && a.ecart_superieur_an == null ? " : appliquez votre offre (onglet Mon offre) pour chiffrer l'écart." : "."}
+    <p class="note">Abonnement de votre offre${a.inferieur ? ecart(a.ecart_inferieur_an, a.inferieur) : ""}${a.superieur ? ecart(a.ecart_superieur_an, a.superieur) : ""}${a.ecart_inferieur_an == null && a.ecart_superieur_an == null ? " : appliquez votre offre (Budget › Mon offre) pour chiffrer l'écart." : "."}
       Le Linky tolère un léger dépassement ; il coupe si la puissance reste au-delà de la puissance souscrite.</p>
     ${a.dessus.length ? `<p class="note">Jours au-dessus : ${a.dessus.map((d) => `${dateFr(d.jour)} (${nf(d.pmax_va, 0)} VA)`).join(" · ")}</p>` : ""}`;
 }
@@ -1095,7 +1095,7 @@ async function puissance() {
 const PROD = { donnees: null };
 async function production() {
   const p = (PROD.donnees = await api("api/production"));
-  $("#nav-production").hidden = !p.disponible;
+  montrerPage("production", p.disponible);
   const r = p.resume || {};
   const tuile = (l, v, u, s) => `<div class="tuile"><div class="l">${l}</div><div class="v">${v}<small>${u}</small></div><div class="s">${s || ""}</div></div>`;
   const kwhEur = (x) => [nf(x?.kwh, 2), x?.euros != null ? eur(x.euros) : ""];
@@ -1173,7 +1173,7 @@ async function logement(donnees) {
   const R = $("#lg-resultat"), D = $("#lg-detail");
   D.hidden = !d.usages;
   if (d.statut === "a_saisir") R.innerHTML = "<p>Décrivez votre logement ci-dessous : surface, chauffage et eau chaude. La note est calculée avec vos 12 derniers mois de consommation.</p>";
-  else if (d.statut === "historique") R.innerHTML = `<p>Il faut un an de relevés répartis sur tous les mois : vous avez ${d.jours} jours sur les 365 derniers, ${d.jours_min} sont nécessaires. Vous pouvez importer votre historique EDF ou Enedis (Système › État).</p>`;
+  else if (d.statut === "historique") R.innerHTML = `<p>Il faut un an de relevés répartis sur tous les mois : vous avez ${d.jours} jours sur les 365 derniers, ${d.jours_min} sont nécessaires. Vous pouvez importer votre historique EDF ou Enedis (Réglages › Données et sauvegardes).</p>`;
   else if (d.statut === "quantites") R.innerHTML = `<p>Indiquez la quantité annuelle de : <b>${d.manque.map(esc).join(", ")}</b>. Sans elle, la note serait trop bonne.</p>`;
   else {
     const lettres = "ABCDEFG", s = d.seuils.energie;
@@ -1289,7 +1289,7 @@ async function accesEnregistrer(nouveau) {
   try {
     const r = await api("api/acces", postJson({ actuel: f.actuel.value, nouveau }));
     f.reset();
-    s.textContent = r.actif ? "Mot de passe enregistré. Les autres navigateurs devront se connecter. Avec les capteurs YAML, recopiez leur texte (onglet Exports) : il contient maintenant une clé de lecture."
+    s.textContent = r.actif ? "Mot de passe enregistré. Les autres navigateurs devront se connecter. Avec les capteurs YAML, recopiez leur texte (Réglages › Exports) : il contient maintenant une clé de lecture."
       : "Mot de passe retiré : l'interface est ouverte à tout votre réseau.";
     await accesUI();
   } catch (e) { s.textContent = e.message; }
@@ -1457,43 +1457,125 @@ $("#cf-enregistrer").onclick = async () => {
 };
 
 const VUES = { production, logement, accueil, conso, mois, offres, comparatif: comparatifVue, reseau: reseauVue, exports: exportsVue, jours, courbe, puissance, prix, etat, config };
-function ouvrir(nom) {
-  if (ETAT?.lecture_seule && $(`nav [data-onglet="${nom}"]`)?.classList.contains("admin")) nom = "accueil";
-  document.querySelectorAll("nav [data-onglet]").forEach((b) => b.classList.toggle("actif", b.dataset.onglet === nom));
-  document.querySelectorAll("nav .groupe").forEach((g) => g.classList.toggle("actif", !!g.querySelector(".menu .actif")));
-  fermerMenus();
-  document.querySelectorAll(".onglet").forEach((s) => s.classList.toggle("actif", s.id === nom));
+// Pages : une page montre une section, entière ou seulement les cartes de « voir ». Le même plan sert aux deux menus.
+const MENUS = [
+  { id: "accueil", nom: "Accueil", ic: "accueil", pages: [{ id: "accueil", nom: "Accueil", section: "accueil" }] },
+  { id: "consommation", nom: "Consommation", court: "Conso", ic: "eclair", pages: [
+    { id: "annees", nom: "Années", ic: "comparatif", section: "conso", grille: true, aide: "Combien vous consommez par année et par période de contrat.", voir: ["#a-unite", "#a-annees", "#a-periodes", "#a-repartition"] },
+    { id: "par-mois", nom: "Mois", ic: "mois", section: "conso", grille: true, aide: "Vos mois comparés d'une année à l'autre.", voir: ["#a-unite", "#a-mois-barres", "#a-mois-courbe", "#a-glissant"] },
+    { id: "jours", nom: "Jours", section: "jours", aide: "Chaque jour avec sa couleur, ses heures creuses et son coût." },
+    { id: "courbe", nom: "Courbe 30 min", section: "courbe", aide: "Le détail d'une journée, demi-heure par demi-heure." }] },
+  { id: "budget", nom: "Budget", ic: "prix", pages: [
+    { id: "bilan", nom: "Bilan mensuel", ic: "mois", section: "mois", aide: "Ce que vous payez, comparé à ce que vous consommez." },
+    { id: "offre", nom: "Mon offre", ic: "prix", section: "prix", aide: "Votre contrat et les prix appliqués." },
+    { id: "comparer", nom: "Comparer", ic: "comparatif", section: "comparatif", aide: "Votre consommation réelle chiffrée avec les autres offres." },
+    { id: "catalogue", nom: "Catalogue", ic: "offres", section: "offres", aide: "Les offres connues, par fournisseur." }] },
+  { id: "reseau", nom: "Tempo et réseau", ic: "reseau", pages: [
+    { id: "tempo", nom: "Tempo", ic: "jours", section: "reseau", aide: "Les couleurs à venir et les jours restants.", voir: ["#rs-maj", "#rs-resume", "#rs-a-venir", "#rs-tempo", "#rs-ejp"] },
+    { id: "ecowatt", nom: "EcoWatt et pointes", ic: "reseau", section: "reseau", aide: "Les tensions prévues sur le réseau électrique.", voir: ["#rs-maj", "#rs-ecowatt", "#rs-pp"] },
+    { id: "carbone", nom: "Carbone", ic: "carbone", section: "reseau", aide: "Le CO₂ de l'électricité en ce moment.", voir: ["#rs-maj", "#rs-carbone"] },
+    { id: "enedis", nom: "Enedis", ic: "etat", section: "reseau", aide: "L'état des services d'Enedis.", voir: ["#rs-maj", "#rs-enedis"] }] },
+  { id: "logement", nom: "Logement", ic: "logement", pages: [
+    { id: "etiquette", nom: "Étiquette énergie", ic: "logement", section: "logement", aide: "Une note estimée de A à G. Ce n'est pas un DPE." },
+    { id: "puissance", nom: "Puissance", section: "puissance", aussi: "conso", aide: "Votre abonnement est-il à la bonne taille ?" },
+    { id: "production", nom: "Production", ic: "soleil", section: "production", cachee: true, aide: "L'électricité que vous envoyez sur le réseau." }] },
+  { id: "reglages", nom: "Réglages", ic: "config", admin: true, pages: [
+    { id: "compteur", nom: "Compteur", ic: "etat", section: "etat", aide: "Ce que le Linky envoie, et le journal de l'add-on.", voir: ["#e-compteur", "#e-capteur", "#e-journal"] },
+    { id: "alertes", nom: "Alertes", ic: "cloche", section: "etat", aide: "Quand et comment être prévenu.", voir: ["#nt-alertes"] },
+    { id: "exports", nom: "Exports", section: "exports", aide: "Envoyer vos données vers d'autres outils." },
+    { id: "donnees", nom: "Données et sauvegardes", ic: "base", section: "etat", aide: "Importer, corriger et protéger votre historique.", voir: ["#e-base", "#edf-rapport", "#enedis-rapport", "#releves-liste", "#sauv-liste"] },
+    { id: "acces", nom: "Accès", ic: "cle", section: "etat", aide: "Le mot de passe de l'interface.", voir: ["#ac-statut"] },
+    { id: "configuration", nom: "Configuration", section: "config", cachee: true, aide: "Où lire le ZLinky et Home Assistant." }] },
+];
+const PAGES = MENUS.flatMap((m) => m.pages.map((p) => Object.assign(p, { menu: m, ic: p.ic || (p.id === "configuration" ? "config" : p.id) })));
+let PAGE = PAGES[0], ALERTES = {};
+const DERNIERE = {};  // dernière page vue de chaque menu : on y revient en rouvrant le menu
+const pagesDe = (m) => m.pages.filter((p) => !p.cachee);
+const boutonPage = (p, avecIcone) => `<button type="button" data-page="${p.id}"${p === PAGE ? ' class="actif" aria-current="page"' : ""}>${avecIcone ? icone(p.ic) : ""}<span>${p.nom}</span></button>`;
+function dessinerMenus() {
+  const M = PAGE.menu, P = pagesDe(M), cote = $("#nav-cote"), mobile = $("#nav-mobile");
+  $("#nav-haut").innerHTML = MENUS.map((m) => `<button type="button" data-menu="${m.id}" class="${m === M ? "actif" : ""}${m.admin ? " admin" : ""}"${m === M ? ' aria-current="true"' : ""}>${icone(m.ic)}`
+    + (m.court ? `<span class="long">${m.nom}</span><span class="court">${m.court}</span>` : `<span>${m.nom}</span>`) + "</button>").join("");
+  $("#nav-pages").innerHTML = P.map((p) => boutonPage(p)).join("");
+  $("#nav-pages").hidden = P.length < 2;
+  cote.innerHTML = MENUS.map((m) => `<div class="${m.admin ? "admin" : ""}">${m.pages.length > 1 ? `<div class="groupe">${m.nom}</div>` : ""}${pagesDe(m).map((p) => boutonPage(p, true)).join("")}</div>`).join("");
+  cote.classList.remove("ouvert"); mobile.setAttribute("aria-expanded", "false");
+  mobile.innerHTML = `${icone("jours")}<span>${P.length > 1 ? `${M.nom} › ` : ""}<b>${PAGE.nom}</b></span>${icone("bas")}`;
+  const actif = $("#nav-pages .actif");
+  if (actif) $("#nav-pages").scrollLeft = actif.offsetLeft - 60;  // téléphone : l'onglet ouvert reste visible
+  pointsAlerte();
+}
+function pointsAlerte() {
+  for (const [page, [l, niveau]] of Object.entries(ALERTES)) {
+    const p = PAGES.find((x) => x.id === page);
+    for (const b of [$(`#nav-haut [data-menu="${p.menu.id}"]`), $(`#nav-cote [data-page="${page}"]`)]) if (b) {
+      if (l.length) { b.dataset.alerte = niveau; b.title = l.join(" · "); } else { delete b.dataset.alerte; b.title = ""; }
+    }
+  }
+  // Téléphone, menu à gauche : le menu est replié, son bouton porte l'alerte la plus grave
+  const actives = Object.values(ALERTES).filter(([l]) => l.length).map(([, n]) => n), m = $("#nav-mobile");
+  if (actives.length) m.dataset.alerte = actives.includes("rouge") ? "rouge" : "jaune"; else delete m.dataset.alerte;
+}
+function montrerPage(id, oui) {
+  const p = PAGES.find((x) => x.id === id);
+  if (p.cachee === !oui) return;
+  p.cachee = !oui;
+  dessinerMenus();
+}
+// Nom d'une page, ou d'une section : les anciens liens (#/etat, #/prix, #/mois…) ouvrent la page qui l'a remplacée
+const pageDe = (nom) => PAGES.find((p) => p.id === nom) || PAGES.find((p) => p.section === nom);
+function ouvrir(nom, { garder = false } = {}) {
+  let p = pageDe(nom) || PAGES[0];
+  if (ETAT?.lecture_seule && p.menu.admin) p = PAGES[0];
+  PAGE = DERNIERE[p.menu.id] = p;
+  const s = document.getElementById(p.section), grille = s.querySelector(".grille-reseau");
+  document.querySelectorAll(".onglet").forEach((x) => x.classList.toggle("actif", x === s));
+  s.classList.toggle("en-grille", !!p.grille);
+  for (const x of [...s.children, ...(grille ? grille.children : [])]) {
+    if (x !== grille) x.classList.toggle("hors-page", !!p.voir && !p.voir.some((v) => x.matches(v) || x.querySelector(v)));
+  }
+  dessinerMenus();
+  $("#titre-page").hidden = !p.aide;
+  $("#titre-page").innerHTML = p.aide ? `<h1>${p.nom}</h1><p>${p.aide}</p>` : "";
   // « #/etat » et non « #etat » : aucune section ne porte cet identifiant, le navigateur ne fait donc pas défiler la page
-  history.replaceState(null, "", `#/${nom}`);
-  VUES[nom]().catch((e) => console.error(e));
+  history.replaceState(null, "", `#/${p.id}`);
+  if (!garder) window.scrollTo(0, 0);
+  for (const v of [p.section, p.aussi]) if (v) VUES[v]().catch((e) => console.error(e));
 }
-document.querySelectorAll("nav [data-onglet]").forEach((b) => b.onclick = () => ouvrir(b.dataset.onglet));
-// Menus déroulants (clic, Échap, clic ailleurs ; flèches pour passer d'une entrée à l'autre)
-function fermerMenus(sauf) {
-  document.querySelectorAll("nav .groupe.ouvert").forEach((g) => {
-    if (g !== sauf) { g.classList.remove("ouvert"); g.querySelector(".tete").setAttribute("aria-expanded", "false"); }
-  });
+for (const id of ["#nav-pages", "#nav-cote"]) $(id).onclick = (ev) => { const b = ev.target.closest("[data-page]"); if (b) ouvrir(b.dataset.page); };
+$("#nav-haut").onclick = (ev) => {
+  const b = ev.target.closest("[data-menu]"), m = b && MENUS.find((x) => x.id === b.dataset.menu);
+  if (m) ouvrir((DERNIERE[m.id] && !DERNIERE[m.id].cachee ? DERNIERE[m.id] : pagesDe(m)[0]).id);
+};
+$("#nav-mobile").onclick = () => $("#nav-mobile").setAttribute("aria-expanded", String($("#nav-cote").classList.toggle("ouvert")));
+$("#nav-cote").onkeydown = (ev) => { if (ev.key === "Escape" && $("#nav-cote").classList.contains("ouvert")) { $("#nav-mobile").click(); $("#nav-mobile").focus(); } };
+window.addEventListener("hashchange", () => { const p = pageDe(location.hash.replace(/^#\/?/, "")); if (p && p !== PAGE) ouvrir(p.id); });
+// Disposition du menu, propre à ce navigateur : en haut avec des onglets, ou à gauche avec toutes les pages
+{
+  const b = $("#disposition"), racine = document.documentElement.dataset;
+  const libelle = () => {
+    const gauche = racine.menu === "gauche";
+    b.innerHTML = icone(gauche ? "menu-gauche" : "menu-haut");
+    b.title = `Menu ${gauche ? "à gauche" : "en haut"} (cliquer : ${gauche ? "en haut" : "à gauche"})`;
+    b.setAttribute("aria-label", b.title);
+  };
+  b.onclick = () => {
+    racine.menu = racine.menu === "gauche" ? "haut" : "gauche";
+    localStorage.setItem("linky_tic_menu", racine.menu);
+    libelle();
+    ouvrir(PAGE.id, { garder: true });  // les graphiques sont redessinés à la nouvelle largeur
+  };
+  libelle();
 }
-document.querySelectorAll("nav .groupe").forEach((g) => {
-  const tete = g.querySelector(".tete");
-  tete.onclick = () => { fermerMenus(g); tete.setAttribute("aria-expanded", String(g.classList.toggle("ouvert"))); };
-  g.addEventListener("keydown", (ev) => {
-    if (ev.key === "Escape") { fermerMenus(); tete.focus(); return; }
-    if (!g.classList.contains("ouvert") || !["ArrowDown", "ArrowUp"].includes(ev.key)) return;
-    ev.preventDefault();
-    const l = [...g.querySelectorAll(".menu button")].filter((b) => b.offsetParent), i = l.indexOf(document.activeElement);
-    l[(i + (ev.key === "ArrowDown" ? 1 : -1) + l.length + (i < 0 && ev.key === "ArrowUp" ? 1 : 0)) % l.length]?.focus();
-  });
-});
-document.addEventListener("click", (ev) => { if (!ev.target.closest("nav .groupe")) fermerMenus(); });
+dessinerMenus();
 $("#j-charger").onclick = () => jours();
 $("#j-csv").onclick = exporterCsv;
 $("#c-jour").onchange = () => courbe();
 $("#c-prec").onclick = () => decalerJour(-1);
 $("#c-suiv").onclick = () => decalerJour(1);
 const etatPret = chargerEtat().catch(() => {});
-// Onglet Production : affiché dès qu'une production est relevée (index EAIT en direct ou historique importé)
-api("api/production").then((p) => { if (p.disponible) $("#nav-production").hidden = false; }).catch(() => {});  // l'option du compteur (Tempo, base, HC) règle les écrans
+// Page Production : affichée dès qu'une production est relevée (index EAIT en direct ou historique importé)
+api("api/production").then((p) => { if (p.disponible) montrerPage("production", true); }).catch(() => {});  // l'option du compteur (Tempo, base, HC) règle les écrans
 setInterval(() => chargerEtat().catch(() => {}), 30000);
 etatPret.then(alertes).catch((e) => console.error(e));
 setInterval(() => alertes().catch(() => {}), 300000);
@@ -1717,7 +1799,7 @@ async function comparatifVue(params) {
   const tuile = (l, v, s) => `<div class="tuile"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
   $("#cp-tuiles").innerHTML = [
     act ? tuile("Mon offre actuelle", eur(act.total), `${esc(act.fournisseur)} · ${esc(act.offre)} · <b>${r.rang_actuel}<sup>e</sup> sur ${n}</b> · ${eur(act.par_mois)}/mois`)
-        : tuile("Mon offre actuelle", "—", "Appliquez votre offre dans l'onglet Contrat pour la situer"),
+        : tuile("Mon offre actuelle", "—", "Appliquez votre offre dans Budget › Mon offre pour la situer"),
     best ? tuile("La moins chère", eur(best.total), `${esc(best.fournisseur)} · ${esc(best.offre)} (${esc(best.type_libelle)})`
       + (act && best !== act ? `<br><span class="moins-cher">${signe(best.ecart)} sur la période, soit ${signe(best.ecart_mois)} par mois</span>` : act ? "<br>C'est votre offre 🎉" : "")) : "",
     r.mensualite && act ? tuile("Mensualité actuelle", eur(r.mensualite), best && best !== act
@@ -1740,6 +1822,11 @@ async function comparatifVue(params) {
         <td>${eur(o.energie)}</td><td>${eur(o.abonnement)}</td><td><b>${eur(o.total)}</b></td><td>${eur(o.par_mois)}</td>
         <td>${ecart(o, "ecart")}</td><td>${ecart(o, "ecart_mois", "/mois")}</td></tr>`).join("")
     + "</tbody></table>";
+  const tout = $("#cp-tout"), T = $("#cp-tableau");
+  const libTout = () => { tout.textContent = T.classList.contains("court") ? `Voir les ${lignes.length} offres` : "Réduire la liste"; };
+  tout.hidden = lignes.length <= 16;
+  tout.onclick = () => { T.classList.toggle("court"); libTout(); };
+  libTout();
   $("#cp-note").innerHTML = `Prix TTC en vigueur aujourd'hui (catalogue collectif), abonnement à ${r.puissance} kVA, appliqués à la consommation de la période.
     <b>≈</b> : approximation (jours EJP, Flex ou de pointe pris égaux aux jours rouges Tempo ; plages d'heures creuses indiquées ci-dessus pour les offres HC/HP).
     ${r.non_chiffrees ? `${r.non_chiffrees} offre(s) non chiffrée(s) (couleur Tempo inconnue sur une partie de la période).` : ""}
@@ -2013,8 +2100,8 @@ async function messagesMqtt() {
 }
 $("#mq-lire").onclick = messagesMqtt;
 
-// Onglet initial (lien direct #reseau, #comparatif…) : à la fin du script, une fois toutes les déclarations chargées
+// Page initiale (lien direct #/tempo, ou #reseau et #comparatif des anciens liens) : à la fin du script, une fois toutes les déclarations chargées
 const ongletInitial = location.hash.replace(/^#\/?/, "");  // « #/reseau », ou « #reseau » des anciens liens
-// Hors Home Assistant OS et pas encore configuré : l'assistant de l'onglet Configuration passe avant tout le reste
+// Hors Home Assistant OS et pas encore configuré : l'assistant de la page Configuration passe avant tout le reste
 const aConfigurer = () => ETAT && ETAT.autonome && ETAT.configure === false && !ETAT.mode_demo;
-etatPret.then(() => ouvrir(aConfigurer() ? "config" : VUES[ongletInitial] ? ongletInitial : "accueil"));
+etatPret.then(() => ouvrir(aConfigurer() ? "config" : pageDe(ongletInitial) ? ongletInitial : "accueil"));
