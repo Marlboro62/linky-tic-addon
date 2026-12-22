@@ -69,8 +69,9 @@ def valeurs(entites: list[tuple], contenu: Mapping[str, Any]) -> dict[str, Any]:
     return {e[0]: valeur(contenu, e[2], e[4], e[1], e[9]) for e in _actives(entites)}
 
 
-def yaml(entites: list[tuple], url: str, prm: str, prefixe: str = PREFIXE_DEFAUT, intervalle: int = 60) -> str:
-    """Configuration de l'intégration « rest » de Home Assistant : vrais capteurs, avec identifiant unique."""
+def yaml(entites: list[tuple], url: str, prefixe: str = PREFIXE_DEFAUT, intervalle: int = 60) -> str:
+    """Configuration de l'intégration « rest » de Home Assistant : vrais capteurs, avec identifiant unique. Le PRM (donnée
+    personnelle) n'y figure pas : ce texte est souvent partagé ; le préfixe distingue deux compteurs."""
     q = lambda s: json.dumps(s, ensure_ascii=False)  # noqa: E731 (chaîne JSON : aussi une chaîne YAML valide)
     nom_appareil = "Linky TIC" if prefixe == PREFIXE_DEFAUT else prefixe.replace("_", " ").capitalize()
     out = ["# Linky TIC : capteurs sans MQTT, générés par l'add-on (onglet Exports)", "rest:", f"  - resource: {q(url + '/api/capteurs/valeurs')}",
@@ -81,7 +82,7 @@ def yaml(entites: list[tuple], url: str, prm: str, prefixe: str = PREFIXE_DEFAUT
             out.append(f"    {composant}:")
         for cle, _c, _s, nom, _ch, unite, classe, etat, icone, _o in lignes:
             v = f"value_json.{cle}"
-            out += [f"      - name: {q(f'{nom_appareil} {nom}')}", f"        unique_id: {q(f'{prefixe}_{prm}_{cle}')}",
+            out += [f"      - name: {q(f'{nom_appareil} {nom}')}", f"        unique_id: {q(f'{prefixe}_{cle}')}",
                     f"        value_template: {q('{{ ' + v + ' }}')}",
                     f"        availability: {q('{{ value_json is defined and ' + v + ' is not none }}')}"]
             out += [f"        {k}: {q(x)}" for k, x in (("unit_of_measurement", unite), ("device_class", classe), ("state_class", etat), ("icon", icone)) if x]

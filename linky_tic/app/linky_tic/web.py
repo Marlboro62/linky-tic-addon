@@ -539,7 +539,7 @@ def application(service: Service) -> web.Application:
         # Adresse lue par Home Assistant : nom de l'add-on sur le réseau interne, sinon celle du navigateur
         url = f"http://{req.host}" if service.cfg.autonome or service.cfg.mode_demo else f"http://{socket.gethostname()}:{service.cfg.port_web}"
         return repondre({**{k: v for k, v in c.items() if k != "entites"}, "nombre": len(c["entites"]), "ha_connecte": service.ha.connecte.is_set(),
-                         "yaml": cap.yaml(service.entites_ha(), url, service.prm or "inconnu", c["prefixe"])})
+                         "yaml": cap.yaml(service.entites_ha(), url, c["prefixe"])})
 
     async def capteurs_enregistrer(req: web.Request) -> web.Response:
         try:
