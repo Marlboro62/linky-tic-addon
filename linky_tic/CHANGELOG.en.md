@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta9
+
+- **Appareils page: real consumption is no longer left out when the Linky reading is late.** The device is now also compared with the consumption of the house during the hour before and the hour after.
+
 ## 2.2.0-beta8
 
 - **New page Consommation › Appareils**: the consumption and cost of each device tracked by Home Assistant (water heater, plugs, breakers…), day by day and hour by hour, on Tempo, off-peak/peak (HC/HP) and flat-rate (Base) plans. CSV export.

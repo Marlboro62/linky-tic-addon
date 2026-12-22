@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta9
+
+- **Seite Appareils: Echter Verbrauch wird nicht mehr ausgelassen, wenn der Linky-Wert verspätet eintrifft.** Das Gerät wird jetzt auch mit dem Verbrauch des Hauses in der Stunde davor und danach verglichen.
+
 ## 2.2.0-beta8
 
 - **Neue Seite Consommation › Appareils**: Verbrauch und Kosten jedes von Home Assistant erfassten Geräts (Warmwasserspeicher, Steckdosen, Schutzschalter…), Tag für Tag und Stunde für Stunde, in den Tarifen Tempo, HC/HP und Base. CSV-Export.

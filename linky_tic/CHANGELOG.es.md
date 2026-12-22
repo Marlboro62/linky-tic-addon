@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta9
+
+- **Página Appareils: ya no se descarta un consumo real cuando la lectura del Linky llega con retraso.** El aparato se compara ahora también con el consumo de la casa en la hora anterior y en la siguiente.
+
 ## 2.2.0-beta8
 
 - **Nueva página Consommation › Appareils**: el consumo y el coste de cada aparato seguido por Home Assistant (termo, enchufes, disyuntores…), día a día y hora a hora, en Tempo, HC/HP y Base. Exportación CSV.

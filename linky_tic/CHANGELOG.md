@@ -2,6 +2,10 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 2.2.0-beta9
+
+- **Page Appareils : une vraie consommation n'est plus écartée quand le relevé du Linky a du retard.** L'appareil est maintenant comparé aussi à la consommation de la maison pendant l'heure d'avant et l'heure d'après.
+
 ## 2.2.0-beta8
 
 - **Nouvelle page Consommation › Appareils** : la consommation et le coût de chaque appareil suivi par Home Assistant (cumulus, prises, disjoncteurs…), jour par jour et heure par heure, en Tempo, en HC/HP et en Base. Export CSV.
