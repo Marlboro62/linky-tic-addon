@@ -25,6 +25,7 @@ from . import exports as exp
 from . import import_edf
 from . import import_enedis
 from . import production as prod
+from . import appareils as ap
 from . import comparatif as cmp
 from . import mqtt_export as mq
 from . import notifications as nt
@@ -830,6 +831,15 @@ class Service:
 
     # ------------------------------------------------------------------ comparatif des offres
 
+    async def _plages_hc(self, reglages: dict) -> tuple[str, str | None]:
+        """(plages d'heures creuses à appliquer, celles détectées sur le compteur)."""
+        detectees = None
+        try:
+            detectees = await self.plages_hc_detectees()
+        except Exception:  # noqa: BLE001
+            log.debug("plages HC", exc_info=True)
+        return reglages.get("plages_hc") or detectees or "22:00-06:00", detectees
+
     async def comparer_offres(self, debut: date | None = None, fin: date | None = None,
                               plages: str | None = None) -> dict[str, Any]:
         """Consommation réelle de la période chiffrée au prix actuel de chaque offre du catalogue."""
@@ -838,12 +848,7 @@ class Service:
             cmp.lire_plages(plages)  # refuse une saisie illisible avant de l'enregistrer
             reglages["plages_hc"] = plages
             await self.base.ecrire_etat("comparatif", reglages)
-        detectees = None
-        try:
-            detectees = await self.plages_hc_detectees()
-        except Exception:  # noqa: BLE001
-            log.debug("plages HC", exc_info=True)
-        texte_plages = reglages.get("plages_hc") or detectees or "22:00-06:00"
+        texte_plages, detectees = await self._plages_hc(reglages)
         d0, d1 = cmp.periode_defaut(aujourd_hui())
         debut, fin = debut or d0, fin or d1
         lignes = await self.base.courbe(bornes_jour(debut)[0], bornes_jour(fin)[1])
@@ -876,6 +881,46 @@ class Service:
         res["plages_hc"] = texte_plages
         res["plages_hc_detectees"] = detectees
         return res
+
+    # ------------------------------------------------------------------ consommation par appareil
+
+    async def _appareils(self, debut: date, fin: date, un_seul: str | None = None):
+        """(appareils suivis, kWh par heure de chacun, contexte de calcul)."""
+        suivis = [a for a in await self.ha.appareils() if un_seul in (None, a["id"])]
+        d0, d1 = bornes_jour(debut)[0], bornes_jour(fin)[1]
+        heures = await self.ha.consommations([a["id"] for a in suivis], d0, d1) if suivis else {}
+        demi: dict[datetime, list[float]] = {}
+        for l in await self.base.courbe(d0, d1):
+            if l["kwh"] is not None:
+                demi.setdefault(l["debut"].replace(minute=0), []).append(float(l["kwh"]))
+        reglages = await self.base.lire_etat("comparatif", {}) or {}
+        plages, _ = await self._plages_hc(reglages)
+        couleurs = await self.base.couleurs(debut - timedelta(days=1), fin)
+        ctx = ap.Contexte(self.option, {j: c for j, (c, _) in couleurs.items()}, cmp.lire_plages(plages), await self.base.grille(),
+                          self.catalogue.cat, int(self.puissance_kva or 6), {h: sum(v) for h, v in demi.items() if len(v) == 2})
+        return suivis, heures, ctx, plages
+
+    async def appareils(self, debut: date, fin: date) -> dict[str, Any]:
+        """Chaque appareil suivi par Home Assistant : kWh et coût par jour, dans trois offres."""
+        suivis, heures, ctx, plages = await self._appareils(debut, fin)
+        auj = aujourd_hui()
+
+        def calculer() -> list[dict[str, Any]]:
+            l = [{"id": a["id"], "nom": ap.nom_court(a["nom"]), "compris_dans": a.get("compris_dans"),
+                  **ap.par_jour(ctx, heures.get(a["id"], []), debut, fin, auj)} for a in suivis]
+            return sorted(l, key=lambda l: (-l["total_kwh"], l["nom"].casefold()))
+
+        lignes = await asyncio.to_thread(calculer)  # un an et 30 appareils : le reste de l'add-on n'attend pas
+        return {"debut": debut, "fin": fin, "offre": ctx.offre, "plages_hc": plages, "appareils": lignes}
+
+    async def journee_appareil(self, id_: str, jour: date) -> dict[str, Any]:
+        """Une journée d'un appareil, heure par heure."""
+        suivis, heures, ctx, _ = await self._appareils(jour, jour, id_)
+        if not suivis:
+            raise ValueError("Appareil absent du tableau de bord Énergie de Home Assistant")
+        h = heures.get(id_, [])
+        total = ap.par_jour(ctx, h, jour, jour, aujourd_hui())["jours"][0]
+        return {"id": id_, "nom": ap.nom_court(suivis[0]["nom"]), "offre": ctx.offre, "total": total, "heures": ap.par_heure(ctx, h)}
 
     # ------------------------------------------------------------------ signaux publics (Tempo, EJP, EcoWatt…)
 

@@ -23,9 +23,11 @@ from . import mqtt_export as mq
 from . import sauvegarde as sv
 from . import signaux as sg
 from .acces import Acces
+from .appareils import JOURS_MAX
 from .decoupage import bornes_jour
 from .droits import ADMIN, Droits
 from .facturation import Taux, abonnement_ttc, detail, kwh_ttc, taux_du
+from .ha import ErreurHA
 from .mensuel import Contrat, abonnement_du, ajouter_mois, bilan_periode, contrat_du, fin_de_periode
 from .prix import LignePrix
 from .service import Service, aujourd_hui
@@ -518,6 +520,25 @@ def application(service: Service) -> web.Application:
         except ValueError as e:
             raise web.HTTPBadRequest(text=str(e)) from None
 
+    async def appareils(req: web.Request) -> web.Response:
+        fin = min(_date(req, "fin", aujourd_hui()), aujourd_hui())
+        debut = _date(req, "debut", fin - timedelta(days=30))
+        if not 0 <= (fin - debut).days < JOURS_MAX:
+            raise web.HTTPBadRequest(text="Choisissez une période d'un an au plus, dont le début précède la fin")
+        return await _lire_appareils(service.appareils(debut, fin))
+
+    async def appareils_journee(req: web.Request) -> web.Response:
+        return await _lire_appareils(service.journee_appareil(req.query.get("id", ""), _date(req, "jour", aujourd_hui())))
+
+    async def _lire_appareils(lecture) -> web.Response:
+        try:
+            return repondre(await lecture)
+        except ValueError as e:
+            raise web.HTTPNotFound(text=str(e)) from None
+        except (ErreurHA, TimeoutError, ConnectionError) as e:
+            log.warning("Appareils : Home Assistant ne répond pas (%s)", e or type(e).__name__)
+            raise web.HTTPServiceUnavailable(text="Home Assistant n'est pas joignable : cette page lit ses compteurs d'énergie.") from None
+
     async def import_enedis(req: web.Request) -> web.Response:
         """Fichiers journaliers du site Enedis (.xlsx ou .csv), en multipart."""
         if service.import_en_cours:
@@ -772,6 +793,8 @@ def application(service: Service) -> web.Application:
     app.router.add_post("/api/production/contrat", production_contrat)
     app.router.add_get("/api/logement", logement_lire)
     app.router.add_post("/api/logement", logement_enregistrer)
+    app.router.add_get("/api/appareils", appareils)
+    app.router.add_get("/api/appareils/journee", appareils_journee)
     app.router.add_get("/api/import/edf/controle", import_edf_controle)
     app.router.add_get("/api/comparatif", comparatif)
     app.router.add_get("/api/signaux", signaux)

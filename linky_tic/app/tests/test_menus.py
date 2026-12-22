@@ -13,7 +13,7 @@ IDS = set(re.findall(r'\bid="([\w-]+)"', HTML))
 
 def test_sections():
     sections = set(re.findall(r'<section id="(\w+)" class="onglet', HTML))
-    assert len(PAGES) == len({p for p, _ in PAGES}) == 22
+    assert len(PAGES) == len({p for p, _ in PAGES}) == 23
     assert {s for _, s in PAGES} == sections  # aucune section inaccessible
     vues = JS[JS.index("const VUES = {"):].split("}", 1)[0]
     assert all(re.search(rf"\b{s}\b", vues) for s in sections)

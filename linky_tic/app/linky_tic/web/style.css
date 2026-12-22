@@ -413,3 +413,9 @@ body.lecture-seule .admin { display: none !important; }
 #j-resume { gap: 10px; }
 #j-resume > span { padding: 8px 14px; border: 1px solid var(--bord); border-radius: 12px; background: var(--carte2); }
 #j-resume b { font-size: 17px; }
+/* Page Appareils */
+.ap-lien, .ap-lien:hover { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 4px 0; color: var(--accent); font: inherit; text-align: left; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.ap-choisi td { background: var(--voile); } .ap-choisi .ap-lien { font-weight: 700; }
+td.ap-min, .tuile.ap-min .v { color: var(--ok); font-weight: 700; }
+#ap-detail > .carte + .carte { margin-top: 16px; }
+@media (max-width: 600px) { #ap-tuiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

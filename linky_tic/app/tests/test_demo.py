@@ -1,7 +1,7 @@
 """Mode démo : calendrier Tempo et données fictives crédibles, base remplie sans Home Assistant."""
 
 import asyncio
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 
 
 from linky_tic import demo
@@ -52,3 +52,35 @@ def test_preparer_remplit_la_base_sans_home_assistant(monkeypatch):
     assert len(jours) >= 19 and all(v["cout"] for v in jours)
     assert len(base.prix) >= 6 and base.ab  # offre EDF Tempo appliquée
     assert s.resume_instantane()["mode_demo"] is True
+
+
+def test_appareils_de_la_demo():
+    """La page Appareils de bout en bout : liste, journée, période refusée, Home Assistant injoignable."""
+    from aiohttp.test_utils import TestClient, TestServer
+
+    from linky_tic.ha import ErreurHA
+    from linky_tic.web import application
+
+    async def scenario():
+        ha = demo.HADemo(demo.calendrier_tempo(date(2024, 1, 1), date(2030, 1, 1)))
+        s = svc.Service(demo.config_demo(Config()), FausseBase(), ha)
+        await ha.connecter()
+        await demo.preparer(s, jours=20)
+        async with TestClient(TestServer(application(s))) as c:
+            hier = svc.aujourd_hui() - timedelta(days=1)
+            r = await (await c.get(f"/api/appareils?debut={hier - timedelta(days=6)}&fin={hier}")).json()
+            j = await (await c.get(f"/api/appareils/journee?id=sensor.demo_cumulus_energy&jour={hier}")).json()
+            refus = [(await c.get(u)).status for u in ("/api/appareils?debut=2020-01-01&fin=2026-01-01", "/api/appareils/journee?id=x")]
+
+            async def muet():
+                raise ErreurHA("Non connecté à Home Assistant")
+            ha.appareils = muet
+            refus.append((await c.get("/api/appareils")).status)
+            return r, j, refus
+    r, j, refus = asyncio.run(scenario())
+    assert refus == [400, 404, 503]
+    cumulus = next(a for a in r["appareils"] if a["nom"] == "Cumulus")
+    assert len(cumulus["jours"]) == 7 and cumulus["hp_kwh"] == 0 and cumulus["total_kwh"] > 10 and r["offre"] == "TEMPO"
+    assert all(v > 0 for v in cumulus["couts"].values()) and cumulus["cout"] == cumulus["couts"]["TEMPO"]
+    assert cumulus["couts"]["TEMPO"] < cumulus["couts"]["HC_HP"] < cumulus["couts"]["BASE"]
+    assert len(j["heures"]) in (23, 24, 25) and abs(sum(h["total_kwh"] for h in j["heures"]) - j["total"]["total_kwh"]) < 0.01

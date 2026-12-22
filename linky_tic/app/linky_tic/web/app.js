@@ -34,9 +34,9 @@ function brancherBulles(el, textes) {
 }
 
 /* ------------------------------------------------------------ graphes SVG */
-function barresEmpilees(el, jours, { hauteur } = {}) {
-  const W = el.clientWidth || 800, H = hauteur || el.clientHeight || 260, g = 34, b = 28;
-  const max = Math.max(1, ...jours.map((j) => j.total_kwh || 0));
+function barresEmpilees(el, jours, { hauteur, fin = false, bulle: suite } = {}) {  // fin : petites valeurs (un appareil), axe à sa mesure
+  const W = el.clientWidth || 800, H = hauteur || el.clientHeight || 260, g = fin ? 42 : 34, b = 28;
+  const plusHaut = Math.max(0, ...jours.map((j) => j.total_kwh || 0)), max = fin ? arrondiMax(Math.max(plusHaut, 1e-3)) : Math.max(1, plusHaut);
   const pas = (W - g - 6) / Math.max(1, jours.length), lb = Math.max(2, pas * 0.72);
   const haut = 24;  // place de l'étiquette de moyenne, au-dessus des barres
   const ech = (v) => (v / max) * (H - b - haut);
@@ -45,7 +45,7 @@ function barresEmpilees(el, jours, { hauteur } = {}) {
   let s = `<defs>${COUL.map((c) => `<pattern id="${pid}${c}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="${VAR(c, "HP")}"/><rect width="3" height="6" fill="${VAR(c, "HC")}"/></pattern>`).join("")}</defs>`;
   for (let k = 0; k <= 4; k++) {
     const v = (max * k) / 4, y = H - b - ech(v);
-    s += `<line x1="${g}" x2="${W}" y1="${y}" y2="${y}" stroke="var(--bord)"/><text x="${g - 4}" y="${y + 4}" text-anchor="end">${nf(v, 0)}</text>`;
+    s += `<line x1="${g}" x2="${W}" y1="${y}" y2="${y}" stroke="var(--bord)"/><text x="${g - 4}" y="${y + 4}" text-anchor="end">${nf(v, !fin || max >= 40 ? 0 : max < 0.4 ? 3 : max < 4 ? 2 : 1)}</text>`;
   }
   const textes = {}, pasDates = Math.max(1, Math.ceil(38 / pas));  // autant de dates que la largeur le permet, la dernière toujours
   jours.forEach((j, i) => {
@@ -65,7 +65,7 @@ function barresEmpilees(el, jours, { hauteur } = {}) {
     if (j.couleur && !horsTempo()) s += `<rect x="${x}" y="${H - b + 4}" width="${lb}" height="4" rx="2" fill="${VAR(j.couleur, "HP")}"/>`;
     if (jours.length <= 40 && (jours.length - 1 - i) % pasDates === 0) s += `<text x="${x + lb / 2 + 17 > W ? W : x + lb / 2}" y="${H - 5}" text-anchor="${x + lb / 2 + 17 > W ? "end" : "middle"}"${auj ? ' style="fill:var(--accent);font-weight:700"' : ""}>${jourFr(j.jour, { day: "2-digit", month: "2-digit" })}</text>`;
     textes[i] = `<b>${jourFr(j.jour, { weekday: "long", day: "numeric", month: "long" })}</b>${j.couleur ? ` · <span class="t-${j.couleur.toLowerCase()}">${LIB[j.couleur]}</span>` : ""}<br>`
-      + `Total ${nf(j.total_kwh, 2)} kWh${ETAT?.option === "BASE" ? "" : ` · HC ${nf(j.hc_kwh, 2)} · HP ${nf(j.hp_kwh, 2)}`}<br>Coût ${eur(j.cout)}`
+      + `Total ${nf(j.total_kwh, 2)} kWh${ETAT?.option === "BASE" ? "" : ` · HC ${nf(j.hc_kwh, 2)} · HP ${nf(j.hp_kwh, 2)}`}${suite ? suite(j) : `<br>Coût ${eur(j.cout)}`}`
       + (j.complet ? "" : "<br><i>journée incomplète</i>");
   });
   // Ligne de moyenne (journées complètes)
@@ -74,7 +74,7 @@ function barresEmpilees(el, jours, { hauteur } = {}) {
     const moy = pleins.reduce((n, j) => n + j.total_kwh, 0) / pleins.length, ym = H - b - ech(moy);
     s += `<line x1="${g}" x2="${W}" y1="${ym}" y2="${ym}" stroke="var(--alerte)" stroke-width="1.5" stroke-dasharray="5 4" pointer-events="none"/>`
       + `<rect x="${W - 124}" y="1" width="120" height="18" rx="9" fill="var(--carte)" stroke="var(--alerte)" pointer-events="none"/>`
-      + `<text x="${W - 64}" y="14" text-anchor="middle" pointer-events="none" style="fill:var(--alerte);font-weight:600">moyenne ${nf(moy, 1)} kWh</text>`;
+      + `<text x="${W - 64}" y="14" text-anchor="middle" pointer-events="none" style="fill:var(--alerte);font-weight:600">moyenne ${nf(moy, fin && moy < 1 ? 2 : 1)} kWh</text>`;
   }
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${s}</svg>`;
   brancherBulles(el, textes);
@@ -1429,6 +1429,132 @@ $("#e-import").onclick = async () => {
   etat();
 };
 
+/* ------------------------------------------------------------ appareils suivis par Home Assistant */
+const AP = { donnees: null, id: null };
+const OFFRES_AP = { TEMPO: "Tempo", HC_HP: "HC/HP", BASE: "Base" };
+const ordreOffres = (o) => [o, ...Object.keys(OFFRES_AP).filter((k) => k !== o)];  // la vôtre en premier
+function moinsCher(couts) {
+  const l = Object.entries(couts).filter(([, v]) => v !== null);
+  return l.length > 1 && l.some(([, v]) => v > 0) ? l.reduce((a, b) => (b[1] < a[1] ? b : a))[0] : null;
+}
+const cellulesCout = (couts, offre) => ordreOffres(offre).map((k) => `<td class="${moinsCher(couts) === k ? "ap-min" : ""}">${eur(couts[k])}</td>`).join("");
+const entetesCout = (offre) => ordreOffres(offre).map((k) => `<th>${OFFRES_AP[k]}${k === offre ? "<br><small>votre offre</small>" : ""}</th>`).join("");
+const bulleCouts = (couts, offre) => ordreOffres(offre).map((k) => `${OFFRES_AP[k]} ${eur(couts[k])}`).join(" · ");
+const noteEcarte = (v) => (v ? `${nf(v, 1)} kWh écartés : plus que toute la maison en une heure, c'est un faux saut du compteur.` : "");
+
+async function appareils() {
+  if (!$("#ap-fin").value) {
+    $("#ap-fin").value = iso(new Date());
+    $("#ap-debut").value = iso(new Date(Date.now() - 30 * 864e5));
+  }
+  let r;
+  $("#ap-csv").disabled = true;
+  try { r = await api(`api/appareils?debut=${$("#ap-debut").value}&fin=${$("#ap-fin").value}`); } catch (e) {
+    AP.donnees = null; $("#ap-detail").hidden = true;
+    $("#ap-liste").innerHTML = `<p class="note">⚠️ ${esc(e.message)}</p>`;
+    return;
+  }
+  AP.donnees = r;
+  if (!r.appareils.length) {
+    $("#ap-detail").hidden = true;
+    $("#ap-liste").innerHTML = `<p>Aucun appareil suivi pour l'instant.</p><p class="note">Ajoutez vos prises et compteurs dans Home Assistant : <b>Paramètres → Tableaux de bord → Énergie → Appareils individuels</b>. Ils apparaîtront ici avec leur historique.</p>`;
+    return;
+  }
+  $("#ap-csv").disabled = false;
+  if (!r.appareils.some((a) => a.id === AP.id)) AP.id = r.appareils[0].id;
+  dessinerAppareils();
+  await choisirAppareil(AP.id);
+}
+function dessinerAppareils() {
+  const r = AP.donnees, noms = Object.fromEntries(r.appareils.map((a) => [a.id, a.nom])), hc = ETAT?.option !== "BASE";
+  const ligne = (a) => `<tr class="${a.id === AP.id ? "ap-choisi" : ""}"><td><button type="button" class="ap-lien" data-ap="${esc(a.id)}" aria-pressed="${a.id === AP.id}">${esc(a.nom)}</button>`
+    + `${a.compris_dans ? `<br><small class="note">compris dans ${esc(noms[a.compris_dans] || a.compris_dans)}</small>` : ""}</td>`
+    + `<td>${nf(a.total_kwh, 2)}${a.ecarte_kwh ? ` <span title="${esc(noteEcarte(a.ecarte_kwh))}">⚠️</span>` : ""}</td>`
+    + `${hc ? `<td>${a.total_kwh ? `${nf((100 * a.hc_kwh) / a.total_kwh, 0)} %` : "—"}</td>` : ""}${cellulesCout(a.couts, r.offre)}</tr>`;
+  const table = (l) => `<div class="tableau-defile"><table><thead><tr><th>Appareil</th><th>kWh</th>${hc ? "<th>Part en HC</th>" : ""}${entetesCout(r.offre)}</tr></thead><tbody>${l.map(ligne).join("")}</tbody></table></div>`;
+  const actifs = r.appareils.filter((a) => a.total_kwh >= 0.005 || a.ecarte_kwh), muets = r.appareils.filter((a) => !actifs.includes(a));
+  $("#ap-liste").innerHTML = (actifs.length ? table(actifs) : "<p>Aucune consommation sur cette période.</p>")
+    + (muets.length ? `<details class="pli"><summary><span>Sans consommation</span><small>${muets.length} appareil${muets.length > 1 ? "s" : ""}</small><svg class="ic" aria-hidden="true"><use href="#i-bas"/></svg></summary><p class="note">${muets.map((a) => esc(a.nom)).join(", ")}</p></details>` : "")
+    + (actifs.some((a) => a.ecarte_kwh) ? `<p class="note">⚠️ Des heures ont été écartées : l'appareil y affichait plus que la maison entière. Après une coupure, un compteur peut renvoyer tout son total d'un coup.</p>` : "")
+    + (actifs.length && actifs.every((a) => a.couts[r.offre] === null) ? `<p class="note">⚠️ Coût de votre offre inconnu sur cette période : vérifiez vos prix dans <b>Budget › Mon offre</b>.</p>` : "")
+    + `<p class="note">Coûts de l'énergie, sans l'abonnement ; le moins cher est en vert. Votre offre est chiffrée avec vos prix, les autres avec le tarif Bleu d'EDF. Heures creuses : ${esc(r.plages_hc)}. `
+    + "N'additionnez pas les lignes : un disjoncteur compte aussi les prises branchées derrière lui.</p>";
+}
+async function choisirAppareil(id) {
+  AP.id = id;
+  const r = AP.donnees, a = r.appareils.find((x) => x.id === id);
+  document.querySelectorAll("#ap-liste [data-ap]").forEach((b) => { b.setAttribute("aria-pressed", String(b.dataset.ap === id)); b.closest("tr").classList.toggle("ap-choisi", b.dataset.ap === id); });
+  $("#ap-detail").hidden = false;
+  $("#ap-nom").textContent = a.nom;
+  $("#ap-periode").textContent = `du ${jourFr(r.debut, { day: "numeric", month: "long" })} au ${jourFr(r.fin, { day: "numeric", month: "long", year: "numeric" })}`;
+  const tuile = (l, v, s, c = "") => `<div class="tuile ${c}"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
+  const mini = moinsCher(a.couts), hc = ETAT?.option !== "BASE" && a.total_kwh;
+  $("#ap-tuiles").innerHTML = tuile("Consommation", `${nf(a.total_kwh, 2)}<small>kWh</small>`, hc ? `HC ${nf(a.hc_kwh, 2)} · HP ${nf(a.hp_kwh, 2)}` : "")
+    + ordreOffres(r.offre).map((k) => tuile(OFFRES_AP[k], eur(a.couts[k]), [k === r.offre ? "votre offre" : "", k === mini ? "la moins chère" : ""].filter(Boolean).join(" · "), k === mini ? "ap-min" : "")).join("");
+  barresEmpilees($("#ap-graphe"), a.jours, { fin: true, bulle: (j) => `<br>${bulleCouts(j.couts, r.offre)}${j.ecarte_kwh ? `<br><i>${noteEcarte(j.ecarte_kwh)}</i>` : ""}` });
+  $("#ap-graphe").querySelectorAll("[data-bulle]").forEach((n) => { n.style.cursor = "pointer"; n.addEventListener("click", () => { $("#ap-jour").value = a.jours[n.dataset.bulle].jour; journeeAppareil(); }); });
+  const T = !horsTempo(), H = ETAT?.option !== "BASE";
+  $("#ap-jours").innerHTML = `<thead><tr><th>Jour</th>${T ? "<th>Couleur</th>" : ""}<th>kWh</th>${H ? "<th>HC</th><th>HP</th>" : ""}${entetesCout(r.offre)}</tr></thead><tbody>`
+    + a.jours.slice().reverse().map((j) => `<tr><td>${jourFr(j.jour)}${j.complet ? "" : " *"}</td>${T ? `<td>${j.couleur ? `<i class="puce ${j.couleur}"></i>${LIB[j.couleur]}` : "—"}</td>` : ""}<td>${nf(j.total_kwh, 2)}${j.ecarte_kwh ? ` <span title="${noteEcarte(j.ecarte_kwh)}">⚠️</span>` : ""}</td>`
+      + `${H ? `<td>${nf(j.hc_kwh, 2)}</td><td>${nf(j.hp_kwh, 2)}</td>` : ""}${cellulesCout(j.couts, r.offre)}</tr>`).join("") + "</tbody>";
+  const jour = $("#ap-jour").value;
+  if (!jour || jour < r.debut || jour > r.fin) {  // dernier jour où l'appareil a vraiment consommé
+    const max = Math.max(...a.jours.map((j) => j.total_kwh));
+    $("#ap-jour").value = (a.jours.findLast?.((j) => j.complet && j.total_kwh > max * 0.2) || a.jours[a.jours.length - 1]).jour;
+  }
+  await journeeAppareil();
+}
+async function journeeAppareil() {
+  const el = $("#ap-heures"), id = AP.id, jour = $("#ap-jour").value;
+  if (!jour) return;
+  let r;
+  try { r = await api(`api/appareils/journee?id=${encodeURIComponent(id)}&jour=${jour}`); } catch (e) {
+    el.innerHTML = ""; $("#ap-jour-resume").textContent = e.message;
+    return;
+  }
+  if (id !== AP.id || jour !== $("#ap-jour").value) return;  // un autre appareil ou un autre jour a été choisi entre-temps
+  const t = r.total;
+  $("#ap-jour-resume").innerHTML = `<b>${esc(r.nom)}</b> · ${nf(t.total_kwh, 2)} kWh · ${bulleCouts(t.couts, r.offre)}${t.ecarte_kwh ? ` · ⚠️ ${noteEcarte(t.ecarte_kwh)}` : ""}`;
+  const W = el.clientWidth || 800, H = el.clientHeight || 260, g = 52, b = 24, pas = (W - g) / 24;
+  const max = arrondiMax(Math.max(1e-3, ...r.heures.map((h) => h.total_kwh)));
+  let s = axeY(W, H, g, b, max, (v) => nf(v, max < 0.4 ? 3 : 2));
+  for (let h = 0; h <= 24; h += 3) s += `<text x="${g + h * pas}" y="${H - 6}" text-anchor="${h === 24 ? "end" : "middle"}">${h} h</text>`;
+  const textes = {};
+  r.heures.forEach((h, i) => {
+    const d = new Date(h.debut), x = g + d.getHours() * pas + 1;
+    let y = H - b;
+    for (const c of COUL) for (const k of ["HC", "HP"]) {
+      const v = h.detail[c]?.[k] || 0, ht = (v / max) * (H - b - 10);
+      if (v <= 0) continue;
+      y -= ht;
+      s += `<rect x="${x}" y="${y}" width="${Math.max(1, pas - 2)}" height="${ht}" rx="2" fill="${VAR(c, k)}" data-bulle="${i}"/>`;
+    }
+    const tarifs = Object.entries(h.detail).flatMap(([c, l]) => Object.keys(l).map((k) => (ETAT?.option === "BASE" ? "" : `${k}${horsTempo() ? "" : ` ${LIB[c]}`}`))).filter(Boolean).join(", ");
+    textes[i] = `<b>${d.getHours()} h – ${d.getHours() + 1} h</b>${tarifs ? ` · ${tarifs}` : ""}<br>${nf(h.total_kwh, 3)} kWh<br>${bulleCouts(h.couts, r.offre)}`;
+  });
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${s}</svg>`;
+  brancherBulles(el, textes);
+}
+function appareilsCsv() {
+  const r = AP.donnees, n = (v) => (v === null ? "" : String(v).replace(".", ",")), t = (s) => `"${String(s).replace(/"/g, '""')}"`;
+  const l = [["Appareil", "Jour", "Couleur", "kWh", "HC", "HP", ...ordreOffres(r.offre).map((k) => `${OFFRES_AP[k]} (€)`), "kWh écartés"].join(";")];
+  for (const a of r.appareils) for (const j of a.jours) l.push([t(a.nom), j.jour, horsTempo() ? "" : j.couleur || "", n(j.total_kwh), n(j.hc_kwh), n(j.hp_kwh), ...ordreOffres(r.offre).map((k) => n(j.couts[k])), n(j.ecarte_kwh)].join(";"));
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["\ufeff" + l.join("\r\n")], { type: "text/csv;charset=utf-8" }));
+  a.download = `linky-tic-appareils-${r.debut}-${r.fin}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+$("#ap-charger").onclick = async (ev) => {
+  const b = ev.currentTarget;
+  b.disabled = true; b.textContent = "Lecture…";
+  try { await appareils(); } finally { b.disabled = false; b.textContent = "Afficher"; }
+};
+$("#ap-csv").onclick = appareilsCsv;
+$("#ap-liste").onclick = (ev) => { const b = ev.target.closest("[data-ap]"); if (b) choisirAppareil(b.dataset.ap); };
+$("#ap-jour").onchange = () => journeeAppareil();
+for (const [id, n] of [["#ap-prec", -1], ["#ap-suiv", 1]]) $(id).onclick = () => { if (!$("#ap-jour").value) return; const d = new Date($("#ap-jour").value + "T12:00:00"); d.setDate(d.getDate() + n); $("#ap-jour").value = iso(d); journeeAppareil(); };
+
 /* ------------------------------------------------------------ navigation */
 /* ------------------------------------------------------------ configuration hors Home Assistant OS (LXC…) */
 async function config() {
@@ -1465,7 +1591,7 @@ $("#cf-enregistrer").onclick = async () => {
   if (r.ok) setTimeout(() => location.reload(), 8000);
 };
 
-const VUES = { production, logement, accueil, conso, mois, offres, comparatif: comparatifVue, reseau: reseauVue, exports: exportsVue, jours, courbe, puissance, prix, etat, config };
+const VUES = { production, logement, appareils, accueil, conso, mois, offres, comparatif: comparatifVue, reseau: reseauVue, exports: exportsVue, jours, courbe, puissance, prix, etat, config };
 // Pages : une page montre une section, entière ou seulement les cartes de « voir ». Le même plan sert aux deux menus.
 const MENUS = [
   { id: "accueil", nom: "Accueil", ic: "accueil", pages: [{ id: "accueil", nom: "Accueil", section: "accueil" }] },
@@ -1473,7 +1599,8 @@ const MENUS = [
     { id: "annees", nom: "Années", ic: "comparatif", section: "conso", grille: true, aide: "Combien vous consommez par année et par période de contrat.", voir: ["#a-unite", "#a-annees", "#a-periodes", "#a-repartition"] },
     { id: "par-mois", nom: "Mois", ic: "mois", section: "conso", grille: true, aide: "Vos mois comparés d'une année à l'autre.", voir: ["#a-unite", "#a-mois-barres", "#a-mois-courbe", "#a-glissant"] },
     { id: "jours", nom: "Jours", section: "jours", aide: "Chaque jour avec sa couleur, ses heures creuses et son coût." },
-    { id: "courbe", nom: "Courbe 30 min", section: "courbe", aide: "Le détail d'une journée, demi-heure par demi-heure." }] },
+    { id: "courbe", nom: "Courbe 30 min", section: "courbe", aide: "Le détail d'une journée, demi-heure par demi-heure." },
+    { id: "appareils", nom: "Appareils", section: "appareils", aide: "Ce que chaque appareil suivi par Home Assistant consomme et coûte, en Tempo, en HC/HP et en Base." }] },
   { id: "budget", nom: "Budget", ic: "prix", pages: [
     { id: "bilan", nom: "Bilan mensuel", ic: "mois", section: "mois", aide: "Ce que vous payez, comparé à ce que vous consommez." },
     { id: "offre", nom: "Mon offre", ic: "prix", section: "prix", aide: "Votre contrat et les prix appliqués." },
