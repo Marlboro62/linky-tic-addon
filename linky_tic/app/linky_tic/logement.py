@@ -27,6 +27,7 @@ CO2_CHAUFFAGE, CO2_EAU, CO2_FROID, CO2_ECLAIRAGE, CO2_AUXILIAIRES, CO2_ELEC = 0.
 ENERGIES: dict[str, tuple[str, str, float, float | None]] = {
     "gaz": ("Gaz naturel", "kWh", 1 / 1.11, 0.227),  # la facture est en kWh PCS
     "fioul": ("Fioul", "litres", 9.97, 0.324),
+    "petrole": ("Pétrole (poêle)", "litres", 9.6, 0.324),  # CO2 : « autres combustibles fossiles » de l'arrêté
     "gpl": ("Propane ou butane", "kg", 12.57, 0.272),
     "buches": ("Bois en bûches", "stères", 1600.0, 0.03),  # très variable : essence, humidité, longueur des bûches
     "granules": ("Granulés de bois", "kg", 4.6, 0.03),
