@@ -43,7 +43,7 @@ async def principal() -> None:
     log.info("Interface web sur le port %s (ingress)", cfg.port_web)
     if cfg.port_direct:
         await web.TCPSite(runner, "0.0.0.0", cfg.port_direct).start()
-        log.info("Accès direct à l'interface sur le port %s (réseau local ; mot de passe facultatif dans Système › État)", cfg.port_direct)
+        log.info("Accès direct à l'interface sur le port %s (réseau local ; mot de passe facultatif dans Réglages › Accès)", cfg.port_direct)
 
     boucle = asyncio.create_task(service.boucle())
     catalogue = asyncio.create_task(service.boucle_catalogue())  # noqa: F841 (gardée en vie)
@@ -61,7 +61,7 @@ async def principal() -> None:
     if not cfg.configure:
         log.warning("Linky TIC n'est pas encore configuré : ouvrez l'interface (port %s) pour choisir la source "
                     "du ZLinky (Zigbee2MQTT ou Home Assistant)", cfg.port_web)
-        service.noter("En attente de configuration : choisissez la source du ZLinky dans l'onglet Configuration", "warning")
+        service.noter("En attente de configuration : choisissez la source du ZLinky dans la page Configuration", "warning")
         await asyncio.Event().wait()
     if cfg.source == "mqtt":
         # ZLinky lu dans Zigbee2MQTT ; Home Assistant (facultatif) ne sert qu'aux publications et notifications
