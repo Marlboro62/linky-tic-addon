@@ -6,7 +6,7 @@ import asyncio
 import itertools
 import logging
 from collections.abc import Awaitable, Callable
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import aiohttp
@@ -133,6 +133,33 @@ class ClientHA:
             types=["state", "sum"],
             units={"energy": "kWh"},  # index publiés en Wh ou MWh : convertis par Home Assistant
         ) or {}
+
+    async def appareils(self) -> list[dict[str, Any]]:
+        """Appareils individuels du tableau de bord Énergie : statistique, nom affiché, appareil qui le contient."""
+        try:
+            prefs = await self.commande("energy/get_prefs", delai=20) or {}
+        except ErreurHA as e:
+            if "No prefs" in str(e) or "not_found" in str(e):  # tableau Énergie jamais configuré
+                return []
+            raise
+        suivis = [d for d in prefs.get("device_consumption") or [] if d.get("stat_consumption")]
+        if not suivis:
+            return []
+        noms = {e["entity_id"]: (e.get("attributes") or {}).get("friendly_name") for e in await self.etats()}
+        return [{"id": d["stat_consumption"], "nom": d.get("name") or noms.get(d["stat_consumption"]) or d["stat_consumption"],
+                 "compris_dans": d.get("included_in_stat")} for d in suivis]
+
+    async def consommations(self, ids: list[str], debut: datetime, fin: datetime) -> dict[str, list[tuple[datetime, float]]]:
+        """kWh de chaque heure (début de l'heure, UTC), par statistique ; lu mois par mois."""
+        out: dict[str, list[tuple[datetime, float]]] = {i: [] for i in ids}
+        while debut < fin:
+            suite = min(fin, debut + timedelta(days=31))
+            r = await self.commande("recorder/statistics_during_period", start_time=debut.isoformat(), end_time=suite.isoformat(),
+                                    statistic_ids=ids, period="hour", types=["change"], units={"energy": "kWh"}) or {}
+            for i, lignes in r.items():
+                out[i] += [(datetime.fromtimestamp(l["start"] / 1000, UTC), float(l["change"])) for l in lignes if l.get("change") is not None]
+            debut = suite
+        return out
 
     async def importer_statistiques(self, metadonnees: dict, lignes: list[dict]) -> None:
         try:

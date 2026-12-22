@@ -30,6 +30,7 @@
   <symbol id="i-jours" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
   <symbol id="i-courbe" viewBox="0 0 24 24"><path d="M2 12h4l3-9 6 18 3-9h4"/></symbol>
   <symbol id="i-puissance" viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.3 19a10 10 0 1 1 17.4 0"/></symbol>
+  <symbol id="i-appareils" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/></symbol>
   <symbol id="i-soleil" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
   <symbol id="i-logement" viewBox="0 0 24 24"><path d="m3 11 9-8 9 8M5 9.5V21h14V9.5M10 21v-6h4v6"/></symbol>
   <symbol id="i-prix" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></symbol>
@@ -216,6 +217,36 @@
         <button id="jc-telecharger">Télécharger le CSV</button> <span class="note" id="jc-msg"></span>
       </div>
     </details>
+  </section>
+
+  <section id="appareils" class="onglet">
+    <div class="carte">
+      <div class="barre-outils">
+        <label>Du <input type="date" id="ap-debut"></label>
+        <label>au <input type="date" id="ap-fin"></label>
+        <button id="ap-charger">Afficher</button>
+        <button id="ap-csv" class="secondaire" disabled>Exporter en CSV</button>
+      </div>
+      <div id="ap-liste"><p class="note">Lecture des compteurs de Home Assistant…</p></div>
+    </div>
+    <div id="ap-detail" hidden>
+      <div class="carte">
+        <div class="entete-carte"><h2 id="ap-nom"></h2><span class="note" id="ap-periode"></span></div>
+        <div id="ap-tuiles" class="tuiles"></div>
+        <div id="ap-graphe" class="graphe"></div>
+        <p class="note">Cliquez sur un jour pour le voir heure par heure.</p>
+        <details class="pli"><summary><span>Tableau détaillé</span><small>un jour par ligne</small><svg class="ic" aria-hidden="true"><use href="#i-bas"/></svg></summary><div class="tableau-defile"><table id="ap-jours"></table></div></details>
+      </div>
+      <div class="carte">
+        <div class="barre-outils">
+          <button id="ap-prec" class="secondaire" aria-label="Jour précédent">‹</button>
+          <input type="date" id="ap-jour" aria-label="Jour affiché">
+          <button id="ap-suiv" class="secondaire" aria-label="Jour suivant">›</button>
+          <span id="ap-jour-resume"></span>
+        </div>
+        <div id="ap-heures" class="graphe"></div>
+      </div>
+    </div>
   </section>
 
   <section id="logement" class="onglet">

@@ -109,6 +109,10 @@ def stge_demo(couleur_jour: str | None, couleur_demain: str | None) -> str:
     return f"{v:08X}"
 
 
+APPAREILS_DEMO = {"cumulus": "Cumulus", "lave_linge": "Lave-linge", "seche_linge": "Sèche-linge",
+                  "refrigerateur": "Réfrigérateur", "box": "Box Internet", "television": "Télévision"}
+
+
 class HADemo:
     """Remplace le client Home Assistant : états fictifs du ZLinky, rien n'est lu ni écrit dans HA."""
 
@@ -142,6 +146,26 @@ class HADemo:
 
     async def statistiques(self, ids, a, b, periode) -> dict:
         return {}
+
+    async def appareils(self) -> list[dict]:
+        return [{"id": f"sensor.demo_{k}_energy", "nom": n, "compris_dans": None} for k, n in APPAREILS_DEMO.items()]
+
+    async def consommations(self, ids, a, b) -> dict:
+        """Heures fictives, les mêmes à chaque lecture ; elles s'arrêtent à la dernière heure écoulée."""
+        out: dict[str, list] = {i: [] for i in ids}
+        fin = min(b, datetime.now(UTC).replace(minute=0, second=0, microsecond=0))
+        while a < fin:
+            local = a.astimezone(PARIS)
+            h, n = local.hour, local.date().toordinal()
+            kwh = {"cumulus": {22: 0.8, 23: 0.7, 0: 0.3 + n % 3 / 10}.get(h, 0.0),
+                   "lave_linge": {10: 0.7, 11: 0.2}.get(h, 0.0) if n % 3 == 0 else 0.0,
+                   "seche_linge": {13: 0.8, 14: 0.4}.get(h, 0.0) if n % 6 == 0 else 0.0,
+                   "refrigerateur": 0.03 + (h + n) % 4 / 100, "box": 0.012,
+                   "television": 0.11 if 18 <= h < 23 else 0.001}
+            for i in ids:
+                out[i].append((a, kwh[i.removeprefix("sensor.demo_").removesuffix("_energy")]))
+            a += timedelta(hours=1)
+        return out
 
     async def historique(self, ids, a, b) -> dict:
         return {}

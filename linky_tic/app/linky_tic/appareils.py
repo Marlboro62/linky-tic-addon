@@ -1,0 +1,152 @@
+"""Consommation par appareil : les compteurs d'énergie suivis par Home Assistant, croisés avec Tempo et les prix.
+
+Les appareils sont ceux du tableau de bord Énergie de Home Assistant (« Appareils individuels »). Leurs statistiques
+donnent la consommation de chaque heure ; chaque heure reçoit ensuite la couleur Tempo et le tarif du moment, puis son
+coût dans trois offres : Tempo, Heures creuses et Base (hors abonnement).
+- L'offre du compteur est chiffrée avec les prix appliqués (page « Mon offre »), les deux autres avec le tarif Bleu
+  d'EDF du catalogue, en vigueur ce jour-là.
+- Une plage d'heures creuses peut commencer à la demie : l'heure est alors partagée en deux moitiés égales.
+- Après une coupure, Home Assistant peut recompter tout le total d'une prise en une heure. Une heure où un appareil
+  consomme plus que la maison entière est donc écartée, et signalée.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass, field
+from datetime import date, datetime, time, timedelta
+from typing import Any
+
+from . import comparatif as cmp
+from .decoupage import DEMI_HEURE, jour_local
+from .prix import Grille
+from .tarifs import PARIS, est_heure_creuse_tempo, jour_tempo
+
+OFFRES = ("TEMPO", "HC_HP", "BASE")
+OFFRE_COMPTEUR = {"TEMPO": "TEMPO", "HC": "HC_HP", "BASE": "BASE"}
+JOURS_MAX = 366
+HEURE = timedelta(hours=1)
+
+
+def nom_court(nom: str) -> str:
+    """« Cumulus Energy » → « Cumulus »."""
+    return re.sub(r"[\s_-]+(energy|énergie|energie|consommation)$", "", nom.strip(), flags=re.IGNORECASE) or nom
+
+
+@dataclass
+class Contexte:
+    option: str  # celle du compteur : TEMPO, HC ou BASE
+    couleurs: Mapping[date, str]
+    plages: list[tuple[time, time]]
+    grille: Grille
+    catalogue: Mapping[str, Any]
+    puissance: int = 6
+    maison: Mapping[datetime, float] = field(default_factory=dict)  # kWh de la maison, par heure complète
+    _bleu: dict[date, dict[str, dict]] = field(default_factory=dict)
+    _moities: dict[datetime, list] = field(default_factory=dict)
+
+    @property
+    def offre(self) -> str:
+        return OFFRE_COMPTEUR[self.option]
+
+    def tarif_bleu(self, jour: date) -> dict[str, dict]:
+        """Type d'offre → variante du tarif Bleu d'EDF en vigueur ce jour-là."""
+        if jour not in self._bleu:
+            out: dict[str, dict] = {}
+            for fournisseur, o in cmp.offres_en_vigueur(self.catalogue, jour):
+                if fournisseur != "EDF" or o["offer_type"] not in OFFRES or o["offer_name"] not in ("Tarif Bleu", "Tempo"):
+                    continue
+                v = o["power_variants"]
+                out[o["offer_type"]] = next((x for x in v if int(x.get("power_kva", 0)) == self.puissance), v[0])
+            self._bleu[jour] = out
+        return self._bleu[jour]
+
+    def plausible(self, heure: datetime, kwh: float) -> bool:
+        """Un appareil ne consomme pas plus que la maison (marge : horloges et arrondis des prises)."""
+        maison = self.maison.get(heure)
+        # Maison inconnue ou à zéro (trou dans les relevés du Linky) : on s'en tient à la puissance souscrite
+        return kwh <= (maison * 1.15 + 0.15 if maison else self.puissance * 1.2)
+
+
+def _moities(ctx: Contexte, heure: datetime) -> list[tuple[str | None, str, dict[str, float | None]]]:
+    """(couleur, tarif du compteur, prix du kWh par offre) des deux demi-heures ; calculé une fois pour tous les appareils."""
+    if heure in ctx._moities:
+        return ctx._moities[heure]
+    out = ctx._moities[heure] = []
+    for debut in (heure, heure + DEMI_HEURE):
+        local = debut.astimezone(PARIS)
+        jt = jour_tempo(debut)
+        couleur = ctx.couleurs.get(jt)
+        creuse = cmp.dans_plages(local.time(), ctx.plages)
+        cle = cmp.Cle(hc=creuse, hc_tempo=est_heure_creuse_tempo(debut), week_end=local.weekday() >= 5,
+                      hiver=local.month in cmp.MOIS_HIVER, couleur=couleur, pointe_ejp=False)
+        if ctx.option == "TEMPO":
+            c, tarif, jour_prix = couleur, "HC" if cle.hc_tempo else "HP", jt
+        else:  # hors Tempo, une seule « couleur » interne : la colonne Bleu
+            c, tarif, jour_prix = "BLEU", "HC" if ctx.option == "HC" and creuse else "HP", local.date()
+        out.append((c, tarif, {
+            offre: ctx.grille.prix(jour_prix, c, tarif) if offre == ctx.offre
+            else cmp.prix(offre, ctx.tarif_bleu(jt if offre == "TEMPO" else local.date()).get(offre, {}), cle)
+            for offre in OFFRES}))
+    return out
+
+
+def _vide() -> dict[str, Any]:
+    return {"total_kwh": 0.0, "hc_kwh": 0.0, "hp_kwh": 0.0, "detail": {}, "couts": dict.fromkeys(OFFRES, 0.0), "ecarte_kwh": 0.0}
+
+
+def _ajouter(cumul: dict[str, Any], ctx: Contexte, heure: datetime, kwh: float) -> None:
+    if not ctx.plausible(heure, kwh):
+        cumul["ecarte_kwh"] += kwh
+        return
+    part = kwh / 2
+    for couleur, tarif, prix in _moities(ctx, heure):
+        cumul["total_kwh"] += part
+        cumul["hc_kwh" if tarif == "HC" else "hp_kwh"] += part
+        if couleur:
+            d = cumul["detail"].setdefault(couleur, {})
+            d[tarif] = d.get(tarif, 0.0) + part
+        _additionner(cumul["couts"], {o: None if p is None else part * float(p) for o, p in prix.items()})
+
+
+def _additionner(couts: dict[str, float | None], autres: Mapping[str, float | None]) -> None:
+    """Un prix inconnu rend le coût inconnu : un total partiel tromperait la comparaison."""
+    for offre, v in autres.items():
+        couts[offre] = None if v is None or couts[offre] is None else couts[offre] + v
+
+
+def _arrondir(c: dict[str, Any], ctx: Contexte) -> dict[str, Any]:
+    r = lambda v, n: None if v is None else round(v, n)  # noqa: E731
+    couts = {o: r(v, 4) for o, v in c["couts"].items()}
+    return {"total_kwh": r(c["total_kwh"], 3), "hc_kwh": r(c["hc_kwh"], 3), "hp_kwh": r(c["hp_kwh"], 3),
+            "detail": {k: {t: r(v, 3) for t, v in d.items()} for k, d in c["detail"].items()},
+            "couts": couts, "cout": couts[ctx.offre], "ecarte_kwh": r(c["ecarte_kwh"], 1)}
+
+
+def par_jour(ctx: Contexte, heures: Iterable[tuple[datetime, float]], debut: date, fin: date, aujourd_hui: date) -> dict[str, Any]:
+    """Total de la période, et une ligne par jour (minuit à minuit, comme la page « Jours »)."""
+    total, jours = _vide(), {debut + timedelta(days=i): _vide() for i in range((fin - debut).days + 1)}
+    for heure, kwh in heures:
+        j = jour_local(heure)
+        if kwh > 0 and j in jours:
+            _ajouter(jours[j], ctx, heure, kwh)
+    for c in jours.values():
+        for k in ("total_kwh", "hc_kwh", "hp_kwh", "ecarte_kwh"):
+            total[k] += c[k]
+        for couleur, d in c["detail"].items():
+            for tarif, v in d.items():
+                t = total["detail"].setdefault(couleur, {})
+                t[tarif] = t.get(tarif, 0.0) + v
+        _additionner(total["couts"], c["couts"])
+    return {**_arrondir(total, ctx), "jours": [
+        {"jour": j, "couleur": ctx.couleurs.get(j), "complet": j < aujourd_hui, **_arrondir(c, ctx)} for j, c in jours.items()]}
+
+
+def par_heure(ctx: Contexte, heures: Iterable[tuple[datetime, float]]) -> list[dict[str, Any]]:
+    out = []
+    for heure, kwh in sorted(heures):
+        c = _vide()
+        _ajouter(c, ctx, heure, max(0.0, kwh))
+        out.append({"debut": heure, **_arrondir(c, ctx)})
+    return out
