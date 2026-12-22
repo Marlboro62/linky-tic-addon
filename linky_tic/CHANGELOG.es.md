@@ -2,6 +2,11 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta1
+
+- **Etiqueta energética estimada** (**Mes données › Étiquette énergie**): una nota de A a G según tus últimos 12 meses de consumo, la superficie, la calefacción (eléctrica, bomba de calor, leña, gas, gasóleo…) y el agua caliente. Usa la escala oficial del DPE francés, pero **no es un DPE**.
+- **Adónde va tu electricidad**: parte estimada de la calefacción, el agua caliente y el resto, comparada con años anteriores.
+
 ## 2.1.0
 
 - **Contraseña opcional**: en **Système › État › Accès à l'interface**, protege el acceso sin Home Assistant (Docker, Proxmox, puerto 8100). Desactivada por defecto; nunca se pide desde Home Assistant. Con los sensores YAML, vuelve a copiar su texto después de activarla.

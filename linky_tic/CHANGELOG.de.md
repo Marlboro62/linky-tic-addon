@@ -2,6 +2,11 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta1
+
+- **Geschätztes Energielabel** (**Mes données › Étiquette énergie**): eine Note von A bis G aus den letzten 12 Monaten Verbrauch, der Wohnfläche, der Heizung (Strom, Wärmepumpe, Holz, Gas, Öl…) und dem Warmwasser. Offizielle französische DPE-Skala, aber **kein DPE**.
+- **Wohin Ihr Strom geht**: geschätzter Anteil von Heizung, Warmwasser und Rest, im Vergleich zu den Vorjahren.
+
 ## 2.1.0
 
 - **Optionales Passwort**: Unter **Système › État › Accès à l'interface** schützen Sie den Zugriff ohne Home Assistant (Docker, Proxmox, Port 8100). Standardmäßig aus; aus Home Assistant wird nie danach gefragt. Mit den YAML-Sensoren kopieren Sie deren Text nach dem Aktivieren erneut.

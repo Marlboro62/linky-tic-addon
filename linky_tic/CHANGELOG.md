@@ -2,6 +2,11 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 2.2.0-beta1
+
+- **Étiquette énergie estimée** (**Mes données › Étiquette énergie**) : une note de A à G d'après vos 12 derniers mois de consommation, votre surface, votre chauffage (électrique, pompe à chaleur, bois, gaz, fioul…) et votre eau chaude. Barème officiel du DPE, mais **ce n'est pas un DPE**.
+- **Où va votre électricité** : part estimée du chauffage, de l'eau chaude et du reste, et comparaison avec les années précédentes.
+
 ## 2.1.0
 
 - **Mot de passe facultatif** : dans **Système › État › Accès à l'interface**, protégez l'accès sans Home Assistant (Docker, Proxmox, port 8100). Désactivé par défaut ; jamais demandé depuis Home Assistant. Avec les capteurs YAML, recopiez leur texte après l'avoir activé.

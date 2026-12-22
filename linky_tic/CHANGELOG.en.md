@@ -2,6 +2,11 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta1
+
+- **Estimated energy label** (**Mes données › Étiquette énergie**): an A to G rating from your last 12 months of consumption, floor area, heating (electric, heat pump, wood, gas, oil…) and hot water. It uses the official French DPE scale, but **it is not a DPE**.
+- **Where your electricity goes**: estimated share of heating, hot water and the rest, compared with previous years.
+
 ## 2.1.0
 
 - **Optional password**: under **Système › État › Accès à l'interface**, protect access without Home Assistant (Docker, Proxmox, port 8100). Off by default; never asked from Home Assistant. If you use the YAML sensors, copy their text again after enabling it.
