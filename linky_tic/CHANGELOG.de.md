@@ -2,7 +2,7 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
-## 2.1.0-beta1
+## 2.1.0
 
 - **Optionales Passwort**: Unter **Système › État › Accès à l'interface** schützen Sie den Zugriff ohne Home Assistant (Docker, Proxmox, Port 8100). Standardmäßig aus; aus Home Assistant wird nie danach gefragt. Mit den YAML-Sensoren kopieren Sie deren Text nach dem Aktivieren erneut.
 - **Kommende rote Tempo-Tage**: Anzahl der bis Monatsende noch fälligen roten Tage und mögliche Tage, nach den CRE-Regeln für den Winter 2026-2027 (6 rote Tage bis Ende Dezember, 13 bis 19 bis Ende Januar…).

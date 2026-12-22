@@ -2,7 +2,7 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
-## 2.1.0-beta1
+## 2.1.0
 
 - **Contraseña opcional**: en **Système › État › Accès à l'interface**, protege el acceso sin Home Assistant (Docker, Proxmox, puerto 8100). Desactivada por defecto; nunca se pide desde Home Assistant. Con los sensores YAML, vuelve a copiar su texto después de activarla.
 - **Próximos días rojos Tempo**: número de días rojos que quedan por sortear hasta fin de mes y días posibles, según las reglas de la CRE para el invierno 2026-2027 (6 rojos a finales de diciembre, de 13 a 19 a finales de enero…).

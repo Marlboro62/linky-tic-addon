@@ -2,7 +2,7 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
-## 2.1.0-beta1
+## 2.1.0
 
 - **Mot de passe facultatif** : dans **Système › État › Accès à l'interface**, protégez l'accès sans Home Assistant (Docker, Proxmox, port 8100). Désactivé par défaut ; jamais demandé depuis Home Assistant. Avec les capteurs YAML, recopiez leur texte après l'avoir activé.
 - **Rouges Tempo à venir** : nombre de jours rouges qu'il reste à placer d'ici la fin du mois et jours possibles, d'après les règles de la CRE pour l'hiver 2026-2027 (6 rouges fin décembre, 13 à 19 fin janvier…).
