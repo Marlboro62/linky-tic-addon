@@ -10,7 +10,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import date, datetime, timedelta
 from typing import Any
 
-from .tarifs import jour_tempo
+from .tarifs import PARIS, jour_tempo
 
 ALERTES = {
     "rouge_demain": "Jour Tempo ROUGE demain",
@@ -28,6 +28,7 @@ DEFAUT = {"rouge_demain": True, "rouge_j2": True, "blanc_demain": False, "pp_dem
 
 
 JOURS_MIN_MENSUALITE = 7
+TIC_SILENCE = timedelta(minutes=15)  # sans valeur du ZLinky depuis ce délai : TIC hors ligne
 
 
 @dataclass
@@ -69,8 +70,21 @@ def _jour_fr(j: date) -> str:
     return f"{noms[j.weekday()]} {j.day} {mois[j.month - 1]}"
 
 
-def evaluer(cfg: ConfigNotif, c: Mapping[str, Any], aujourdhui: date, maintenant: datetime) -> list[Alerte]:
-    """c : contenu de l'export MQTT (enrichi) : instantane, mensuel, reseau/…"""
+def _tic_muette(derniere: str | None, maintenant: datetime, demarrage: datetime | None) -> Alerte | None:
+    """Alerte après TIC_SILENCE sans valeur : une coupure brève (redémarrage de Home Assistant ou du broker MQTT)
+    n'est pas une panne. Si rien n'a jamais été reçu, le silence se compte depuis le démarrage de l'add-on."""
+    depuis = datetime.fromisoformat(derniere) if derniere else demarrage
+    if depuis is None or maintenant - depuis <= TIC_SILENCE:
+        return None
+    local = depuis.astimezone(PARIS)
+    quand = f"le {_jour_fr(local.date())} à {local.hour} h {local.minute:02d}"
+    texte = f"Aucune valeur du compteur depuis {quand}" if derniere else f"Aucune valeur du compteur reçue depuis le démarrage de l'add-on, {quand}"
+    return Alerte(f"tic:{derniere or local.date()}", "📡 ZLinky muet", f"{texte} : vérifiez le ZLinky et Zigbee2MQTT.")
+
+
+def evaluer(cfg: ConfigNotif, c: Mapping[str, Any], aujourdhui: date, maintenant: datetime,
+            demarrage: datetime | None = None) -> list[Alerte]:
+    """c : contenu de l'export MQTT (enrichi) : instantane, mensuel, reseau/… ; demarrage : celui de l'add-on."""
     a, out = cfg.alertes, []
     demain = aujourdhui + timedelta(days=1)
     inst = c.get("instantane") or {}
@@ -119,9 +133,9 @@ def evaluer(cfg: ConfigNotif, c: Mapping[str, Any], aujourdhui: date, maintenant
                           f"Jusqu'à {va:.0f} VA appelés aujourd'hui, soit {va / (kva * 10):.0f} % de vos {kva:g} kVA : "
                           f"le compteur peut couper au-delà."))
     if a.get("tic_hors_ligne") and inst.get("tic_en_ligne") is False:
-        depuis = inst.get("tic_derniere") or "?"
-        out.append(Alerte(f"tic:{depuis}", "📡 ZLinky muet",
-                          f"Aucune valeur du compteur depuis {str(depuis)[:16].replace('T', ' ')} : vérifiez le ZLinky et Zigbee2MQTT."))
+        muette = _tic_muette(inst.get("tic_derniere"), maintenant, demarrage)
+        if muette:
+            out.append(muette)
     return out
 
 

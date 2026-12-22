@@ -51,6 +51,26 @@ def test_alertes():
     assert not [a for a in nt.evaluer(cfg, contenu(**{"reseau/ecowatt": eco}), AUJ, MAINTENANT) if a.cle.startswith("ecowatt")]
 
 
+def test_zlinky_muet():
+    """Une coupure brève (broker MQTT redémarré) n'alerte pas ; l'heure affichée est celle de Paris."""
+    cfg = nt.ConfigNotif.depuis({})
+
+    def alerte(derniere, demarrage=None, en_ligne=False):
+        inst = {"tic_en_ligne": en_ligne, "tic_derniere": derniere}
+        return next((a for a in nt.evaluer(cfg, {"instantane": inst}, AUJ, MAINTENANT, demarrage) if a.cle.startswith("tic:")), None)
+
+    assert alerte("2026-12-09T19:27:00+00:00") is None  # 20 h 27 à Paris : 3 minutes de silence
+    assert alerte("2026-12-09T19:15:00+00:00") is None  # 15 minutes tout juste
+    a = alerte("2026-12-09T17:39:48+00:00")
+    assert a.message == ("Aucune valeur du compteur depuis le mercredi 9 décembre à 18 h 39 : "
+                         "vérifiez le ZLinky et Zigbee2MQTT.")
+    assert alerte("2026-12-09T17:39:48+00:00", en_ligne=True) is None
+    # Rien reçu : le silence se compte depuis le démarrage de l'add-on
+    assert alerte(None) is None and alerte(None, MAINTENANT - timedelta(minutes=5)) is None
+    a = alerte(None, MAINTENANT - timedelta(minutes=20))
+    assert a.cle == "tic:2026-12-09" and "depuis le démarrage de l'add-on, le mercredi 9 décembre à 20 h 10" in a.message
+
+
 def test_appel_de_service():
     a = nt.Alerte("rouge:2026-12-10", "t", "m")
     assert nt.appel(nt.ConfigNotif.depuis({}), a) == (

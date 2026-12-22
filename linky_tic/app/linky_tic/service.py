@@ -59,7 +59,7 @@ NOMS_COULEURS = {"BLEU": "bleu", "BLANC": "blanc", "ROUGE": "rouge"}
 
 DECOUVERTE_RAPPEL = timedelta(hours=1)  # découverte MQTT republiée au moins à ce rythme, même inchangée
 DELAI_RETRAIT_MQTT = 3  # secondes
-TIC_SILENCE = timedelta(minutes=15)  # sans valeur du ZLinky depuis ce délai : TIC hors ligne
+TIC_SILENCE = nt.TIC_SILENCE
 
 
 def maintenant() -> datetime:
@@ -93,6 +93,7 @@ class Service:
         self._verrou_envoi = asyncio.Lock()
         self.import_en_cours = False
         self._verrou_calcul = asyncio.Lock()
+        self._demarrage = maintenant()
         self._aujourdhui_calcule: datetime | None = None  # dernier recalcul à la demande de la journée en cours
         self._grandeur_de = cfg.grandeur_de()
         self.quotidien_edf: dict = {}
@@ -1401,7 +1402,7 @@ class Service:
         etat = await self.base.lire_etat("notifications", {}) or {}
         envoyees: list[str] = etat.get("envoyees") or []
         contenu = await self.contenu_partage()
-        nouvelles = [a for a in nt.evaluer(cfg, contenu, aujourd_hui(), maintenant()) if a.cle not in envoyees]
+        nouvelles = [a for a in nt.evaluer(cfg, contenu, aujourd_hui(), maintenant(), self._demarrage) if a.cle not in envoyees]
         for a in nouvelles:
             await self._envoyer(cfg, a)
             envoyees.append(a.cle)
