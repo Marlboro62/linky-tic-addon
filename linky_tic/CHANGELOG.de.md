@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta10
+
+- **Warnung „ZLinky stumm“: keine Fehlalarme mehr.** Sie wird erst nach 15 Minuten ohne Wert vom Zähler gesendet: Ein Neustart von Home Assistant oder Mosquitto löst sie nicht mehr aus. Die angezeigte Uhrzeit ist jetzt die Pariser Zeit (sie ging ein bis zwei Stunden nach).
+
 ## 2.2.0-beta9
 
 - **Seite Appareils: Echter Verbrauch wird nicht mehr ausgelassen, wenn der Linky-Wert verspätet eintrifft.** Das Gerät wird jetzt auch mit dem Verbrauch des Hauses in der Stunde davor und danach verglichen.

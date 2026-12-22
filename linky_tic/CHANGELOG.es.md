@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta10
+
+- **Alerta «ZLinky mudo»: se acabaron las falsas alarmas.** Solo se envía tras 15 minutos sin ningún valor del contador: reiniciar Home Assistant o Mosquitto ya no la activa. La hora mostrada es ahora la de París (iba una o dos horas atrasada).
+
 ## 2.2.0-beta9
 
 - **Página Appareils: ya no se descarta un consumo real cuando la lectura del Linky llega con retraso.** El aparato se compara ahora también con el consumo de la casa en la hora anterior y en la siguiente.

@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta10
+
+- **“ZLinky silent” alert: no more false alarms.** It is only sent after 15 minutes without any value from the meter: restarting Home Assistant or Mosquitto no longer triggers it. The time shown is now Paris time (it was one or two hours behind).
+
 ## 2.2.0-beta9
 
 - **Appareils page: real consumption is no longer left out when the Linky reading is late.** The device is now also compared with the consumption of the house during the hour before and the hour after.
