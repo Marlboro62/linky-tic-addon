@@ -2,6 +2,12 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.1.0-beta1
+
+- **Optional password**: under **Système › État › Accès à l'interface**, protect access without Home Assistant (Docker, Proxmox, port 8100). Off by default; never asked from Home Assistant. If you use the YAML sensors, copy their text again after enabling it.
+- **Upcoming Tempo red days**: number of red days still to be drawn by the end of the month and the possible days, based on the CRE rules for winter 2026-2027 (6 red days by the end of December, 13 to 19 by the end of January…).
+- **Phone**: the État tab no longer overflows.
+
 ## 2.0.4
 
 - **YAML sensors without your meter number**: the text to copy no longer contains the PRM and can be shared safely. If you already pasted the old text, it keeps working. If you replace it, the sensors are created again: delete the old ones.
