@@ -515,6 +515,24 @@
       </div>
       <div id="nt-statut" class="etat-export"></div>
     </div>
+    <div class="carte">
+      <div class="entete-carte"><h2>🔒 Accès à l'interface</h2><span class="note" id="ac-etat"></span></div>
+      <p class="note">Mot de passe facultatif pour ouvrir Linky TIC <b>sans passer par Home Assistant</b> : Docker, Proxmox ou port 8100. Sans HTTPS, il circule en clair : gardez l'interface sur votre réseau local.
+        <span id="ac-ha" hidden>Ici, vous êtes passé par Home Assistant : aucun mot de passe ne vous sera demandé.</span></p>
+      <form id="f-acces" class="formulaire">
+        <input type="text" name="username" value="linky-tic" autocomplete="username" hidden>
+        <label id="ac-actuel" hidden>Mot de passe actuel <input type="password" name="actuel" autocomplete="current-password"></label>
+        <label>Nouveau mot de passe <input type="password" name="nouveau" autocomplete="new-password" required><span class="aide note">8 caractères au moins</span></label>
+        <label>Confirmation <input type="password" name="confirmation" autocomplete="new-password" required></label>
+      </form>
+      <div class="barre-outils" style="margin-top:10px">
+        <button form="f-acces">Enregistrer</button>
+        <button id="ac-retirer" class="secondaire" hidden>Retirer le mot de passe</button>
+        <button id="ac-quitter" class="secondaire" hidden>Se déconnecter</button>
+      </div>
+      <div id="ac-statut" class="etat-export" role="status"></div>
+      <p class="note" id="ac-oubli"></p>
+    </div>
     <div class="carte"><h2>Base de données</h2><div id="e-base" class="grille-infos"></div>
       <p><button id="e-import" class="secondaire">Réimporter tout l'historique de Home Assistant</button></p>
     </div>

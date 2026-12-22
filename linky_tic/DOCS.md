@@ -159,7 +159,12 @@ Cet accès est en lecture seule, sur le réseau local uniquement, sans SSL.
 
 **Comparateur d'offres de JC144** : l'onglet Courbe 30 min exporte un CSV `conso-courbe-30min_…` que le [comparateur](https://github.com/JC144/EDF_Simulateur_Prix) lit directement. Ne le renommez pas. Seuls les jours complets sont exportés.
 
-**Port 8100** : accès direct à l'interface, sans l'ingress de Home Assistant et **sans mot de passe** : la lecture seule des non-administrateurs ne s'y applique pas. Ne l'ouvrez que sur un réseau local de confiance.
+**Port 8100** : accès direct à l'interface, sans l'ingress de Home Assistant et sans mot de passe tant que vous n'en choisissez pas un : la lecture seule des non-administrateurs ne s'y applique pas. Ne l'ouvrez que sur un réseau local de confiance.
+
+**Mot de passe de l'interface** (facultatif, **Système › État › Accès à l'interface**) : il protège l'accès sans Home Assistant (port 8100, Docker, Proxmox). Il n'est jamais demandé quand vous ouvrez Linky TIC depuis Home Assistant. Une connexion dure 30 jours ; changer le mot de passe déconnecte les autres navigateurs. Après 5 erreurs, il faut attendre une minute. Sans HTTPS, le mot de passe circule en clair : n'exposez pas l'interface sur Internet.
+
+- **Capteurs YAML** : recopiez leur texte après avoir mis un mot de passe. Il contient alors une clé qui ne permet que de lire ces capteurs ; ne la partagez pas.
+- **Mot de passe oublié** : dans l'add-on, choisissez-en un autre depuis Home Assistant. Avec Docker ou Proxmox, supprimez `acces.json` du dossier `/data`, puis redémarrez Linky TIC.
 
 ## Mode démo
 

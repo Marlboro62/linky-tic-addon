@@ -14,6 +14,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 
 async function api(chemin, opts) {
   const r = await fetch(chemin, opts);
+  if (r.status === 401) location.reload();  // session expirée : page de connexion
   if (!r.ok) throw new Error((await r.text()) || r.statusText);
   return r.json();
 }
@@ -1212,6 +1213,37 @@ $("#f-prix").addEventListener("submit", async (ev) => {
 });
 
 /* ------------------------------------------------------------ état */
+/* ------------------------------------------------------------ mot de passe de l'interface */
+async function accesUI() {
+  const a = await api("api/acces"), f = $("#f-acces");
+  $("#ac-etat").textContent = a.actif ? "Mot de passe actif" : "Sans mot de passe";
+  $("#ac-actuel").hidden = !a.actif || a.home_assistant;
+  f.nouveau.minLength = a.minimum;
+  $("#ac-retirer").hidden = !a.actif;
+  $("#ac-quitter").hidden = !a.actif || a.home_assistant;
+  $("#ac-ha").hidden = !a.home_assistant;
+  $("#ac-oubli").hidden = !a.actif;
+  $("#ac-oubli").innerHTML = a.home_assistant ? "Mot de passe oublié ? Choisissez-en un autre ici, depuis Home Assistant."
+    : `Mot de passe oublié ? Supprimez le fichier <code>${esc(a.fichier)}</code>, puis redémarrez Linky TIC.`;
+}
+async function accesEnregistrer(nouveau) {
+  const f = $("#f-acces"), s = $("#ac-statut");
+  try {
+    const r = await api("api/acces", postJson({ actuel: f.actuel.value, nouveau }));
+    f.reset();
+    s.textContent = r.actif ? "Mot de passe enregistré. Les autres navigateurs devront se connecter. Avec les capteurs YAML, recopiez leur texte (onglet Exports) : il contient maintenant une clé de lecture."
+      : "Mot de passe retiré : l'interface est ouverte à tout votre réseau.";
+    await accesUI();
+  } catch (e) { s.textContent = e.message; }
+}
+$("#f-acces").addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  const f = ev.target;
+  if (f.nouveau.value !== f.confirmation.value) { $("#ac-statut").textContent = "Les deux mots de passe sont différents."; return; }
+  accesEnregistrer(f.nouveau.value);
+});
+$("#ac-retirer").addEventListener("click", () => { if (confirm("Retirer le mot de passe ? Tout votre réseau pourra ouvrir l'interface.")) accesEnregistrer(""); });
+$("#ac-quitter").addEventListener("click", async () => { await api("api/deconnexion", postJson({})); location.reload(); });
 async function notifUI() {
   const c = await api("api/notifications"), f = $("#f-notif");
   f.service.value = c.service; f.seuil_puissance.value = c.seuil_puissance; f.actif.checked = c.actif;
@@ -1237,6 +1269,7 @@ $("#nt-tester").onclick = async () => {
 };
 
 async function etat() {
+  accesUI().catch((e) => console.error(e));
   notifUI().catch((e) => console.error(e));
   await chargerEtat();
   const e = ETAT, ligne = (l, v) => `<div><span>${l}</span><span>${v ?? "—"}</span></div>`;

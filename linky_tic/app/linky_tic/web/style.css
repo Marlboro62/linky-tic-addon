@@ -352,3 +352,5 @@ body.lecture-seule .admin { display: none !important; }
 .ch-modes label { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border: 1px solid var(--bord); border-radius: 12px; background: var(--carte2); cursor: pointer; }
 .ch-modes label:has(:checked) { border-color: var(--accent); background: var(--accent-doux); } .ch-modes input { margin: 3px 0 0; flex: none; accent-color: var(--accent); }
 .ch-modes small { display: block; margin-top: 3px; color: var(--doux); font-size: 12px; } #ch-prefixe-l[hidden] { display: none; }
+#etat code { overflow-wrap: anywhere; } #etat input[type="file"] { max-width: 100%; }
+#ac-oubli[hidden], #ac-actuel[hidden], #f-acces input[hidden], #ac-retirer[hidden], #ac-quitter[hidden] { display: none; }
