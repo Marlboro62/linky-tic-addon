@@ -5,6 +5,7 @@ from collections import Counter
 from datetime import UTC, date, datetime, timedelta
 
 import aiohttp
+import pytest
 from aiohttp import web
 
 from linky_tic import exports as exp
@@ -153,7 +154,7 @@ def test_victoriametrics_recoit_chaque_point_une_seule_fois(monkeypatch):
         srv["statut_effacer"] = 204
         tout = await s.exporter("victoriametrics", complet=True)
         assert tout["resultat"] == "ok" and tout["lignes"] >= premier["lignes"] and max(cles().values()) == 1
-        assert srv["effacements"][-1] == ('{__name__=~"linky_tic_(jour|heure|courbe)_.+",db="linky",prm="12345678901234"}')
+        assert srv["effacements"][-1] == ('{__name__=~"linky_tic_(jour|heure|courbe)_.+",db="linky",prm=~"|12345678901234"}')
 
         # Autre base : elle reçoit tout l'historique
         await s.enregistrer_config_export("victoriametrics", {"url": srv["url"], "base": "autre", "actif": True})
@@ -177,3 +178,37 @@ def test_echec_d_export_enregistre(monkeypatch):
 
     e = asyncio.run(scenario())
     assert e["resultat"].startswith("échec") and not e.get("historique_envoye")  # l'historique sera renvoyé
+
+
+def test_numero_du_compteur_connu_avant_d_exporter(monkeypatch):
+    """Entité du PRM indisponible au démarrage : le dernier numéro lu sert, rien ne part sans numéro."""
+    monkeypatch.setattr(svc, "aujourd_hui", lambda: date(2026, 12, 8))
+
+    class SansPrm(FauxHA):
+        async def etats(self):
+            return [{**e, "state": "unavailable"} if e["entity_id"] == Config().entite("prm") else e for e in await super().etats()]
+
+    async def scenario(srv):
+        base = FausseBase()
+        config = {"url": srv["url"], "base": "linky", "actif": True}
+        s = svc.Service(Config(), base, FauxHA())
+        for t in exp.TYPES_EXPORT:
+            await s.enregistrer_config_export(t, config)
+            with pytest.raises(ValueError, match="pas encore lu"):  # Home Assistant arrêté
+                await s.exporter(t)
+        await s.demarrer()
+        assert (await s.exporter("victoriametrics"))["lignes"] > 30 and base.etat["prm_connu"] == "12345678901234"
+
+        s = svc.Service(Config(), base, SansPrm())  # redémarrage, entité indisponible
+        await s.demarrer()
+        assert s.prm == "12345678901234" and (await s.exporter("victoriametrics"))["lignes"] == 0
+        assert all("prm=12345678901234" in l for r in srv["requetes"] for l in r[3].splitlines())
+
+        s = svc.Service(Config(), FausseBase(), SansPrm())  # première installation : lu dès qu'il arrive
+        await s.demarrer()
+        assert s.prm is None
+        await s.sur_changement({"data": {"entity_id": Config().entite("prm"), "old_state": {"state": "unavailable"},
+                                         "new_state": {"state": "98765432109876", "last_changed": "2026-12-08T10:00:00+00:00"}}})
+        assert s.prm == "98765432109876" and s.base.etat["prm_connu"] == "98765432109876"
+
+    asyncio.run(_avec_serveur(scenario))

@@ -316,14 +316,27 @@ class Service:
                     puissance = s
         await self.charger_option()
         await self.noter_ngtf(self.instantane.get("ngtf", {}).get("etat"))
-        prm = self.instantane.get("prm", {}).get("etat")
-        if prm and str(prm).strip().isdigit() and not self._prm_saisi:
-            self.prm = str(prm).strip()
+        await self._noter_prm(self.instantane.get("prm", {}).get("etat"))
+        await self._reprendre_prm()
         if self.puissance_kva is None:
             self.puissance_kva = nombre(self.instantane.get("pref", {}).get("etat"))
         if puissance:
             await self._lire_teleinfo(puissance)
         self.noter(f"Compteur {self.prm or 'PRM inconnu'}, puissance souscrite {self.puissance_kva or '?'} kVA")
+
+    async def _noter_prm(self, valeur: Any) -> bool:
+        """Numéro lu sur le compteur, gardé en base pour les démarrages où l'entité n'est pas encore disponible."""
+        prm = str(valeur or "").strip()
+        if self._prm_saisi or not prm.isdigit() or prm == self.prm:
+            return False
+        self.prm = prm
+        await self.base.ecrire_etat("prm_connu", prm)
+        return True
+
+    async def _reprendre_prm(self) -> None:
+        """Entité indisponible au démarrage : dernier numéro connu, sinon les données partiraient sans numéro."""
+        if not self.prm:
+            self.prm = await self.base.lire_etat("prm_connu")
 
     async def initialiser_grille(self) -> None:
         """Première installation : pas de grille tant qu'aucune offre n'est choisie."""
@@ -422,6 +435,8 @@ class Service:
             self._noter_unite(g, nouvel["attributes"]["unit_of_measurement"])
         self._noter_tic(etat, nouvel.get("last_updated") or nouvel.get("last_changed"))
         self._par_teleinfo.discard(g)
+        if g == "prm" and await self._noter_prm(etat):
+            self.noter(f"Compteur {self.prm}")
         await self._traiter_valeur(g, etat, instant, (d.get("old_state") or {}).get("state"))
         if g == "sinsts":
             await self._lire_teleinfo(nouvel)
@@ -461,8 +476,7 @@ class Service:
             ancien = (self.instantane.get(g) or {}).get("etat")
             if ancien is not None and str(ancien) == str(etat):
                 continue
-            if g == "prm" and not self._prm_saisi and str(etat).strip().isdigit() and self.prm != str(etat).strip():
-                self.prm = str(etat).strip()
+            if g == "prm" and await self._noter_prm(etat):
                 self.noter(f"Compteur {self.prm} (Zigbee2MQTT)")
             # Zigbee2MQTT publie la valeur actuelle du compteur : la première aussi est fiable (pas de restauration)
             await self._traiter_valeur(g, etat, instant, ancien if ancien is not None else "")
@@ -1363,7 +1377,7 @@ class Service:
         try:  # Home Assistant ou ZLinky absent : la publication reprend quand même, avec ce qui est en base
             await asyncio.wait_for(self._pret.wait(), ATTENTE_PRET)
         except TimeoutError:
-            pass
+            await self._reprendre_prm()
         while True:
             attente = 300
             try:
@@ -1571,6 +1585,8 @@ class Service:
         c = await self.config_export(type_)
         if c.erreurs():
             raise ValueError("; ".join(c.erreurs()))
+        if not self.prm and not self._pret.is_set():
+            raise ValueError("Le numéro du compteur n'est pas encore lu : réessayez dans une minute")
         if type_ == "victoriametrics":
             async with self._verrou_export:  # envoi demandé pendant l'envoi automatique : pas de copie
                 return await self._exporter_une_fois(c, complet)
@@ -1655,6 +1671,8 @@ class Service:
     async def boucle_exports(self) -> None:
         while True:
             await asyncio.sleep(60)
+            if not self.prm and not self._pret.is_set():
+                continue  # Home Assistant arrêté : tout partirait sans numéro de compteur
             for t in exp.TYPES_EXPORT:
                 try:
                     c = await self.config_export(t)
