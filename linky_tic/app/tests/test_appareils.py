@@ -68,6 +68,13 @@ def test_faux_saut_ecarte():
     assert trou.plausible(h(MARDI, 12), 2.0) and not trou.plausible(h(MARDI, 12), 13.5)
 
 
+def test_releve_du_linky_en_retard():
+    """8 décembre 2026 : Linky presque à zéro à 10 h, rattrapé à 11 h ; la lessive de 10 h est bien réelle."""
+    ctx = contexte(maison={h(MARDI, 9): 0.179, h(MARDI, 10): 0.047, h(MARDI, 11): 1.366})
+    r = ap.par_jour(ctx, [(h(MARDI, 10), 0.348), (h(MARDI, 11), 6.34)], MARDI, MARDI, MERCREDI)
+    assert r["total_kwh"] == 0.348 and r["ecarte_kwh"] == 6.3
+
+
 def test_changement_d_heure():
     jour = date(2026, 10, 25)  # 25 heures
     debut = datetime.combine(jour, time(0), PARIS).astimezone(UTC)
