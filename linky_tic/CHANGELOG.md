@@ -2,6 +2,13 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 2.2.0-beta4
+
+- **Deux menus au choix** : en haut avec des onglets, ou à gauche avec toutes les pages visibles. Le bouton est à gauche de celui du thème, et chaque navigateur garde son choix.
+- **Pages réorganisées** : Accueil, Consommation, Budget, Tempo et réseau, Logement et Réglages. L'ancien onglet État est réparti dans Réglages : Compteur, Alertes, Données et sauvegardes, Accès.
+- **Pages plus courtes** : longs tableaux et réglages rares à déplier, comparatif limité au départ aux 15 offres les moins chères et à la vôtre.
+- **Téléphone** : les pages Bilan mensuel et Mon offre ne débordent plus.
+
 ## 2.2.0-beta3
 
 - **Étiquette énergie : eau chaude mesurée**. Si vous connaissez la consommation réelle de votre cumulus ou de votre ballon, saisissez-la en kWh par an : elle remplace l'estimation par occupant. Le champ est facultatif.

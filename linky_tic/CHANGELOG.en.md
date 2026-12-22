@@ -2,6 +2,13 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta4
+
+- **Two menus to choose from**: at the top with tabs, or on the left with every page visible. The button is to the left of the theme button, and each browser keeps its own choice.
+- **Reorganised pages**: Accueil, Consommation, Budget, Tempo et réseau, Logement and Réglages. The former État tab is now split within Réglages: Compteur, Alertes, Données et sauvegardes, Accès.
+- **Shorter pages**: long tables and rarely used settings are folded, and the comparison first shows the 15 cheapest offers plus yours.
+- **Phone**: the Bilan mensuel and Mon offre pages no longer overflow.
+
 ## 2.2.0-beta3
 
 - **Energy label: measured hot water**. If you know the actual consumption of your water heater, enter it in kWh per year: it replaces the per-occupant estimate. The field is optional.

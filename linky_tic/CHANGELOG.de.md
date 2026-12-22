@@ -2,6 +2,13 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta4
+
+- **Zwei Menüs zur Wahl**: oben mit Reitern oder links mit allen Seiten. Die Schaltfläche liegt links neben der für das Design, und jeder Browser behält seine Wahl.
+- **Neu geordnete Seiten**: Accueil, Consommation, Budget, Tempo et réseau, Logement und Réglages. Der frühere Reiter État ist nun in Réglages aufgeteilt: Compteur, Alertes, Données et sauvegardes, Accès.
+- **Kürzere Seiten**: Lange Tabellen und selten genutzte Einstellungen sind eingeklappt, der Vergleich zeigt zuerst die 15 günstigsten Angebote und Ihres.
+- **Smartphone**: Die Seiten Bilan mensuel und Mon offre laufen nicht mehr über den Rand.
+
 ## 2.2.0-beta3
 
 - **Energielabel: gemessenes Warmwasser**. Wenn Sie den tatsächlichen Verbrauch Ihres Warmwasserspeichers kennen, geben Sie ihn in kWh pro Jahr ein: Er ersetzt die Schätzung pro Bewohner. Das Feld ist optional.

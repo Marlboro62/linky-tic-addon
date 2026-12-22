@@ -2,6 +2,13 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta4
+
+- **Dos menús a elegir**: arriba con pestañas, o a la izquierda con todas las páginas visibles. El botón está a la izquierda del botón del tema, y cada navegador guarda su elección.
+- **Páginas reorganizadas**: Accueil, Consommation, Budget, Tempo et réseau, Logement y Réglages. La antigua pestaña État se reparte ahora en Réglages: Compteur, Alertes, Données et sauvegardes, Accès.
+- **Páginas más cortas**: las tablas largas y los ajustes poco usados se despliegan, y el comparador muestra primero las 15 ofertas más baratas y la tuya.
+- **Teléfono**: las páginas Bilan mensuel y Mon offre ya no se desbordan.
+
 ## 2.2.0-beta3
 
 - **Etiqueta energética: agua caliente medida**. Si conoces el consumo real de tu termo, introdúcelo en kWh al año: sustituye la estimación por ocupante. El campo es opcional.
