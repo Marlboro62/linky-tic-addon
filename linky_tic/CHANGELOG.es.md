@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta2
+
+- **Etiqueta energética: estufa de parafina (queroseno)**, como calefacción principal o de apoyo, con la cantidad en litros al año. La página recuerda que un DPE real no tiene en cuenta una estufa portátil y usa la calefacción instalada.
+
 ## 2.2.0-beta1
 
 - **Etiqueta energética estimada** (**Mes données › Étiquette énergie**): una nota de A a G según tus últimos 12 meses de consumo, la superficie, la calefacción (eléctrica, bomba de calor, leña, gas, gasóleo…) y el agua caliente. Usa la escala oficial del DPE francés, pero **no es un DPE**.

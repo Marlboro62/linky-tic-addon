@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta2
+
+- **Energy label: paraffin (kerosene) heater**, as main or backup heating, with the amount in litres per year. The page reminds you that a real DPE ignores a portable heater and uses the installed heating.
+
 ## 2.2.0-beta1
 
 - **Estimated energy label** (**Mes données › Étiquette énergie**): an A to G rating from your last 12 months of consumption, floor area, heating (electric, heat pump, wood, gas, oil…) and hot water. It uses the official French DPE scale, but **it is not a DPE**.
