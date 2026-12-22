@@ -106,6 +106,7 @@ En bref :
 | **Jours** | Détail par jour, par couleur et par tarif, exportable en CSV |
 | **Courbe 30 min** | Courbe de charge du Linky (CCASN), avec un export pour le **comparateur d'offres de JC144** |
 | **Puissance max** | Puissance max de chaque jour et son heure, comparée à la puissance souscrite |
+| **🏠 Étiquette énergie** | Note estimée de A à G d'après votre consommation réelle, votre surface, votre chauffage (électrique, bois, gaz, fioul…) et votre eau chaude. **Ce n'est pas un DPE** |
 | **☀️ Production** | Si le compteur injecte (panneaux solaires) : production par jour, mois et **année de contrat**, et **revenu du rachat EDF OA** d'après vos tarifs datés |
 | **Contrat** | Choix du fournisseur, de l'offre et de la puissance dans le catalogue, avec tout l'historique des prix et des abonnements, ou saisie manuelle des prix d'une facture (TTC ou HT) |
 | **Comparatif** | Votre consommation réelle chiffrée au prix actuel de **chaque offre du catalogue** (Base, HC/HP, Tempo, EJP, week-end, saisonnières, Flex), abonnement compris, puis classée de la moins chère à la plus chère. **Votre offre est située dans le classement**, avec l'écart sur la période et **par mensualité** |
@@ -494,6 +495,7 @@ ZLinky ──► Zigbee2MQTT ou ZHA ──► entités HA ──► API WebSocke
 | `prix.py` | Grilles de prix datées : prix en vigueur chaque jour |
 | `import_edf.py` | Lecture de l'archive EDF et reconstruction des index |
 | `import_enedis.py` | Lecture des fichiers journaliers Enedis (.xlsx, .csv) |
+| `logement.py` | Étiquette énergie estimée du logement (barème du DPE) |
 | `production.py` | Production injectée par jour et revenu du contrat de rachat (EDF OA) |
 | `mqtt_export.py` | Export MQTT : topics, publication, lecture des messages conservés |
 | `capteurs.py` | Capteurs Home Assistant sans MQTT : écriture directe et configuration YAML |

@@ -30,6 +30,7 @@
   <symbol id="i-courbe" viewBox="0 0 24 24"><path d="M2 12h4l3-9 6 18 3-9h4"/></symbol>
   <symbol id="i-puissance" viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.3 19a10 10 0 1 1 17.4 0"/></symbol>
   <symbol id="i-soleil" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-logement" viewBox="0 0 24 24"><path d="m3 11 9-8 9 8M5 9.5V21h14V9.5M10 21v-6h4v6"/></symbol>
   <symbol id="i-prix" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></symbol>
   <symbol id="i-comparatif" viewBox="0 0 24 24"><path d="M5 20v-7M12 20V4M19 20v-11"/></symbol>
   <symbol id="i-offres" viewBox="0 0 24 24"><path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z"/><path d="M7.5 7.5h.01"/></symbol>
@@ -63,6 +64,7 @@
       <button data-onglet="jours"><svg class="ic" aria-hidden="true"><use href="#i-jours"/></svg><span>Jours</span></button>
       <button data-onglet="courbe"><svg class="ic" aria-hidden="true"><use href="#i-courbe"/></svg><span>Courbe 30 min</span></button>
       <button data-onglet="puissance"><svg class="ic" aria-hidden="true"><use href="#i-puissance"/></svg><span>Puissance max</span></button>
+      <button data-onglet="logement"><svg class="ic" aria-hidden="true"><use href="#i-logement"/></svg><span>Étiquette énergie</span></button>
       <button data-onglet="production" id="nav-production" hidden><svg class="ic" aria-hidden="true"><use href="#i-soleil"/></svg><span>Production</span></button>
     </div>
   </div>
@@ -239,6 +241,33 @@
         <label>au <input type="date" id="jc-fin"></label>
         <button id="jc-telecharger">Télécharger le CSV</button> <span class="note" id="jc-msg"></span>
       </div>
+    </div>
+  </section>
+
+  <section id="logement" class="onglet">
+    <div class="carte">
+      <div class="entete-carte"><h2>🏠 Étiquette énergie estimée</h2><span class="note" id="lg-periode"></span></div>
+      <div id="lg-resultat"><p class="note">Calcul…</p></div>
+      <p class="note"><b>Ce n'est pas un DPE</b> et cette estimation n'a aucune valeur officielle. Un DPE se calcule sur le bâti, pas sur vos factures. Ici, la note dépend aussi de vos habitudes : absences, température choisie, douceur de l'hiver.</p>
+    </div>
+    <div class="carte" id="lg-detail" hidden></div>
+    <div class="carte admin">
+      <h2>Mon logement</h2>
+      <form id="f-logement" class="formulaire">
+        <label>Surface habitable (m²) <input name="surface" inputmode="decimal" required></label>
+        <label>Occupants <input name="personnes" inputmode="numeric" placeholder="2"><span class="aide note">Sert à estimer l'eau chaude électrique</span></label>
+        <label>Chauffage principal <select name="chauffage" required><option value="">Choisir…</option><option value="electrique">Électrique : radiateurs, plancher</option><option value="pac">Pompe à chaleur</option><option value="buches">Bois : bûches</option><option value="granules">Bois : granulés</option><option value="gaz">Gaz naturel</option><option value="fioul">Fioul</option><option value="gpl">Propane ou butane</option><option value="reseau">Réseau de chaleur</option></select></label>
+        <label>Chauffage d'appoint <select name="appoint"><option value="">Aucun</option><option value="electrique">Électrique : radiateurs, plancher</option><option value="pac">Pompe à chaleur</option><option value="buches">Bois : bûches</option><option value="granules">Bois : granulés</option><option value="gaz">Gaz naturel</option><option value="fioul">Fioul</option><option value="gpl">Propane ou butane</option><option value="reseau">Réseau de chaleur</option></select></label>
+        <label>Eau chaude <select name="eau" required><option value="">Choisir…</option><option value="cumulus">Cumulus électrique</option><option value="thermodynamique">Ballon thermodynamique</option><option value="solaire">Solaire, appoint électrique</option><option value="buches">Bois : bûches</option><option value="granules">Bois : granulés</option><option value="gaz">Gaz naturel</option><option value="fioul">Fioul</option><option value="gpl">Propane ou butane</option><option value="reseau">Réseau de chaleur</option></select></label>
+        <label data-q="buches" hidden>Bûches (stères par an) <input name="q_buches" inputmode="decimal"><span class="aide note">Un stère : environ 1 600 kWh</span></label><label data-q="granules" hidden>Granulés (kg par an) <input name="q_granules" inputmode="decimal"><span class="aide note">Un sac : 15 kg ; une tonne : 1 000 kg</span></label><label data-q="gaz" hidden>Gaz naturel (kWh par an) <input name="q_gaz" inputmode="decimal"><span class="aide note">Total annuel de vos factures</span></label><label data-q="fioul" hidden>Fioul (litres par an) <input name="q_fioul" inputmode="decimal"><span class="aide note">Un plein ne vaut pas forcément un an</span></label><label data-q="gpl" hidden>Propane ou butane (kg par an) <input name="q_gpl" inputmode="decimal"><span class="aide note">Une bouteille : 13 kg en général</span></label><label data-q="reseau" hidden>Réseau de chaleur (kWh par an) <input name="q_reseau" inputmode="decimal"><span class="aide note">D'après vos charges</span></label>
+        <label data-q="reseau" hidden>CO₂ du réseau (g par kWh) <input name="co2_reseau" inputmode="decimal"><span class="aide note">Facultatif : indiqué par votre réseau de chaleur</span></label>
+        <label>Véhicule électrique, piscine… (kWh par an) <input name="a_retirer" inputmode="decimal" placeholder="0"><span class="aide note">Hors DPE : ne compte pas dans la note</span></label>
+        <div class="ligne-cases" style="grid-column:1/-1">
+          <label><input type="checkbox" name="climatisation"> Climatisation l'été</label>
+          <label><input type="checkbox" name="montagne"> Plus de 800 m d'altitude, en zone H1b, H1c ou H2d</label>
+        </div>
+        <div class="barre-outils" style="grid-column:1/-1"><button type="submit">Enregistrer</button> <span class="note" id="lg-msg" role="status"></span></div>
+      </form>
     </div>
   </section>
 

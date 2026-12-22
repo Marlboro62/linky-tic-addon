@@ -1159,6 +1159,62 @@ $("#f-rachat").onsubmit = async (ev) => {
   } catch (e) { $("#rachat-msg").textContent = e.message; }
 };
 
+/* ------------------------------------------------------------ étiquette énergie estimée du logement */
+async function logement(donnees) {
+  const d = donnees || await api("api/logement"), l = d.logement, e = d.etiquette;
+  const f = $("#f-logement");
+  if (l) {
+    for (const k of ["surface", "personnes", "chauffage", "appoint", "eau", "a_retirer", "co2_reseau"]) f[k].value = l[k] == null ? "" : typeof l[k] === "number" ? String(l[k]).replace(".", ",") : l[k];
+    for (const k of Object.keys(d.energies)) f[`q_${k}`].value = l.quantites[k] == null ? "" : String(l.quantites[k]).replace(".", ",");
+    f.climatisation.checked = l.climatisation; f.montagne.checked = l.montagne;
+  }
+  logementQuantites();
+  $("#lg-periode").textContent = d.debut && l ? `du ${dateFr(d.debut)} au ${dateFr(d.fin)}` : "";
+  const R = $("#lg-resultat"), D = $("#lg-detail");
+  D.hidden = !d.usages;
+  if (d.statut === "a_saisir") R.innerHTML = "<p>Décrivez votre logement ci-dessous : surface, chauffage et eau chaude. La note est calculée avec vos 12 derniers mois de consommation.</p>";
+  else if (d.statut === "historique") R.innerHTML = `<p>Il faut un an de relevés répartis sur tous les mois : vous avez ${d.jours} jours sur les 365 derniers, ${d.jours_min} sont nécessaires. Vous pouvez importer votre historique EDF ou Enedis (Système › État).</p>`;
+  else if (d.statut === "quantites") R.innerHTML = `<p>Indiquez la quantité annuelle de : <b>${d.manque.map(esc).join(", ")}</b>. Sans elle, la note serait trop bonne.</p>`;
+  else {
+    const lettres = "ABCDEFG", s = d.seuils.energie;
+    const plage = (i) => (i === 0 ? `moins de ${nf(s[0], 0)}` : i === 6 ? `${nf(s[5], 0)} et plus` : `${nf(s[i - 1], 0)} à ${nf(s[i], 0)}`);
+    R.innerHTML = `<div class="lg-haut"><div class="lg-echelle" role="img" aria-label="Classe estimée ${e.classe}">`
+      + [...lettres].map((x, i) => `<div class="lg-cl lg-${x}${x === e.classe ? " ici" : ""}" style="width:${38 + i * 9}%"><b>${x}</b><span>${plage(i)}</span></div>`).join("")
+      + `<div class="note">kWh d'énergie primaire par m² et par an${l.surface <= 40 ? " · barème des petites surfaces" : ""}</div></div>`
+      + `<div class="tuiles">`
+      + `<div class="tuile"><div class="l">Classe estimée</div><div class="v"><span class="lg-lettre lg-${e.classe}">${e.classe}</span></div><div class="s">${e.classe_climat && e.classe_climat > e.classe_energie ? "à cause du CO₂" : "usages d'un DPE seulement"}</div></div>`
+      + `<div class="tuile"><div class="l">Énergie · ${e.classe_energie}</div><div class="v">${nf(e.energie_m2, 0)}<small>kWh/m²</small></div><div class="s">énergie primaire, par an</div></div>`
+      + `<div class="tuile"><div class="l">CO₂${e.classe_climat ? ` · ${e.classe_climat}` : ""}</div><div class="v">${e.co2_m2 == null ? "—" : nf(e.co2_m2, 0)}<small>kg/m²</small></div><div class="s">${e.co2_m2 == null ? "CO₂ du réseau de chaleur à saisir" : "par an"}</div></div>`
+      + `<div class="tuile"><div class="l">Tout compris · ${d.tout_compris.classe}</div><div class="v">${nf(d.tout_compris.energie_m2, 0)}<small>kWh/m²</small></div><div class="s">avec électroménager, cuisson…</div></div>`
+      + `</div></div>`
+      + (d.prochain && d.prochain.energie_m2 !== e.energie_m2 ? `<p>📅 Au ${dateFr(d.prochain.le)}, le coefficient de l'électricité passe de ${nf(d.coefficient, 1)} à ${nf(d.prochain.coefficient, 1)} : à consommation égale, vous ${d.prochain.classe === e.classe ? "resteriez en" : "passeriez en"} <b>${d.prochain.classe}</b> (${nf(d.prochain.energie_m2, 0)} kWh/m²).</p>` : "");
+  }
+  if (!d.usages) return;
+  const u = d.usages, noms = { chauffage: "Chauffage électrique", eau: "Eau chaude électrique", froid: "Climatisation", eclairage: "Éclairage", auxiliaires: "Ventilation, pompes", autres: "Autres : électroménager, cuisson…" };
+  const elec = ["electrique", "pac"].includes(l.chauffage) || ["electrique", "pac"].includes(l.appoint);
+  D.innerHTML = `<h2>Où va votre électricité (estimation)</h2><p class="note">${nf(d.electricite, 0)} kWh mesurés sur un an. Le Linky ne distingue pas les usages : le chauffage est ce que vous consommez en plus d'une journée d'été, l'eau chaude dépend du nombre d'occupants, l'éclairage et la ventilation de la surface.</p>`
+    + `<div class="lg-usages">` + Object.entries(noms).filter(([k]) => u[k] > 0).map(([k, n]) => `<div><span>${n}${k === "autres" ? " <i class=\"note\">(hors note)</i>" : ""}</span><span class="piste"><i style="width:${(100 * u[k]) / Math.max(1, d.electricite)}%"${k === "autres" ? " class=\"hors\"" : ""}></i></span><b>${nf(u[k], 0)} kWh</b></div>`).join("") + "</div>"
+    + (d.combustibles.some((c) => c.quantite) ? `<p>Autres énergies : ${d.combustibles.filter((c) => c.quantite).map((c) => `${esc(c.nom)} ${nf(c.quantite, c.quantite % 1 ? 1 : 0)} ${c.unite} (${nf(c.kwh, 0)} kWh)`).join(" · ")}.</p>` : "")
+    + (!elec && d.supplement_hiver > 0.2 * d.electricite ? `<p>💡 Votre électricité augmente de ${nf(d.supplement_hiver, 0)} kWh hors été, sans chauffage électrique déclaré. Avez-vous un appoint électrique ?</p>` : "")
+    + (d.annees.length ? `<div class="tableau-defile"><table><thead><tr><th>Année</th><th>Électricité</th><th>dont chauffage</th><th>kWh/m² mesurés</th>${d.annees[0].classe ? "<th>Classe estimée</th>" : ""}</tr></thead><tbody>`
+      + d.annees.map((a) => `<tr><td>${a.annee}</td><td>${nf(a.electricite, 0)} kWh</td><td>${nf(a.chauffage, 0)} kWh</td><td>${nf(a.kwh_m2, 1)}</td>${a.classe ? `<td><span class="lg-lettre lg-${a.classe}">${a.classe}</span> ${nf(a.energie_m2, 0)}</td>` : ""}</tr>`).join("")
+      + `</tbody></table></div><p class="note">Années calculées avec le logement et le coefficient actuels, pour rester comparables.</p>` : "");
+}
+function logementQuantites() {  // seules les énergies choisies demandent une quantité
+  const f = $("#f-logement"), choix = [f.chauffage.value, f.appoint.value, f.eau.value];
+  f.querySelectorAll("[data-q]").forEach((x) => { x.hidden = !choix.includes(x.dataset.q); });
+}
+$("#f-logement").addEventListener("change", logementQuantites);
+$("#f-logement").onsubmit = async (ev) => {
+  ev.preventDefault();
+  const f = ev.target, v = { quantites: {} };
+  for (const k of ["surface", "personnes", "chauffage", "appoint", "eau", "a_retirer", "co2_reseau"]) v[k] = f[k].value;
+  f.querySelectorAll("[name^=q_]").forEach((x) => { v.quantites[x.name.slice(2)] = x.value; });
+  v.climatisation = f.climatisation.checked; v.montagne = f.montagne.checked;
+  try { await logement(await api("api/logement", postJson(v))); $("#lg-msg").textContent = "Enregistré."; $("#lg-resultat").scrollIntoView({ behavior: "smooth", block: "center" }); }
+  catch (e) { $("#lg-msg").textContent = e.message; }
+};
+
 /* ------------------------------------------------------------ prix */
 async function prix() {
   contratUI().catch((e) => console.error(e));
@@ -1398,7 +1454,7 @@ $("#cf-enregistrer").onclick = async () => {
   if (r.ok) setTimeout(() => location.reload(), 8000);
 };
 
-const VUES = { production, accueil, conso, mois, offres, comparatif: comparatifVue, reseau: reseauVue, exports: exportsVue, jours, courbe, puissance, prix, etat, config };
+const VUES = { production, logement, accueil, conso, mois, offres, comparatif: comparatifVue, reseau: reseauVue, exports: exportsVue, jours, courbe, puissance, prix, etat, config };
 function ouvrir(nom) {
   if (ETAT?.lecture_seule && $(`nav [data-onglet="${nom}"]`)?.classList.contains("admin")) nom = "accueil";
   document.querySelectorAll("nav [data-onglet]").forEach((b) => b.classList.toggle("actif", b.dataset.onglet === nom));

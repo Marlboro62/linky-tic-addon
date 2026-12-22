@@ -31,6 +31,7 @@ from . import source_mqtt as smq
 from . import puissance as pu
 from . import rte
 from . import signaux as sg
+from . import logement as lg
 from . import sauvegarde as sv
 from .catalogue_offres import valider
 from .format_carte import attributs_jour, construire_attributs
@@ -925,6 +926,17 @@ class Service:
         self._production_cache = None
         self.noter(f"Contrat de rachat enregistré ({len(contrat.tarifs)} tarif(s))")
         return contrat.en_dict()
+
+    # ------------------------------------------------------------------ étiquette énergie estimée du logement
+
+    async def logement(self) -> dict[str, Any]:
+        auj = aujourd_hui()
+        return lg.bilan(await self.base.lire_etat("logement"), await self.base.jours(date(auj.year - 10, 1, 1), auj), auj)
+
+    async def enregistrer_logement(self, donnees: dict) -> dict[str, Any]:
+        await self.base.ecrire_etat("logement", lg.valider(donnees))
+        self.noter("Description du logement enregistrée")
+        return await self.logement()
 
     async def contenu_mqtt(self) -> dict[str, Any]:
         """Toutes les informations publiées, par sous-topic."""

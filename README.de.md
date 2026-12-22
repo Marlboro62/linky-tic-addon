@@ -108,6 +108,7 @@ Kurz gesagt:
 | **Jours** (Tage) | Tagesdetails je Farbe und Tarif, als CSV exportierbar |
 | **Courbe 30 min** (30-Min-Kurve) | Lastkurve des Linky (CCASN), mit Export für den **Tarifvergleicher von JC144** |
 | **Puissance max** (Höchstleistung) | Höchstleistung jedes Tages mit Uhrzeit, im Vergleich zur Vertragsleistung |
+| **🏠 Étiquette énergie** (Energielabel) | Geschätzte Note von A bis G aus deinem tatsächlichen Verbrauch, der Wohnfläche, der Heizung (Strom, Holz, Gas, Öl…) und dem Warmwasser. **Kein offizieller DPE** |
 | **☀️ Production** (Erzeugung) | Wenn der Zähler einspeist (Solaranlage): Erzeugung pro Tag, Monat und **Vertragsjahr** sowie **Einnahmen aus der EDF-OA-Vergütung** nach deinen datierten Tarifen |
 | **Contrat** (Vertrag) | Auswahl von Anbieter, Tarif und Leistung aus dem Katalog, mit der gesamten Preis- und Grundpreishistorie, oder manuelle Eingabe der Rechnungspreise (brutto oder netto) |
 | **Comparatif** (Vergleich) | Dein tatsächlicher Verbrauch zum aktuellen Preis **jedes Katalogtarifs** (Base, Neben-/Hauptzeit, Tempo, EJP, Wochenende, saisonal, Flex), Grundpreis inklusive, vom günstigsten zum teuersten sortiert. **Dein Tarif wird in der Rangliste eingeordnet**, mit der Differenz über den Zeitraum und **pro Abschlag** |
@@ -496,6 +497,7 @@ ZLinky ──► Zigbee2MQTT oder ZHA ──► HA-Entitäten ──► WebSocke
 | `prix.py` | Datierte Preistabellen: an jedem Tag gültiger Preis |
 | `import_edf.py` | Lesen des EDF-Archivs und Rekonstruktion der Zählerstände |
 | `import_enedis.py` | Lesen der täglichen Enedis-Dateien (.xlsx, .csv) |
+| `logement.py` | Geschätztes Energielabel der Wohnung (französische DPE-Skala) |
 | `production.py` | Täglich eingespeiste Erzeugung und Einnahmen aus dem Abnahmevertrag (EDF OA) |
 | `mqtt_export.py` | MQTT-Export: Topics, Veröffentlichung, Lesen gespeicherter Nachrichten |
 | `exports.py`, `jc144.py` | Line Protocol (InfluxDB, VictoriaMetrics), CSV für JC144 |

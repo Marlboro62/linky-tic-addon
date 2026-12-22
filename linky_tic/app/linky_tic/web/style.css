@@ -354,3 +354,15 @@ body.lecture-seule .admin { display: none !important; }
 .ch-modes small { display: block; margin-top: 3px; color: var(--doux); font-size: 12px; } #ch-prefixe-l[hidden] { display: none; }
 #etat code { overflow-wrap: anywhere; } #etat input[type="file"] { max-width: 100%; }
 #ac-oubli[hidden], #ac-actuel[hidden], #f-acces input[hidden], #ac-retirer[hidden], #ac-quitter[hidden] { display: none; }
+
+/* Étiquette énergie estimée */
+.lg-haut { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(0, 2fr); gap: 20px; align-items: center; margin: 10px 0; }
+.lg-haut .tuiles { margin: 0; } .lg-echelle { display: grid; gap: 4px; }
+.lg-cl { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 12px; border-radius: 6px; color: #10130d; font-size: 12px; opacity: .65; }
+.lg-cl.ici { opacity: 1; outline: 3px solid var(--texte); outline-offset: 1px; font-size: 14px; font-weight: 700; }
+.lg-A { background: #1fae7d; } .lg-B { background: #62bd63; } .lg-C { background: #a5cc74; } .lg-D { background: #f4e70f; } .lg-E { background: #f0b50f; } .lg-F { background: #eb8235; } .lg-G { background: #ec6a5c; }
+.lg-lettre { display: inline-block; min-width: 1.6em; padding: 0 .35em; border-radius: 6px; color: #10130d; font-weight: 800; text-align: center; }
+.lg-usages { display: grid; gap: 8px; margin: 12px 0; } .lg-usages > div { display: grid; grid-template-columns: minmax(150px, 240px) 1fr 90px; gap: 12px; align-items: center; }
+.lg-usages .piste { height: 10px; border-radius: 5px; background: var(--bord); overflow: hidden; } .lg-usages .piste i { display: block; height: 100%; background: var(--accent); } .lg-usages .piste i.hors { background: var(--doux); }
+.lg-usages b { text-align: right; white-space: nowrap; } #f-logement label[hidden] { display: none; }
+@media (max-width: 760px) { .lg-haut { grid-template-columns: 1fr; } .lg-usages > div { grid-template-columns: 1fr auto; } .lg-usages .piste { grid-column: 1 / -1; grid-row: 2; } }
