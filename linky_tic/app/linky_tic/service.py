@@ -19,7 +19,8 @@ from .config import AVEC_STATISTIQUES, NUMERIQUES, TEXTES, Config
 from .db import Base
 from .decoupage import bornes_jour, jour_local, nettoyer
 from .ha import ClientHA, ErreurHA
-from .historique import etats_avec_restauration, facteur_unite, nombre, releves_historique, releves_statistiques
+from .historique import (etats_avec_restauration, facteur_unite, nombre, releves_historique, releves_statistiques,
+                         sans_ephemeres)
 from . import exports as exp
 from . import import_edf
 from . import import_enedis
@@ -112,6 +113,7 @@ class Service:
         self._pret = asyncio.Event()  # compteur et relevés lus : avant, l'export MQTT partirait sans numéro de PRM
         self._reveil_cycle, self._reveil_mqtt = asyncio.Event(), asyncio.Event()  # publier sans attendre l'échéance
         self._tache_reveil: asyncio.Task | None = None
+        self._verrou_export = asyncio.Lock()
         self._mqtt_envoyes: deque[str] = deque(maxlen=20)  # dates des « etat » publiés par cet add-on
         self._mqtt_vu: str | None = None  # date du dernier « etat » lu sur le broker
         self._mqtt_cible: tuple | None = None
@@ -171,13 +173,15 @@ class Service:
     async def reconstruire_couleurs(self, depuis: date | None = None) -> int:
         """Couleurs du compteur recalculées depuis tous les STGE et LTARF enregistrés : pour chaque jour Tempo, la
         couleur la plus souvent lue (couleur du jour, sinon couleur annoncée la veille, sinon LTARF), hors des
-        minutes autour de 6 h. Une valeur isolée (périmée, ou lue juste au changement de jour) ne l'emporte plus.
+        minutes autour de 6 h. Une valeur isolée (périmée, ou lue juste au changement de jour) ne l'emporte plus ; à
+        égalité, la dernière lue l'emporte.
         Retour : nombre de jours dont la couleur change."""
         jour: dict[date, Counter] = defaultdict(Counter)
         veille: dict[date, Counter] = defaultdict(Counter)
         ltarf: dict[date, Counter] = defaultdict(Counter)
+        derniere: dict[tuple[str, date], str] = {}
         a_partir = bornes_jour(depuis - timedelta(days=1))[0] if depuis else None
-        for instant, v in await self.base.textes("stge", a_partir):
+        for instant, v in sans_ephemeres(await self.base.textes("stge", a_partir)):
             if pres_du_changement_de_jour(instant):
                 continue
             s = decoder_stge(v)
@@ -186,18 +190,22 @@ class Service:
             jt = jour_tempo(instant)
             if s.couleur_jour:
                 jour[jt][s.couleur_jour] += 1
+                derniere["jour", jt] = s.couleur_jour
             if s.couleur_demain:
                 veille[jt + timedelta(days=1)][s.couleur_demain] += 1
-        for instant, v in await self.base.textes("ltarf", a_partir):
+                derniere["veille", jt + timedelta(days=1)] = s.couleur_demain
+        for instant, v in sans_ephemeres(await self.base.textes("ltarf", a_partir)):
             ct = lire_ltarf(v)
             if ct and not pres_du_changement_de_jour(instant):
                 ltarf[jour_tempo(instant)][ct[0]] += 1
+                derniere["ltarf", jour_tempo(instant)] = ct[0]
         nouvelles: dict[date, tuple[str, str]] = {}
         for j in set(jour) | set(veille) | set(ltarf):
             if depuis and j < depuis:
                 continue
-            votes, source = (jour[j], "stge") if jour[j] else (veille[j], "stge") if veille[j] else (ltarf[j], "ltarf")
-            nouvelles[j] = (votes.most_common(1)[0][0], source)
+            nom, votes = next((n, d[j]) for n, d in (("jour", jour), ("veille", veille), ("ltarf", ltarf)) if d[j])
+            gagnante = max(votes, key=lambda c: (votes[c], c == derniere[nom, j]))
+            nouvelles[j] = (gagnante, "ltarf" if nom == "ltarf" else "stge")
         if not nouvelles:
             return 0
         avant = await self.base.couleurs(min(nouvelles), max(nouvelles))
@@ -1563,6 +1571,9 @@ class Service:
         c = await self.config_export(type_)
         if c.erreurs():
             raise ValueError("; ".join(c.erreurs()))
+        if type_ == "victoriametrics":
+            async with self._verrou_export:  # envoi demandé pendant l'envoi automatique : pas de copie
+                return await self._exporter_une_fois(c, complet)
         etats = await self.etat_exports()
         e = etats.get(type_) or {}
         auj = aujourd_hui()
@@ -1589,6 +1600,56 @@ class Service:
             self.noter(f"Export {type_} en échec : {err}", "warning")
         etats[type_] = e
         await self.base.ecrire_etat("exports_etat", etats)
+        return e
+
+    async def _exporter_une_fois(self, c: exp.ConfigExport, complet: bool) -> dict:
+        """VictoriaMetrics garde toutes les copies d'un point : chaque point part une seule fois, quand il est terminé.
+        `complet` : les séries de ce compteur sont effacées, puis tout l'historique est renvoyé."""
+        etats = await self.etat_exports()
+        e = dict(etats.get(c.type) or {})
+        cible = f"{c.url}|{c.base}|{self.prm or ''}"
+        if e.get("cible", cible) != cible:
+            jusqua: dict[str, str] = {}  # autre serveur, base ou compteur : tout l'historique
+        elif "jusqua" in e:
+            jusqua = dict(e["jusqua"])
+        else:  # avant la 2.2.0, les 3 derniers jours étaient renvoyés à chaque fois : reprise après le dernier envoi
+            jusqua = dict.fromkeys(c.donnees, e["dernier"]) if e.get("historique_envoye") and e.get("dernier") else {}
+
+        async def noter(**champs: Any) -> None:
+            e.update(champs, dernier=maintenant().isoformat(), cible=cible, jusqua=jusqua)
+            etats[c.type] = e
+            await self.base.ecrire_etat("exports_etat", etats)
+
+        # Sans relevé récent (Home Assistant arrêté), les points suivants attendent le rattrapage
+        derniers = [r[0] for g in (*self.correspondance, "east") if (r := await self.base.dernier_releve(g))]
+        dernier = min(maintenant(), max(derniers)) if derniers else None
+        premier = await self.base.premier_jour()
+        n, depuis = 0, aujourd_hui()
+        try:
+            async with aiohttp.ClientSession() as s:
+                if complet and premier and dernier:
+                    await exp.effacer(s, c, self.prm or "")
+                    for d in c.donnees:
+                        jusqua.pop(d, None)
+                    await noter(resultat="échec : envoi interrompu", lignes=0)  # remplacé à la fin de l'envoi
+                for d in c.donnees if premier and dernier else ():
+                    apres = datetime.fromisoformat(jusqua[d]) if d in jusqua else None
+                    limite = dernier - exp.ATTENTE[d]
+                    if apres and limite <= apres:
+                        continue
+                    debut = apres.astimezone(PARIS).date() - timedelta(days=1) if apres else premier
+                    d0, d1 = exp.jour_depuis(debut), exp.jour_depuis(aujourd_hui() + timedelta(days=1))
+                    points = (await self.base.jours(debut, aujourd_hui()) if d == "jours" else
+                              await self.base.horaires(d0, d1) if d == "heures" else await self.base.courbe(d0, d1))
+                    lignes = {"jours": exp.lignes_jours, "heures": exp.lignes_heures, "courbe": exp.lignes_courbe}[d](
+                        exp.selection(d, points, apres, limite), self.prm or "")
+                    n += await exp.envoyer(s, c, lignes)
+                    depuis = min(depuis, apres.astimezone(PARIS).date() if apres else premier)
+                    jusqua[d] = limite.isoformat()
+            await noter(resultat="ok", lignes=n, depuis=depuis.isoformat(), historique_envoye=True)
+        except Exception as err:  # noqa: BLE001
+            await noter(resultat=f"échec : {err}")
+            self.noter(f"Export {c.type} en échec : {err}", "warning")
         return e
 
     async def boucle_exports(self) -> None:

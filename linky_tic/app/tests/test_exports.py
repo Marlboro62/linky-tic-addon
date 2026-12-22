@@ -1,7 +1,8 @@
 """Exports InfluxDB / VictoriaMetrics : line protocol, requêtes, export complet vers un faux serveur."""
 
 import asyncio
-from datetime import UTC, date, datetime
+from collections import Counter
+from datetime import UTC, date, datetime, timedelta
 
 import aiohttp
 from aiohttp import web
@@ -48,49 +49,121 @@ def test_configuration_et_requetes():
     assert url == "http://h:8428/write" and params["db"] == "linky" and "Authorization" not in ent
 
 
-def test_export_complet_vers_un_faux_serveur(monkeypatch):
-    monkeypatch.setattr(svc, "aujourd_hui", lambda: date(2026, 12, 8))
-    recu: list[tuple[str, dict, str, str]] = []
+async def _avec_serveur(scenario):
+    """Faux serveur InfluxDB / VictoriaMetrics : garde toutes les requêtes reçues."""
+    srv = {"requetes": [], "effacements": [], "statut": 204, "statut_effacer": 204}
 
     async def ecrire(req: web.Request) -> web.Response:
-        recu.append((req.path, dict(req.query), req.headers.get("Authorization", ""), await req.text()))
-        return web.Response(status=204)
+        corps = await req.text()
+        srv["requetes"].append((req.path, dict(req.query), req.headers.get("Authorization", ""), corps))
+        return web.Response(status=srv["statut"])
 
     async def noms(req: web.Request) -> web.Response:
         return web.json_response({"data": ["linky_tic_jour_total_kwh", "autre_metrique"]})
 
-    async def scenario():
-        app = web.Application()
-        app.router.add_post("/write", ecrire)
-        app.router.add_get("/api/v1/label/__name__/values", noms)
-        runner = web.AppRunner(app)
-        await runner.setup()
-        site = web.TCPSite(runner, "127.0.0.1", 0)
-        await site.start()
-        port = site._server.sockets[0].getsockname()[1]
-        try:
-            s = svc.Service(Config(), FausseBase(), FauxHA())
-            await s.demarrer()
-            await s.enregistrer_config_export("victoriametrics", {"url": f"http://127.0.0.1:{port}", "base": "linky", "actif": True,
-                                                                  "utilisateur": "Marlboro62", "mot_de_passe": "secret"})
-            # un mot de passe vide dans le formulaire garde celui enregistré
-            await s.enregistrer_config_export("victoriametrics", {"url": f"http://127.0.0.1:{port}", "base": "linky", "actif": True,
-                                                                  "utilisateur": "Marlboro62", "mot_de_passe": ""})
-            premier = await s.exporter("victoriametrics")
-            second = await s.exporter("victoriametrics")
-            async with aiohttp.ClientSession() as session:
-                m = await exp.metriques(session, await s.config_export("victoriametrics"))
-            return premier, second, m
-        finally:
-            await runner.cleanup()
+    async def effacer(req: web.Request) -> web.Response:
+        srv["effacements"].append(req.query["match[]"])
+        return web.Response(status=srv["statut_effacer"])
 
-    premier, second, m = asyncio.run(scenario())
+    app = web.Application()
+    app.router.add_post("/write", ecrire)
+    app.router.add_get("/api/v1/label/__name__/values", noms)
+    app.router.add_post("/api/v1/admin/tsdb/delete_series", effacer)
+    runner = web.AppRunner(app)
+    await runner.setup()
+    site = web.TCPSite(runner, "127.0.0.1", 0)
+    await site.start()
+    srv["url"] = f"http://127.0.0.1:{site._server.sockets[0].getsockname()[1]}"
+    try:
+        return await scenario(srv)
+    finally:
+        await runner.cleanup()
+
+
+def test_export_complet_vers_un_faux_serveur(monkeypatch):
+    monkeypatch.setattr(svc, "aujourd_hui", lambda: date(2026, 12, 8))
+
+    async def scenario(srv):
+        s = svc.Service(Config(), FausseBase(), FauxHA())
+        await s.demarrer()
+        config = {"url": srv["url"], "base": "linky", "actif": True, "utilisateur": "Marlboro62"}
+        await s.enregistrer_config_export("influxdb", {**config, "mot_de_passe": "secret"})
+        # un mot de passe vide dans le formulaire garde celui enregistré
+        await s.enregistrer_config_export("influxdb", {**config, "mot_de_passe": ""})
+        premier = await s.exporter("influxdb")
+        second = await s.exporter("influxdb")
+        await s.enregistrer_config_export("victoriametrics", config)
+        async with aiohttp.ClientSession() as session:
+            m = await exp.metriques(session, await s.config_export("victoriametrics"))
+        return premier, second, m, srv["requetes"]
+
+    premier, second, m, recu = asyncio.run(_avec_serveur(scenario))
     assert premier["resultat"] == "ok" and premier["depuis"] == "2026-11-02" and premier["lignes"] > 30
     assert second["depuis"] == "2026-12-05" and second["lignes"] < premier["lignes"]  # ensuite, 3 derniers jours
     chemin, params, auth, corps = recu[0]
     assert chemin == "/write" and params["db"] == "linky" and auth.startswith("Basic ")
     assert "linky_tic_jour,couleur=ROUGE,prm=12345678901234" in corps
     assert m == ["linky_tic_jour_total_kwh"]
+
+
+def test_victoriametrics_recoit_chaque_point_une_seule_fois(monkeypatch):
+    monkeypatch.setattr(svc, "aujourd_hui", lambda: date(2026, 12, 8))
+
+    async def scenario(srv):
+        s = svc.Service(Config(), FausseBase(), FauxHA())
+        await s.demarrer()
+        heure = [max(max(s.base.r[g]) for g in s.correspondance if s.base.r.get(g))]
+        monkeypatch.setattr(svc, "maintenant", lambda: heure[0])
+        await s.enregistrer_config_export("victoriametrics", {"url": srv["url"], "base": "linky", "actif": True})
+
+        def recues():
+            return [l for r in srv["requetes"] for l in r[3].splitlines()]
+
+        def cles():  # série (mesure et tags) et horodatage
+            return Counter((l.split()[0], l.split()[-1]) for l in recues())
+        premier = await s.exporter("victoriametrics")
+        assert premier["resultat"] == "ok" and premier["depuis"] == "2026-11-02" and premier["lignes"] > 30
+        assert max(cles().values()) == 1
+        assert not any(l.startswith("linky_tic_jour") and l.endswith(f" {int(exp.jour_depuis(date(2026, 12, 8)).timestamp())}")
+                       for l in recues())  # la journée en cours n'est pas terminée
+        assert (await s.exporter("victoriametrics"))["lignes"] == 0
+
+        # Le temps passe sans relevé (Home Assistant arrêté) : rien ne part ; après un relevé, seulement la suite
+        heure[0] += timedelta(hours=3)
+        assert (await s.exporter("victoriametrics"))["lignes"] == 0
+        cle = next(iter(s.correspondance))
+        dernier = await s.base.dernier_releve(cle)
+        await s.base.ajouter_releves(cle, [(heure[0], dernier[1] + 1.5)], "temps_reel")
+        await s.recalculer(date(2026, 12, 6), date(2026, 12, 8))
+        r = await asyncio.gather(s.exporter("victoriametrics"), s.exporter("victoriametrics"))
+        assert [x["resultat"] for x in r] == ["ok", "ok"] and max(cles().values()) == 1
+
+        # Serveur en panne : les points partent au passage suivant
+        avant = s.base.etat["exports_etat"]["victoriametrics"]["jusqua"]
+        s.base.etat["exports_etat"]["victoriametrics"]["jusqua"] = {k: "2026-12-06T12:00:00+01:00" for k in avant}
+        srv["statut"] = 500
+        assert (await s.exporter("victoriametrics"))["resultat"].startswith("échec")
+        srv["statut"] = 204
+        assert (await s.exporter("victoriametrics"))["lignes"] > 0
+
+        # Tout renvoyer : les séries de ce compteur sont effacées d'abord ; effacement refusé, rien n'est renvoyé
+        srv["requetes"].clear()
+        srv["statut_effacer"] = 403
+        assert "effacement refusé" in (await s.exporter("victoriametrics", complet=True))["resultat"] and not srv["requetes"]
+        srv["statut_effacer"] = 204
+        tout = await s.exporter("victoriametrics", complet=True)
+        assert tout["resultat"] == "ok" and tout["lignes"] >= premier["lignes"] and max(cles().values()) == 1
+        assert srv["effacements"][-1] == ('{__name__=~"linky_tic_(jour|heure|courbe)_.+",db="linky",prm="12345678901234"}')
+
+        # Autre base : elle reçoit tout l'historique
+        await s.enregistrer_config_export("victoriametrics", {"url": srv["url"], "base": "autre", "actif": True})
+        assert (await s.exporter("victoriametrics"))["lignes"] == tout["lignes"]
+
+        # Mise à jour depuis une version qui renvoyait 3 jours : seulement la suite du dernier envoi
+        s.base.etat["exports_etat"] = {"victoriametrics": {"dernier": heure[0].isoformat(), "resultat": "ok", "historique_envoye": True}}
+        assert (await s.exporter("victoriametrics"))["lignes"] == 0
+
+    asyncio.run(_avec_serveur(scenario))
 
 
 def test_echec_d_export_enregistre(monkeypatch):

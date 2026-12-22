@@ -891,8 +891,9 @@ function carteExport(t, c) {
   <div class="ligne-cases">${Object.entries(DONNEES_EXPORT).map(([k, l]) => `<label><input type="checkbox" data-donnee="${k}"${c.donnees.includes(k) ? " checked" : ""}> ${l}</label>`).join("")}</div>
   <div class="barre-outils"><label><input type="checkbox" data-actif${c.actif ? " checked" : ""}> Activer l'export</label>
     <button data-action="enregistrer">Enregistrer</button><button class="secondaire" data-action="tester">Tester la connexion</button>
-    <button class="secondaire" data-action="exporter">Exporter maintenant</button><button class="secondaire" data-action="complet">Tout renvoyer</button>
+    <button class="secondaire" data-action="exporter">Exporter maintenant</button><button class="secondaire" data-action="complet">${t === "victoriametrics" ? "Effacer et tout renvoyer" : "Tout renvoyer"}</button>
     <span class="note" data-msg></span></div>
+  ${t === "victoriametrics" ? `<p class="note">Chaque point est envoyé une seule fois, quand il est terminé : le total d'un jour arrive le lendemain, vers 1 h.</p>` : ""}
   <div class="etat-export">${e.dernier ? `Dernier export : ${new Date(e.dernier).toLocaleString("fr-FR")} · ${e.resultat === "ok" ? `<span class="baisse">réussi</span>, ${e.lignes} points depuis le ${dateFr(e.depuis)}` : `<span class="hausse">${esc(e.resultat)}</span>`}` : "Jamais exporté."}</div>
   <h3 class="sous-titre">Métriques présentes <button class="secondaire" data-action="metriques" style="margin-left:8px">Actualiser</button></h3><div data-metriques class="note">—</div></details>`;
 }
@@ -927,7 +928,7 @@ function dessinerExports(L) {
           const r = await api(`api/exports/${t}/tester`, { method: "POST" });
           msg.innerHTML = `<span class="${r.ok ? "baisse" : "hausse"}">${esc(r.message)}</span> (configuration enregistrée)`;
         } else if (a === "exporter" || a === "complet") {
-          if (a === "complet" && !confirm("Renvoyer tout l'historique ? Les points déjà présents seront remplacés.")) { msg.textContent = ""; return; }
+          if (a === "complet" && !confirm(t === "victoriametrics" ? "Effacer de VictoriaMetrics les données Linky TIC de ce compteur, puis renvoyer tout l'historique de l'add-on ? L'effacement est définitif : les points plus anciens que l'historique de l'add-on seront perdus." : "Renvoyer tout l'historique ? Les points déjà présents seront remplacés.")) { msg.textContent = ""; return; }
           const r = await api(`api/exports/${t}/exporter`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ complet: a === "complet" }) });
           msg.innerHTML = r.resultat === "ok" ? `<span class="baisse">${r.lignes} points envoyés</span>` : `<span class="hausse">${esc(r.resultat)}</span>`;
           setTimeout(exportsVue, 1500);

@@ -72,3 +72,19 @@ def test_cycle_ne_reprend_que_les_derniers_jours(monkeypatch):
         assert base.c[date(2026, 11, 29)] == ("BLEU", "stge") and base.c[date(2026, 11, 30)] == ("ROUGE", "stge")
 
     asyncio.run(scenario())
+
+
+def test_ancien_message_au_redemarrage():
+    """22/12/2026, journée rouge : au redémarrage de 15 h 19, le broker redonne un message bleu du 19, remplacé 1,5 s plus
+    tard. La valeur de 6 h 00 étant écartée, il y avait une voix pour chaque couleur."""
+    t = lambda s: datetime.fromisoformat("2026-12-22T" + s).replace(tzinfo=UTC)  # noqa: E731
+    for g, bleu, rouge in (("stge", "013AC401", "833AD401"), ("ltarf", "HP BLEU", "HP ROUGE")):
+        async def scenario(textes, g=g):
+            base = FausseBase()
+            await base.ajouter_textes(g, textes, "historique")
+            await svc.Service(Config(), base, FauxHA()).reconstruire_couleurs(date(2026, 12, 22))
+            return base.c[date(2026, 12, 22)][0]
+        avant = [(t("05:00:06"), rouge)]
+        assert asyncio.run(scenario(avant + [(t("14:19:44"), bleu), (t("14:19:45"), rouge)])) == "ROUGE"
+        # Remplacé au bout de 5 minutes : à égalité, la dernière valeur lue l'emporte
+        assert asyncio.run(scenario(avant + [(t("14:19:44"), bleu), (t("14:24:45"), rouge)])) == "ROUGE"
