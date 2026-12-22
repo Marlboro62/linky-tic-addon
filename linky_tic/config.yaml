@@ -1,7 +1,7 @@
 # Branche beta : nom, titre du menu, publier_capteur et publier_statistiques diffèrent de main (installée à côté de la
 # version stable, la bêta ne doit pas écrire dans le même capteur ni les mêmes statistiques). À ne pas reporter sur main.
 name: "Linky TIC (bêta)"
-version: "2.2.0-beta10"
+version: "2.2.0-beta11"
 slug: "linky_tic"
 description: "Consommation Tempo par jour, HC/HP, coûts, puissance max, courbe 30 min et facture, à partir de la seule TIC du Linky, lue par un LiXee ZLinky"
 url: "https://github.com/Marlboro62/linky-tic-addon"

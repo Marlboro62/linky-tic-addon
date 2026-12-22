@@ -2,6 +2,11 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta11
+
+- **Appareils page: no more “no consumption” for a device that works.** If its meter stays at 0, its kWh and cost are estimated from the measured power and marked **≈**. As soon as the meter moves, its real value is used again.
+- **Devices that used nothing**: the page shows their state, connected or not, on or off, and their current power.
+
 ## 2.2.0-beta10
 
 - **“ZLinky silent” alert: no more false alarms.** It is only sent after 15 minutes without any value from the meter: restarting Home Assistant or Mosquitto no longer triggers it. The time shown is now Paris time (it was one or two hours behind).

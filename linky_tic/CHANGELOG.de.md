@@ -2,6 +2,11 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta11
+
+- **Seite Appareils: kein „ohne Verbrauch“ mehr bei einem funktionierenden Gerät.** Bleibt sein Zähler auf 0, werden kWh und Kosten aus der gemessenen Leistung geschätzt und mit **≈** gekennzeichnet. Sobald der Zähler weiterläuft, gilt wieder sein echter Wert.
+- **Geräte ohne jeden Verbrauch**: Die Seite zeigt ihren Zustand, verbunden oder nicht, ein oder aus, und ihre aktuelle Leistung.
+
 ## 2.2.0-beta10
 
 - **Warnung „ZLinky stumm“: keine Fehlalarme mehr.** Sie wird erst nach 15 Minuten ohne Wert vom Zähler gesendet: Ein Neustart von Home Assistant oder Mosquitto löst sie nicht mehr aus. Die angezeigte Uhrzeit ist jetzt die Pariser Zeit (sie ging ein bis zwei Stunden nach).
