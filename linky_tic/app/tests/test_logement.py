@@ -76,6 +76,22 @@ def test_bois_et_appoint_electrique():
     assert r["etiquette"]["classe_climat"] == "A" and r["annees"] == [] or r["annees"][0]["classe"] is None
 
 
+def test_eau_chaude_mesuree():
+    """La consommation mesurée remplace l'estimation ; sans elle (y compris logement déjà enregistré), rien ne change."""
+    l = maison(eau_kwh="450,5")
+    assert l["eau_kwh"] == 450.5 and lg.bilan(l, jours(), AUJ)["usages"]["eau"] == 450
+    assert lg.bilan(maison(eau_kwh="0"), jours(), AUJ)["usages"]["eau"] == 0
+    ancien = {k: v for k, v in maison().items() if k != "eau_kwh"}
+    assert lg.bilan(ancien, jours(), AUJ)["usages"] == lg.bilan(maison(eau_kwh=""), jours(), AUJ)["usages"]
+    assert lg.bilan(ancien, jours(), AUJ)["usages"]["eau"] == 1600
+    u = lg.bilan(maison(eau_kwh=20000), jours(), AUJ)  # jamais plus que l'électricité mesurée
+    assert sum(u["usages"].values()) == pytest.approx(u["electricite"], abs=3)
+    gaz = lg.bilan(maison(eau="gaz", eau_kwh=450, quantites={"gaz": 1000}), jours(), AUJ)
+    assert gaz["usages"]["eau"] == 0  # champ masqué : ignoré
+    with pytest.raises(ValueError, match="eau chaude"):
+        maison(eau_kwh="abc")
+
+
 def test_poele_a_petrole():
     """Radiateurs électriques éteints : rien n'est compté en chauffage électrique, le pétrole pèse surtout sur le CO2."""
     r = lg.bilan(maison(chauffage="petrole", quantites={"petrole": "300"}), jours(hiver=8.7), AUJ)

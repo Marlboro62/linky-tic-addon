@@ -121,6 +121,7 @@ def valider(d: Mapping[str, Any]) -> dict[str, Any]:
         "chauffage": chauffage, "appoint": "" if appoint == chauffage else appoint, "eau": eau,
         "climatisation": d.get("climatisation") is True, "montagne": d.get("montagne") is True,
         "a_retirer": _nombre(d, "a_retirer", "Véhicule électrique, piscine…", 0, 100000, 0.0),
+        "eau_kwh": _nombre(d, "eau_kwh", "Consommation de l'eau chaude", 0, 20000),
         "co2_reseau": _nombre(d, "co2_reseau", "CO₂ du réseau de chaleur", 0, 1000),
     }
     q = d.get("quantites") if isinstance(d.get("quantites"), Mapping) else {}
@@ -171,7 +172,10 @@ def usages(l: Mapping[str, Any], a: Mapping[str, Any]) -> dict[str, float]:
     chauffage = a["hiver"] if l["chauffage"] in ELECTRIQUES or l["appoint"] in ELECTRIQUES else 0.0
     froid = a["ete"] if l["climatisation"] else 0.0
     reste = max(0.0, total - chauffage - froid - l["a_retirer"])
-    eau = min(EAU_ELECTRIQUE.get(l["eau"], 0.0) * l["personnes"], 0.6 * reste)
+    if l["eau"] in EAU_ELECTRIQUE and l.get("eau_kwh") is not None:  # mesurée : remplace l'estimation par occupant
+        eau = min(l["eau_kwh"], reste)
+    else:
+        eau = min(EAU_ELECTRIQUE.get(l["eau"], 0.0) * l["personnes"], 0.6 * reste)
     reste -= eau
     eclairage = min(ECLAIRAGE_M2 * l["surface"], reste / 2)
     auxiliaires = min(AUXILIAIRES_M2 * l["surface"], reste / 2)
