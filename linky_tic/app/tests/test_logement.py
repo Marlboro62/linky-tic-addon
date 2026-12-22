@@ -76,6 +76,13 @@ def test_bois_et_appoint_electrique():
     assert r["etiquette"]["classe_climat"] == "A" and r["annees"] == [] or r["annees"][0]["classe"] is None
 
 
+def test_poele_a_petrole():
+    """Radiateurs électriques éteints : rien n'est compté en chauffage électrique, le pétrole pèse surtout sur le CO2."""
+    r = lg.bilan(maison(chauffage="petrole", quantites={"petrole": "300"}), jours(hiver=8.7), AUJ)
+    assert r["usages"]["chauffage"] == 0 and r["combustibles"][0]["kwh"] == 2880
+    assert r["etiquette"]["co2_m2"] == int((2880 * 0.324 + 1600 * 0.065 + 200 * 0.069 + 200 * 0.064) / 100)
+
+
 def test_quantite_manquante_pas_de_lettre():
     r = lg.bilan(maison(appoint="granules"), jours(), AUJ)
     assert r["statut"] == "quantites" and r["etiquette"] is None and r["manque"] == ["Granulés de bois"]
