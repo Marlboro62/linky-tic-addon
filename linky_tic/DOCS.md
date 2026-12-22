@@ -147,8 +147,8 @@ Un capteur existant d'une autre intégration n'est pas touché : les deux peuven
 **Exports** (Réglages › Exports) : vers InfluxDB (1.8 ou 2.x) ou VictoriaMetrics, au format « line protocol ».
 - **InfluxDB** : les 3 derniers jours sont renvoyés à chaque fois et remplacent les points précédents.
 - **VictoriaMetrics** : il garderait toutes les copies. Chaque point part donc une seule fois, quand il est terminé ; le
-  total d'un jour arrive le lendemain, vers 1 h. **Effacer et tout renvoyer** efface les données Linky TIC de ce compteur,
-  puis renvoie l'historique de l'add-on : à faire une fois si vous exportiez déjà avant la 2.2.0 (les sommes étaient trop
+  total d'un jour arrive le lendemain, vers 1 h. **Effacer et tout renvoyer** efface les données Linky TIC de ce compteur
+  (et celles enregistrées sans numéro de compteur), puis renvoie l'historique de l'add-on : à faire une fois si vous exportiez déjà avant la 2.2.0 (les sommes étaient trop
   élevées), ou après un import EDF ou une correction.
 - **Mesures** :
   - `linky_tic_jour` : un point par jour, à minuit (heure de Paris) ;

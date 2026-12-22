@@ -188,11 +188,12 @@ async def envoyer(session: aiohttp.ClientSession, c: ConfigExport, lignes: list[
 
 
 async def effacer(session: aiohttp.ClientSession, c: ConfigExport, prm: str) -> None:
-    """VictoriaMetrics : efface les séries Linky TIC de ce compteur, avant de renvoyer tout l'historique."""
+    """VictoriaMetrics : efface les séries Linky TIC de ce compteur, avant de renvoyer tout l'historique. Celles sans
+    numéro, envoyées avant sa lecture par d'anciennes versions, partent aussi : `|` accepte un tag absent."""
     _, _, entetes = requete_ecriture(c)
     entetes.pop("Content-Type")
     noms = "|".join({"jours": "jour", "heures": "heure", "courbe": "courbe"}[d] for d in c.donnees)
-    filtre = f'{{__name__=~"linky_tic_({noms})_.+",db={json.dumps(c.base)},prm={json.dumps(prm)}}}'
+    filtre = f'{{__name__=~"linky_tic_({noms})_.+",db={json.dumps(c.base)},prm=~{json.dumps('|' + prm)}}}'
     async with session.post(f"{c.url}/api/v1/admin/tsdb/delete_series", params={"match[]": filtre}, headers=entetes,
                             timeout=aiohttp.ClientTimeout(total=60)) as r:
         if r.status >= 300:
