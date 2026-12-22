@@ -1164,7 +1164,7 @@ async function logement(donnees) {
   const d = donnees || await api("api/logement"), l = d.logement, e = d.etiquette;
   const f = $("#f-logement");
   if (l) {
-    for (const k of ["surface", "personnes", "chauffage", "appoint", "eau", "a_retirer", "co2_reseau"]) f[k].value = l[k] == null ? "" : typeof l[k] === "number" ? String(l[k]).replace(".", ",") : l[k];
+    for (const k of ["surface", "personnes", "chauffage", "appoint", "eau", "eau_kwh", "a_retirer", "co2_reseau"]) f[k].value = l[k] == null ? "" : typeof l[k] === "number" ? String(l[k]).replace(".", ",") : l[k];
     for (const k of Object.keys(d.energies)) f[`q_${k}`].value = l.quantites[k] == null ? "" : String(l.quantites[k]).replace(".", ",");
     f.climatisation.checked = l.climatisation; f.montagne.checked = l.montagne;
   }
@@ -1192,7 +1192,7 @@ async function logement(donnees) {
   if (!d.usages) return;
   const u = d.usages, noms = { chauffage: "Chauffage électrique", eau: "Eau chaude électrique", froid: "Climatisation", eclairage: "Éclairage", auxiliaires: "Ventilation, pompes", autres: "Autres : électroménager, cuisson…" };
   const elec = ["electrique", "pac"].includes(l.chauffage) || ["electrique", "pac"].includes(l.appoint);
-  D.innerHTML = `<h2>Où va votre électricité (estimation)</h2><p class="note">${nf(d.electricite, 0)} kWh mesurés sur un an. Le Linky ne distingue pas les usages : le chauffage est ce que vous consommez en plus d'une journée d'été, l'eau chaude dépend du nombre d'occupants, l'éclairage et la ventilation de la surface.</p>`
+  D.innerHTML = `<h2>Où va votre électricité (estimation)</h2><p class="note">${nf(d.electricite, 0)} kWh mesurés sur un an. Le Linky ne distingue pas les usages : le chauffage est ce que vous consommez en plus d'une journée d'été, l'eau chaude ${l.eau_kwh != null && !d.energies[l.eau] ? "est la valeur que vous avez saisie" : "dépend du nombre d'occupants"}, l'éclairage et la ventilation dépendent de la surface.</p>`
     + `<div class="lg-usages">` + Object.entries(noms).filter(([k]) => u[k] > 0).map(([k, n]) => `<div><span>${n}${k === "autres" ? " <i class=\"note\">(hors note)</i>" : ""}</span><span class="piste"><i style="width:${(100 * u[k]) / Math.max(1, d.electricite)}%"${k === "autres" ? " class=\"hors\"" : ""}></i></span><b>${nf(u[k], 0)} kWh</b></div>`).join("") + "</div>"
     + (d.combustibles.some((c) => c.quantite) ? `<p>Autres énergies : ${d.combustibles.filter((c) => c.quantite).map((c) => `${esc(c.nom)} ${nf(c.quantite, c.quantite % 1 ? 1 : 0)} ${c.unite} (${nf(c.kwh, 0)} kWh)`).join(" · ")}.</p>` : "")
     + ([l.chauffage, l.appoint].includes("petrole") ? "<p>ℹ️ Un vrai DPE ne tient pas compte d'un poêle mobile : il retiendrait le chauffage installé dans le logement, par exemple vos radiateurs électriques, même éteints. Sa lettre peut donc être très différente.</p>" : "")
@@ -1204,12 +1204,13 @@ async function logement(donnees) {
 function logementQuantites() {  // seules les énergies choisies demandent une quantité
   const f = $("#f-logement"), choix = [f.chauffage.value, f.appoint.value, f.eau.value];
   f.querySelectorAll("[data-q]").forEach((x) => { x.hidden = !choix.includes(x.dataset.q); });
+  f.querySelector("[data-eau]").hidden = !["cumulus", "thermodynamique", "solaire"].includes(f.eau.value);
 }
 $("#f-logement").addEventListener("change", logementQuantites);
 $("#f-logement").onsubmit = async (ev) => {
   ev.preventDefault();
   const f = ev.target, v = { quantites: {} };
-  for (const k of ["surface", "personnes", "chauffage", "appoint", "eau", "a_retirer", "co2_reseau"]) v[k] = f[k].value;
+  for (const k of ["surface", "personnes", "chauffage", "appoint", "eau", "eau_kwh", "a_retirer", "co2_reseau"]) v[k] = f[k].value;
   f.querySelectorAll("[name^=q_]").forEach((x) => { v.quantites[x.name.slice(2)] = x.value; });
   v.climatisation = f.climatisation.checked; v.montagne = f.montagne.checked;
   try { await logement(await api("api/logement", postJson(v))); $("#lg-msg").textContent = "Enregistré."; $("#lg-resultat").scrollIntoView({ behavior: "smooth", block: "center" }); }
