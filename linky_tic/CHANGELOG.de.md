@@ -2,6 +2,11 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.1.4
+
+- **Solarproduktion fehlte nach einem Start**: Wurde die Seite Production vor der Verbindung mit Home Assistant geöffnet, zeigte sie mehrere Minuten nur die Einspeisung. Sie aktualisiert sich jetzt von selbst.
+- **Klarere Seite Production**: Erscheinen Ihre Module nicht, nennt die Seite den Grund (Verbindung läuft, Lesen fehlgeschlagen oder kein Modul angegeben).
+
 ## 2.1.3
 
 - **Farbige Version**: Die Version steht oben in einer Blase, nach „En ligne“, **grün**, wenn das Add-on aktuell ist, **orange** bei einer Version Rückstand, **rot** ab zwei. Details unter **Système › État**. Die Versionsliste wird alle 6 Stunden von GitHub gelesen; ohne Internet bleibt die Blase grau.

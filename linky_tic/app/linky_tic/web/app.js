@@ -1151,9 +1151,17 @@ async function production() {
   if (r && (vend || !so)) tuiles.push(tuile(r.annee.contrat ? `Injecté, année de contrat (depuis le ${dateFr(r.annee.debut)})` : `Injecté en ${an}`, nf(r.annee.kwh, 0), "kWh",
     !vend ? "" : r.annee.euros != null ? eur(r.annee.euros) + (r.annee.complet_prix ? "" : " (tarif manquant pour certains jours)") : "tarif de rachat à saisir"));
   if (r && vend) tuiles.push(tuile("Tarif de rachat", r.prix_actuel != null ? nf(r.prix_actuel, 4) : "—", "€/kWh", r.prix_actuel != null ? "en vigueur aujourd'hui" : "à saisir ci-dessous"));
-  $("#pr-tuiles").innerHTML = !p.disponible
+  // Panneaux absents de la page : dire pourquoi, et relire bientôt si ce n'est qu'une attente
+  const absents = so || p.solaire?.vide ? "" : {
+    attente: "⏳ Connexion à Home Assistant en cours : la production de vos panneaux s'affichera dans un instant.",
+    erreur: "⚠️ Home Assistant n'a pas donné la production de vos panneaux : le détail est dans Système › État, sous « Journal ». Nouvel essai automatique.",
+    aucun: "Panneaux solaires ? Aucun n'est déclaré dans le tableau de bord Énergie de Home Assistant : ajoutez-les, ou indiquez leur compteur en kWh dans l'option <code>entite_production</code>, puis redémarrez l'add-on.",
+  }[p.panneaux];
+  clearTimeout(PROD.relire);
+  if (["attente", "erreur"].includes(p.panneaux)) PROD.relire = setTimeout(() => $("#production").classList.contains("actif") && production().catch(() => {}), 15000);
+  $("#pr-tuiles").innerHTML = (absents && (p.disponible || p.panneaux !== "aucun") ? `<p class="note">${absents}</p>` : "") + (!p.disponible
     ? "<p class=\"note\">Aucune production relevée. Indiquez le compteur de vos panneaux (<code>entite_production</code>) et l'index d'injection du Linky (<code>entite_eait</code>) dans la configuration, ou déclarez vos panneaux dans le tableau de bord Énergie de Home Assistant.</p>"
-    : (p.solaire?.vide ? `<p class="note">⚠️ Home Assistant n'a pas de statistiques pour <code>${esc(p.solaire.compteurs.join(", "))}</code> : il faut un compteur d'énergie (kWh), pas un capteur de puissance (W).</p>` : "") + tuiles.join("");
+    : (p.solaire?.vide ? `<p class="note">⚠️ Home Assistant n'a pas de statistiques pour <code>${esc(p.solaire.compteurs.join(", "))}</code> : il faut un compteur d'énergie (kWh), pas un capteur de puissance (W).</p>` : "") + tuiles.join(""));
   // Graphique des 30 derniers jours : production au-dessus de zéro, export en dessous ; sans panneaux connus, l'export seul
   $("#pr-titre").textContent = so ? "Production et export, 30 derniers jours" : "Production injectée, 30 derniers jours";
   $("#pr-legende").hidden = !so;

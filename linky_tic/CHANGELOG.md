@@ -2,6 +2,11 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 2.1.4
+
+- **Production solaire absente après un démarrage** : si la page Production était ouverte avant la connexion à Home Assistant, elle n'affichait que l'injection pendant plusieurs minutes. Elle se met maintenant à jour toute seule.
+- **Page Production plus claire** : si vos panneaux n'apparaissent pas, la page dit pourquoi (connexion en cours, lecture en échec ou aucun panneau déclaré).
+
 ## 2.1.3
 
 - **Version en couleur** : la version est affichée dans une bulle en haut, après « En ligne », **verte** si l'add-on est à jour, **orange** s'il a une version de retard, **rouge** à partir de deux. Le détail est dans **Système › État**. La liste des versions est lue sur GitHub toutes les 6 heures ; sans Internet, la bulle reste grise.

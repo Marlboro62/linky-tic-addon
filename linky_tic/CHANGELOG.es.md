@@ -2,6 +2,11 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.1.4
+
+- **Producción solar ausente tras un arranque**: si la página Production se abría antes de la conexión con Home Assistant, solo mostraba la energía inyectada durante varios minutos. Ahora se actualiza sola.
+- **Página Production más clara**: si sus paneles no aparecen, la página dice por qué (conexión en curso, lectura fallida o ningún panel declarado).
+
 ## 2.1.3
 
 - **Versión en color**: la versión aparece en una burbuja arriba, después de «En ligne», **verde** si el add-on está al día, **naranja** si lleva una versión de retraso, **roja** a partir de dos. El detalle está en **Système › État**. La lista de versiones se lee en GitHub cada 6 horas; sin Internet, la burbuja queda gris.

@@ -2,6 +2,11 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.1.4
+
+- **Solar production missing after a start**: when the Production page was opened before the connection to Home Assistant, it only showed the exported energy for several minutes. It now updates by itself.
+- **Clearer Production page**: when your panels do not appear, the page says why (connecting, reading failed or no panel declared).
+
 ## 2.1.3
 
 - **Coloured version**: the version is shown in a bubble at the top, after « En ligne », **green** when the add-on is up to date, **orange** when it is one version behind, **red** from two. Details are in **Système › État**. The list of versions is read from GitHub every 6 hours; without Internet, the bubble stays grey.

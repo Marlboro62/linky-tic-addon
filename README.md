@@ -189,7 +189,7 @@ Pour essayer ou montrer Linky TIC sans ZLinky, sur **un an de données fictives*
 ```yaml
 services:
   linky-tic:
-    image: ghcr.io/marlboro62/amd64-linky-tic:2.1.3  # Raspberry Pi 64 bits : aarch64-linky-tic
+    image: ghcr.io/marlboro62/amd64-linky-tic:2.1.4  # Raspberry Pi 64 bits : aarch64-linky-tic
     container_name: linky-tic
     restart: unless-stopped  # nécessaire : Linky TIC redémarre après un changement de réglages
     ports:
