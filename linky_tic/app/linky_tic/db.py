@@ -114,18 +114,22 @@ class Base:
     async def maxima_journaliers(self, grandeur: str) -> list[tuple[date, float]]:
         """Plus haute valeur d'un index pour chaque jour (heure de Paris). Un relevé à minuit pile clôt la veille
         (index à 0 h = fin du jour précédent), comme les relevés journaliers importés."""
-        # Maximum par heure UTC en SQL (sans dépendre des fuseaux du serveur), puis jour de Paris en Python : le
-        # décalage de Paris étant d'un nombre entier d'heures, une heure UTC tombe toujours dans un seul jour.
+        # Heures UTC, puis jour de Paris en Python : le décalage de Paris étant d'un nombre entier d'heures, une heure
+        # UTC tombe toujours dans un seul jour.
+        jours: dict[date, float] = {}
+        for h, v in await self.maxima_horaires(grandeur):
+            j = h.astimezone(PARIS).date()
+            jours[j] = max(jours.get(j, v), v)
+        return sorted(jours.items())
+
+    async def maxima_horaires(self, grandeur: str) -> list[tuple[datetime, float]]:
+        """Plus haute valeur d'un index pour chaque heure (UTC, sans dépendre des fuseaux du serveur)."""
         async with self.pool.acquire() as c:
             rows = await c.fetch(
                 """SELECT date_trunc('hour', (instant - interval '1 microsecond') AT TIME ZONE 'UTC') AS h, max(valeur) AS v
                    FROM releve WHERE grandeur = $1 AND valeur > 0 AND valeur <> 'NaN' GROUP BY 1""",
                 grandeur)
-        jours: dict[date, float] = {}
-        for r in rows:
-            j = r["h"].replace(tzinfo=UTC).astimezone(PARIS).date()
-            jours[j] = max(jours.get(j, r["v"]), r["v"])
-        return sorted(jours.items())
+        return sorted((r["h"].replace(tzinfo=UTC), r["v"]) for r in rows)
 
     async def bornes_releves(self, grandeur: str) -> tuple[datetime | None, datetime | None]:
         async with self.pool.acquire() as c:

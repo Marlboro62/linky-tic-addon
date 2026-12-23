@@ -108,7 +108,7 @@ In short:
 | **Jours** (days) | Day-by-day detail, per colour and rate, exportable to CSV |
 | **Courbe 30 min** (30-min curve) | Linky load curve (CCASN), with an export for **JC144's offer comparator** |
 | **Puissance max** (max power) | Max power of each day and its time, compared with the subscribed power |
-| **☀️ Production** | If the meter injects (solar panels): production per day, month and **contract year**, and **EDF OA buy-back income** from your dated tariffs |
+| **☀️ Production** | With solar panels: **self-consumption** (production, export, rate, savings); production per day, month and **contract year**, and **EDF OA buy-back income** from your dated tariffs |
 | **Contrat** (contract) | Choice of supplier, offer and power from the catalogue, with the full price and subscription history, or manual entry of bill prices (incl. or excl. VAT) |
 | **Comparatif** (comparison) | Your real consumption priced at the current rate of **every offer in the catalogue** (Base, off-peak/peak, Tempo, EJP, weekend, seasonal, Flex), subscription included, ranked from cheapest to most expensive. **Your offer is placed in the ranking**, with the difference over the period and **per instalment** |
 | **Offres** (offers) | Shared offer catalogue, and **AI mode** to suggest new ones |
@@ -212,6 +212,7 @@ services:
 | Option | Default | Role |
 |---|---|---|
 | `entite_*` | `sensor.lixee_…` | ZLinky entities (see requirements). `entite_eait` (production) is optional. |
+| `entite_production` | empty | Energy meter (kWh) of your solar panels in Home Assistant. Empty: the panels of the Energy dashboard. |
 | `nom_capteur` | empty | Name of the published sensor. If empty: `sensor.tic_linky_<PRM>_consumption`. Keep `linky_<PRM>_` in the name so the card shows the PRM. |
 | `nb_jours` | 31 | Number of days in the sensor attributes (7 to 365). |
 | `prm` | empty | 14-digit PRM, if the TIC does not give it (Eco-Devices…). Replaces the one from `entite_prm`. |
@@ -338,6 +339,12 @@ On the Enedis website ("Mon compte" › Mes données), download your **daily** d
 If your meter publishes the **injection register** (EAIT, surplus sale), the **☀️ Production** tab appears: energy injected per day (midnight to midnight), per month and per **contract year** (from one anniversary date to the next), with the **income** from the buy-back contract. An OA contract tariff is revised every year: enter the commissioning date and one line per tariff with its effective date; each day is paid at the tariff in force that day.
 
 With the `ha` source, set the injection register entity in the `entite_eait` option; with Zigbee2MQTT, it is read automatically. The MQTT export then adds production (today, yesterday, month, contract year), income and the **buy-back tariff**, usable as the return price in the Home Assistant Energy dashboard.
+
+### Self-consumption
+
+The Linky cannot see the solar energy you use directly. To work it out, Linky TIC reads your panels' production in Home Assistant: those in the **Energy** dashboard are used automatically; otherwise enter their energy meter (kWh) in the `entite_production` option (several meters: comma-separated). Export remains the Linky injection register, `entite_eait`.
+
+The Production page then shows, per day, per month and for the year: production, export, **self-consumed** energy, **self-consumption rate**, **share of your needs** covered by the sun and **savings** at your tariff at the time of use. History comes from Home Assistant statistics, up to two years. A connection to Home Assistant is required. With a battery, stored energy counts as self-consumed.
 
 ---
 

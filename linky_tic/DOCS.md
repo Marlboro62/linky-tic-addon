@@ -102,7 +102,8 @@ Au premier démarrage, aucune grille n'est définie : choisissez votre offre dan
 | Option | Rôle |
 |---|---|
 | Entités `entite_*` | Entités du ZLinky. Valeurs par défaut : `sensor.lixee_…` (Zigbee2MQTT, appareil nommé `lixee`). |
-| `entite_eait` | Facultatif : index de production. Il est enregistré, mais pas encore exploité. |
+| `entite_eait` | Facultatif : index de l'énergie solaire envoyée sur le réseau (injection), affichée dans la page Production. |
+| `entite_production` | Facultatif : compteur d'énergie (kWh) de vos panneaux dans Home Assistant, pour l'autoconsommation. Vide : les panneaux du tableau de bord Énergie. |
 | `nom_capteur` | Nom du capteur publié. S'il est vide, l'add-on utilise `sensor.tic_linky_<PRM>_consumption`. Gardez `linky_<PRM>_` dans le nom, pour que la carte affiche le PRM. |
 | `nb_jours` | Nombre de jours dans les attributs du capteur. |
 | `prm` | PRM à 14 chiffres (sur la facture), si la TIC ne le donne pas. Remplace celui de `entite_prm`. |

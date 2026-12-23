@@ -6,7 +6,7 @@ import asyncio
 import itertools
 import logging
 from collections.abc import Awaitable, Callable
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import aiohttp
@@ -133,6 +133,47 @@ class ClientHA:
             types=["state", "sum"],
             units={"energy": "kWh"},  # index publiés en Wh ou MWh : convertis par Home Assistant
         ) or {}
+
+    async def panneaux(self) -> list[str]:
+        """Statistiques des panneaux solaires du tableau de bord Énergie."""
+        try:
+            prefs = await self.commande("energy/get_prefs", delai=20) or {}
+        except ErreurHA as e:
+            if "No prefs" in str(e) or "not_found" in str(e):  # tableau Énergie jamais configuré
+                return []
+            raise
+        return [s["stat_energy_from"] for s in prefs.get("energy_sources") or [] if s.get("type") == "solar" and s.get("stat_energy_from")]
+
+    async def consommations(self, ids: list[str], debut: datetime, fin: datetime) -> dict[str, list[tuple[datetime, float]]]:
+        """kWh de chaque heure (début de l'heure, UTC), par statistique."""
+        return await self._par_heure(ids, debut, fin, "change", {"energy": "kWh"})
+
+    async def heure_entamee(self, ids: list[str], maintenant: datetime) -> dict[str, list[tuple[datetime, float]]]:
+        """kWh de l'heure en cours et de la précédente (pas encore dans les statistiques horaires), par pas de 5 minutes."""
+        debut = maintenant.replace(minute=0, second=0, microsecond=0) - timedelta(hours=1)
+        out: dict[str, dict[datetime, float]] = {i: {} for i in ids}
+        r = await self._statistiques(ids, debut, maintenant, "5minute", "change", {"energy": "kWh"})
+        for i, lignes in r.items():
+            for t, v in lignes:
+                h = t.replace(minute=0)
+                out[i][h] = out[i].get(h, 0.0) + v
+        return {i: sorted(v.items()) for i, v in out.items()}
+
+    async def _par_heure(self, ids: list[str], debut: datetime, fin: datetime, valeur: str, unites: dict[str, str]) -> dict[str, list[tuple[datetime, float]]]:
+        """Statistiques horaires lues mois par mois."""
+        out: dict[str, list[tuple[datetime, float]]] = {i: [] for i in ids}
+        while debut < fin:
+            suite = min(fin, debut + timedelta(days=31))
+            for i, lignes in (await self._statistiques(ids, debut, suite, "hour", valeur, unites)).items():
+                out[i] += lignes
+            debut = suite
+        return out
+
+    async def _statistiques(self, ids: list[str], debut: datetime, fin: datetime, pas: str, valeur: str, unites: dict[str, str]) -> dict[str, list[tuple[datetime, float]]]:
+        r = await self.commande("recorder/statistics_during_period", start_time=debut.isoformat(), end_time=fin.isoformat(),
+                                statistic_ids=ids, period=pas, types=[valeur], units=unites, delai=60) or {}
+        return {i: [(datetime.fromtimestamp(l["start"] / 1000, UTC), float(l[valeur])) for l in lignes if l.get(valeur) is not None]
+                for i, lignes in r.items() if i in ids}
 
     async def importer_statistiques(self, metadonnees: dict, lignes: list[dict]) -> None:
         try:

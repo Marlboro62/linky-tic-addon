@@ -1,5 +1,5 @@
 name: "Linky TIC"
-version: "2.1.0"
+version: "2.1.1"
 slug: "linky_tic"
 description: "Consommation Tempo par jour, HC/HP, coûts, puissance max, courbe 30 min et facture, à partir de la seule TIC du Linky, lue par un LiXee ZLinky"
 url: "https://github.com/Marlboro62/linky-tic-addon"
@@ -47,6 +47,7 @@ options:
   entite_easf06: sensor.lixee_easf06
   entite_east: sensor.lixee_east
   entite_eait: ""
+  entite_production: ""
   entite_ltarf: sensor.lixee_current_price
   entite_ngtf: sensor.lixee_current_tarif
   entite_stge: sensor.lixee_status_register
@@ -86,6 +87,7 @@ schema:
   entite_easf06: str
   entite_east: str?
   entite_eait: str?
+  entite_production: str?
   entite_ltarf: str?
   entite_ngtf: str?
   entite_stge: str?

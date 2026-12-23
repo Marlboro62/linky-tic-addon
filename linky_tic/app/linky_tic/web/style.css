@@ -8,7 +8,7 @@
   --ombre: inset 0 1px 0 rgba(255,255,255,.14), inset 0 -1px 0 rgba(0,0,0,.35), 0 10px 30px rgba(0,0,0,.45), 0 0 22px rgba(110,229,46,.10);
   --entete: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,0)), rgba(18,18,18,.92);
   --accent: #6EE52E; --accent-fonce: #3F9A1C; --accent-clair: #C8F76E; --accent-doux: rgba(110, 229, 46, .14); --sur-accent: #0B1A05;
-  --lien: #8CF04E; --hc: #2EE57A; --hp: #F7C948; --abonnement: #7d8a7a; --mensualite: #F7C948; --violet: #a678e8;
+  --lien: #8CF04E; --hc: #2EE57A; --hp: #F7C948; --abonnement: #7d8a7a; --mensualite: #F7C948; --violet: #a678e8; --soleil: #F5B800; --export: #4DA3FF;
   --bleu-hc: #2b62c9; --bleu-hp: #4488FF; --blanc-hc: #9aa6bd; --blanc-hp: #DCE6FF; --rouge-hc: #b0304a; --rouge-hp: #FF4466;
   --ok: #22FF88; --alerte: #F7C948; --erreur: #FF4466; --bulle: rgba(20,20,20,.95); --voile: rgba(255,255,255,.03);
 }
@@ -20,7 +20,7 @@
   --ombre: inset 0 1px 0 rgba(255,255,255,.95), 0 8px 26px rgba(60,40,20,.12), 0 0 20px rgba(110,229,46,.10);
   --entete: linear-gradient(180deg, rgba(255,255,255,.95), rgba(250,249,247,.85));
   --accent: #4DA020; --accent-fonce: #3E801A; --accent-clair: #6EE52E; --accent-doux: rgba(77, 160, 32, .12); --sur-accent: #FFFFFF;
-  --lien: #3E801A; --hc: #1DAA5E; --hp: #D98A10; --abonnement: #8a958a; --mensualite: #C99A10; --violet: #8b5cf6;
+  --lien: #3E801A; --hc: #1DAA5E; --hp: #D98A10; --abonnement: #8a958a; --mensualite: #C99A10; --violet: #8b5cf6; --soleil: #E0A100; --export: #2F7FD6;
   --bleu-hc: #2b62c9; --bleu-hp: #4488FF; --blanc-hc: #8f9bb0; --blanc-hp: #5B6B82; --rouge-hc: #b0304a; --rouge-hp: #FF4466;
   --ok: #1DAA5E; --alerte: #C99A10; --erreur: #E0304F; --bulle: rgba(255,255,255,.97); --voile: rgba(0,0,0,.035);
 }
@@ -354,3 +354,4 @@ body.lecture-seule .admin { display: none !important; }
 .ch-modes small { display: block; margin-top: 3px; color: var(--doux); font-size: 12px; } #ch-prefixe-l[hidden] { display: none; }
 #etat code { overflow-wrap: anywhere; } #etat input[type="file"] { max-width: 100%; }
 #ac-oubli[hidden], #ac-actuel[hidden], #f-acces input[hidden], #ac-retirer[hidden], #ac-quitter[hidden] { display: none; }
+#pr-contrat > summary { cursor: pointer; } #pr-contrat > summary h2 { display: inline-block; margin: 0; }

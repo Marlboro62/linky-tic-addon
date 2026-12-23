@@ -108,7 +108,7 @@ En resumen:
 | **Jours** (días) | Detalle diario por color y tarifa, exportable a CSV |
 | **Courbe 30 min** (curva 30 min) | Curva de carga del Linky (CCASN), con exportación para el **comparador de ofertas de JC144** |
 | **Puissance max** (potencia máx.) | Potencia máxima de cada día y su hora, comparada con la potencia contratada |
-| **☀️ Production** (producción) | Si el contador inyecta (paneles solares): producción por día, mes y **año de contrato**, e **ingresos de la compra EDF OA** según tus tarifas fechadas |
+| **☀️ Production** (producción) | Con paneles solares: **autoconsumo** (producción, exportación, tasa, ahorro); producción por día, mes y **año de contrato**, e **ingresos de la compra EDF OA** según tus tarifas fechadas |
 | **Contrat** (contrato) | Elección de comercializadora, oferta y potencia del catálogo, con todo el historial de precios y términos fijos, o introducción manual de los precios de una factura (con o sin IVA) |
 | **Comparatif** (comparativa) | Tu consumo real valorado al precio actual de **cada oferta del catálogo** (Base, valle/punta, Tempo, EJP, fin de semana, estacionales, Flex), término fijo incluido, ordenado de la más barata a la más cara. **Tu oferta aparece situada en la clasificación**, con la diferencia en el periodo y **por cuota** |
 | **Offres** (ofertas) | Catálogo colectivo de ofertas y **modo IA** para proponer nuevas |
@@ -212,6 +212,7 @@ services:
 | Opción | Por defecto | Función |
 |---|---|---|
 | `entite_*` | `sensor.lixee_…` | Entidades del ZLinky (ver requisitos). `entite_eait` (producción) es opcional. |
+| `entite_production` | vacío | Contador de energía (kWh) de tus paneles solares en Home Assistant. Vacío: los paneles del panel de Energía. |
 | `nom_capteur` | vacío | Nombre del sensor publicado. Si está vacío: `sensor.tic_linky_<PRM>_consumption`. Mantén `linky_<PRM>_` en el nombre para que la tarjeta muestre el PRM. |
 | `nb_jours` | 31 | Número de días en los atributos del sensor (de 7 a 365). |
 | `prm` | vacío | PRM de 14 cifras, si la TIC no lo da (Eco-Devices…). Sustituye al de `entite_prm`. |
@@ -338,6 +339,12 @@ En el sitio de Enedis («Mon compte» › Mes données), descarga tus datos **di
 Si tu contador publica el **registro de inyección** (EAIT, venta de excedentes), aparece la pestaña **☀️ Production**: energía inyectada por día (de medianoche a medianoche), por mes y por **año de contrato** (de una fecha aniversario a la siguiente), con los **ingresos** del contrato de compra. La tarifa de un contrato OA se revisa cada año: introduce la fecha de puesta en servicio y una línea por tarifa con su fecha de efecto; cada día se paga a la tarifa vigente ese día.
 
 Con la fuente `ha`, indica la entidad del registro de inyección en la opción `entite_eait`; con Zigbee2MQTT, se lee automáticamente. La exportación MQTT añade entonces la producción (hoy, ayer, mes, año de contrato), los ingresos y la **tarifa de compra**, utilizable como precio de venta en el panel de Energía de Home Assistant.
+
+### Autoconsumo
+
+El Linky no ve la energía solar que consumes directamente. Para conocerla, Linky TIC lee la producción de tus paneles en Home Assistant: los del panel de **Energía** se usan automáticamente; si no, indica su contador de energía (kWh) en la opción `entite_production` (varios contadores: separados por comas). La exportación sigue siendo el registro de inyección del Linky, `entite_eait`.
+
+La página Production muestra entonces, por día, por mes y en el año: producción, exportación, energía **autoconsumida**, **tasa de autoconsumo**, **parte de tus necesidades** cubierta por el sol y **ahorro** al precio de tu oferta a la hora del consumo. El historial viene de las estadísticas de Home Assistant, hasta dos años. Se necesita una conexión a Home Assistant. Con una batería, la energía almacenada cuenta como autoconsumida.
 
 ---
 

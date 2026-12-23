@@ -24,6 +24,7 @@ from . import exports as exp
 from . import import_edf
 from . import import_enedis
 from . import production as prod
+from . import solaire as sol
 from . import comparatif as cmp
 from . import mqtt_export as mq
 from . import notifications as nt
@@ -95,6 +96,9 @@ class Service:
         self.signaux: dict[str, dict[str, Any]] = {}
         self._comparatif_cache: tuple[datetime, dict] | None = None
         self._production_cache: tuple[datetime, dict] | None = None
+        # Production des panneaux déjà lue dans Home Assistant : compteurs, date de la lecture complète, kWh par heure
+        self._panneaux: tuple[list[str], datetime | None, dict[datetime, float]] = ([], None, {})
+        self._panneaux_muets = False
         self._facteurs: dict[str, float] = {}  # unité des entités : index en Wh → ×0,001, puissance en kVA → ×1000
         self._contenu_cache: tuple[datetime, dict] | None = None  # partagé par l'export MQTT et les notifications
         self.source_etat: dict[str, Any] = {}  # source Zigbee2MQTT : connexion au broker
@@ -910,14 +914,87 @@ class Service:
             return self._production_cache[1]
         contrat = prod.ContratRachat.depuis(await self.base.lire_etat("rachat"))
         maxima = await self.base.maxima_journaliers("eait")
-        if not maxima:
-            res: dict[str, Any] = {"disponible": False, "contrat": contrat.en_dict()}
-        else:
-            jours = prod.energie_depuis_maxima(maxima)
-            res = {"disponible": True, "contrat": contrat.en_dict(), "premier_jour": maxima[0][0],
-                   **prod.bilan(jours, contrat, aujourd_hui())}
+        jours = prod.energie_depuis_maxima(maxima)
+        solaire = await self.autoconsommation(jours)
+        res: dict[str, Any] = {"disponible": bool(maxima or solaire), "contrat": contrat.en_dict(), "solaire": solaire}
+        if maxima:
+            res.update(premier_jour=maxima[0][0], **prod.bilan(jours, contrat, aujourd_hui()))
         self._production_cache = (maintenant(), res)
         return res
+
+    async def _production_solaire(self) -> tuple[list[str], dict[datetime, float]]:
+        """(compteurs des panneaux, kWh produits par heure depuis deux ans). La suite des lectures ne relit que la veille."""
+        ids = self.cfg.production or await self.ha.panneaux()
+        if not ids:
+            return [], {}
+        anciens, complete, heures = self._panneaux
+        instant = maintenant()
+        debut = bornes_jour(ajouter_mois(aujourd_hui().replace(day=1), -23))[0]
+        if anciens == ids and complete and instant - complete < timedelta(hours=12):
+            debut = max(debut, instant.replace(minute=0, second=0, microsecond=0) - timedelta(days=1))
+            heures = {h: v for h, v in heures.items() if h < debut}
+        else:
+            complete, heures = instant, {}
+        lues = await self.ha.consommations(ids, debut, instant)
+        recentes = await self.ha.heure_entamee(ids, instant)
+        for i in ids:
+            par_heure = {**dict(recentes.get(i, [])), **dict(lues.get(i, []))}
+            for h, kwh in par_heure.items():
+                if kwh > 0:  # négatif : compteur remis à zéro ou corrigé
+                    heures[h] = heures.get(h, 0.0) + kwh
+        self._panneaux = (ids, complete, heures)
+        return ids, heures
+
+    async def autoconsommation(self, export: dict[date, float]) -> dict[str, Any] | None:
+        """Production des panneaux, export, part consommée sur place et économie ; None sans panneaux connus."""
+        if not self.ha.connecte.is_set():
+            ids, _, heures = self._panneaux  # Home Assistant redémarre : dernières valeurs lues
+        else:
+            try:
+                ids, heures = await self._production_solaire()
+                self._panneaux_muets = False
+            except (ErreurHA, TimeoutError, OSError) as e:
+                if not self._panneaux_muets:
+                    self.noter(f"Production solaire illisible dans Home Assistant : {e or type(e).__name__}", "warning")
+                    self._panneaux_muets = True
+                ids, _, heures = self._panneaux
+        if not ids:
+            return None
+        if not heures:
+            return {"compteurs": ids, "vide": True}
+        debut, auj = jour_local(min(heures)), aujourd_hui()
+        export_heure: dict[datetime, float] = {}
+        precedent = None
+        for h, v in await self.base.maxima_horaires("eait") if export else []:
+            if precedent is not None and v > precedent:
+                export_heure[h] = v - precedent
+            precedent = v if precedent is None else max(v, precedent)
+        soutire = {l["jour"]: l["total_kwh"] for l in await self.base.jours(debut, auj)}
+        if export:
+            # L'index n'est enregistré que s'il change : un jour où le Linky a relevé la consommation sans que l'injection
+            # bouge est un jour sans export, pas un jour inconnu
+            premier = min(export)
+            export = {**{j: 0.0 for j, kwh in soutire.items() if j >= premier and kwh is not None}, **export}
+        couleurs = {j: c for j, (c, _) in (await self.base.couleurs(debut - timedelta(days=1), auj)).items()}
+        plages: list = []
+        if self.option == "HC":
+            reglages = await self.base.lire_etat("comparatif", {}) or {}
+            plages = cmp.lire_plages(reglages.get("plages_hc") or await self.plages_hc_detectees() or "22:00-06:00")
+        prix = sol.prix_heure(self.option, await self.base.grille(), couleurs, plages)
+
+        def calculer_bilan() -> dict[str, Any]:
+            # Jours sans soleil compris : sinon un jour de neige manquerait au taux du mois
+            production = list(heures.items())
+            vus = {jour_local(h) for h in heures}
+            j = debut
+            while j <= auj:
+                if j not in vus:
+                    production.append((bornes_jour(j)[0], 0.0))
+                j += timedelta(days=1)
+            return sol.bilan(sol.par_jour(production, export, export_heure, soutire, prix), auj)
+
+        return {"compteurs": ids, "vide": False, "export_connu": bool(export), "premier_jour": debut,
+                **await asyncio.to_thread(calculer_bilan)}
 
     async def enregistrer_contrat_rachat(self, donnees: dict) -> dict:
         contrat = prod.valider_contrat(donnees)
@@ -985,7 +1062,7 @@ class Service:
             c[f"reseau/{cle}"] = {**d, "maj": e.get("maj")}
         try:
             p = await self.production()
-            if p.get("disponible"):
+            if p.get("resume"):  # index d'injection relevé
                 r = p["resume"]
                 c["production"] = {"aujourdhui": r["aujourdhui"]["kwh"], "hier": r["hier"]["kwh"], "mois": r["mois"]["kwh"],
                                    "annee": r["annee"]["kwh"], "annee_debut": r["annee"]["debut"],

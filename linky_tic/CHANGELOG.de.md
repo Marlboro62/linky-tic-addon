@@ -2,6 +2,12 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.1.1
+
+- **Solarer Eigenverbrauch**: Die Seite Production zeigt jetzt, was Ihre Solaranlage erzeugt, was ins Netz geht und was Sie selbst verbrauchen, mit Eigenverbrauchsquote, Anteil am Bedarf und Ersparnis in Euro. Ein Diagramm zeigt pro Tag die Erzeugung über null und die Einspeisung darunter.
+- **Einstellung**: Die Solarmodule des Energie-Dashboards von Home Assistant werden automatisch übernommen; andernfalls geben Sie ihren Energiezähler (kWh) in der neuen Option `entite_production` an. Die Einspeisung bleibt die Option `entite_eait`.
+- **Ohne Einspeisevertrag** fragt die Seite nicht mehr nach einem Vergütungstarif, und kleine Werte im Diagramm werden mit Nachkommastellen angezeigt.
+
 ## 2.1.0
 
 - **Optionales Passwort**: Unter **Système › État › Accès à l'interface** schützen Sie den Zugriff ohne Home Assistant (Docker, Proxmox, Port 8100). Standardmäßig aus; aus Home Assistant wird nie danach gefragt. Mit den YAML-Sensoren kopieren Sie deren Text nach dem Aktivieren erneut.

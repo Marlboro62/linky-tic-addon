@@ -106,7 +106,7 @@ En bref :
 | **Jours** | Détail par jour, par couleur et par tarif, exportable en CSV |
 | **Courbe 30 min** | Courbe de charge du Linky (CCASN), avec un export pour le **comparateur d'offres de JC144** |
 | **Puissance max** | Puissance max de chaque jour et son heure, comparée à la puissance souscrite |
-| **☀️ Production** | Si le compteur injecte (panneaux solaires) : production par jour, mois et **année de contrat**, et **revenu du rachat EDF OA** d'après vos tarifs datés |
+| **☀️ Production** | Avec des panneaux solaires : **autoconsommation** (production, export, taux, économie) ; production par jour, mois et **année de contrat**, et **revenu du rachat EDF OA** d'après vos tarifs datés |
 | **Contrat** | Choix du fournisseur, de l'offre et de la puissance dans le catalogue, avec tout l'historique des prix et des abonnements, ou saisie manuelle des prix d'une facture (TTC ou HT) |
 | **Comparatif** | Votre consommation réelle chiffrée au prix actuel de **chaque offre du catalogue** (Base, HC/HP, Tempo, EJP, week-end, saisonnières, Flex), abonnement compris, puis classée de la moins chère à la plus chère. **Votre offre est située dans le classement**, avec l'écart sur la période et **par mensualité** |
 | **Offres** | Catalogue collectif des offres, et **mode IA** pour en proposer de nouvelles |
@@ -210,6 +210,7 @@ services:
 | Option | Par défaut | Rôle |
 |---|---|---|
 | `entite_*` | `sensor.lixee_…` | Entités du ZLinky (voir les prérequis). `entite_eait` (production) est facultative. |
+| `entite_production` | vide | Compteur d'énergie (kWh) de vos panneaux solaires dans Home Assistant. Vide : les panneaux du tableau de bord Énergie. |
 | `nom_capteur` | vide | Nom du capteur publié. S'il est vide : `sensor.tic_linky_<PRM>_consumption`. Gardez `linky_<PRM>_` dans le nom pour que la carte affiche le PRM. |
 | `nb_jours` | 31 | Nombre de jours dans les attributs du capteur (de 7 à 365). |
 | `prm` | vide | PRM à 14 chiffres, si la TIC ne le donne pas (Eco-Devices…). Remplace celui de `entite_prm`. |
@@ -336,6 +337,12 @@ Sur le site d'Enedis (« Mon compte » › Mes données), téléchargez vos donn
 Si votre compteur publie l'**index d'injection** (EAIT, vente du surplus), l'onglet **☀️ Production** apparaît : énergie injectée par jour (de minuit à minuit), par mois et par **année de contrat** (d'une date anniversaire à la suivante), avec le **revenu** du contrat de rachat. Le tarif d'un contrat OA est révisé chaque année : saisissez la date de mise en service et une ligne par tarif avec sa date d'effet ; chaque jour est payé au tarif en vigueur ce jour-là.
 
 En source `ha`, indiquez l'entité de l'index d'injection dans l'option `entite_eait` ; avec Zigbee2MQTT, elle est lue d'office. L'export MQTT ajoute alors la production (aujourd'hui, hier, mois, année de contrat), le revenu et le **tarif de rachat**, utilisable comme prix de revente dans le tableau de bord Énergie de Home Assistant.
+
+### Autoconsommation
+
+Le Linky ne voit pas l'énergie solaire que vous consommez directement. Pour la connaître, Linky TIC lit la production de vos panneaux dans Home Assistant : ceux du tableau de bord **Énergie** sont repris d'office, sinon indiquez leur compteur d'énergie (kWh) dans l'option `entite_production` (plusieurs compteurs : séparés par des virgules). L'export reste l'index d'injection du Linky, `entite_eait`.
+
+La page Production montre alors, par jour, par mois et sur l'année : production, export, énergie **autoconsommée**, **taux d'autoconsommation**, **part de vos besoins** couverte par le soleil et **économie** au prix de votre offre à l'heure de la consommation. L'historique vient des statistiques de Home Assistant, sur deux ans au plus. Une connexion à Home Assistant est nécessaire. Avec une batterie, l'énergie stockée compte comme autoconsommée.
 
 ---
 

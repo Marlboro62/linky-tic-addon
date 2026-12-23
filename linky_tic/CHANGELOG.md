@@ -2,6 +2,12 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 2.1.1
+
+- **Autoconsommation solaire** : la page Production affiche maintenant ce que vos panneaux produisent, ce qui part sur le réseau et ce que vous consommez sur place, avec le taux d'autoconsommation, la part de vos besoins et l'économie en euros. Un graphique montre chaque jour la production au-dessus de zéro et l'export en dessous.
+- **Réglage** : les panneaux du tableau de bord Énergie de Home Assistant sont repris automatiquement ; sinon, indiquez leur compteur (kWh) dans la nouvelle option `entite_production`. L'export reste l'option `entite_eait`.
+- **Sans contrat de vente**, la page ne réclame plus de tarif de rachat, et les petites valeurs du graphique s'affichent avec leurs décimales.
+
 ## 2.1.0
 
 - **Mot de passe facultatif** : dans **Système › État › Accès à l'interface**, protégez l'accès sans Home Assistant (Docker, Proxmox, port 8100). Désactivé par défaut ; jamais demandé depuis Home Assistant. Avec les capteurs YAML, recopiez leur texte après l'avoir activé.

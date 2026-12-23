@@ -2,6 +2,12 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.1.1
+
+- **Solar self-consumption**: the Production page now shows what your panels produce, what goes to the grid and what you use on site, with the self-consumption rate, the share of your needs covered and the savings in euros. A chart shows each day's production above zero and export below.
+- **Setting**: the panels in Home Assistant's Energy dashboard are used automatically; otherwise enter their energy meter (kWh) in the new `entite_production` option. Export remains the `entite_eait` option.
+- **Without a sale contract**, the page no longer asks for a buy-back tariff, and small values on the chart are shown with their decimals.
+
 ## 2.1.0
 
 - **Optional password**: under **Système › État › Accès à l'interface**, protect access without Home Assistant (Docker, Proxmox, port 8100). Off by default; never asked from Home Assistant. If you use the YAML sensors, copy their text again after enabling it.

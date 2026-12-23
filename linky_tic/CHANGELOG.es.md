@@ -2,6 +2,12 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.1.1
+
+- **Autoconsumo solar**: la página Production muestra ahora lo que producen tus paneles, lo que va a la red y lo que consumes en casa, con la tasa de autoconsumo, la parte de tus necesidades cubierta y el ahorro en euros. Un gráfico muestra cada día la producción por encima de cero y la exportación por debajo.
+- **Ajuste**: los paneles del panel de Energía de Home Assistant se usan automáticamente; si no, indica su contador (kWh) en la nueva opción `entite_production`. La exportación sigue siendo la opción `entite_eait`.
+- **Sin contrato de venta**, la página ya no pide una tarifa de compra, y los valores pequeños del gráfico se muestran con decimales.
+
 ## 2.1.0
 
 - **Contraseña opcional**: en **Système › État › Accès à l'interface**, protege el acceso sin Home Assistant (Docker, Proxmox, puerto 8100). Desactivada por defecto; nunca se pide desde Home Assistant. Con los sensores YAML, vuelve a copiar su texto después de activarla.

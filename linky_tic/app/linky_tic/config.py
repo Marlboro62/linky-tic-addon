@@ -50,6 +50,8 @@ class Config:
     publier_capteur: bool = True
     publier_statistiques: bool = True
     puissance_souscrite_kva: float | None = None  # vide : lue dans PREF
+    # Compteurs de production solaire (kWh) dans Home Assistant ; vide : panneaux du tableau de bord Énergie
+    production: list[str] = field(default_factory=list)
     prm: str = ""  # saisi à la main, si la TIC ne le donne pas ; vide : lu dans l'entité PRM
     debug: bool = False
     # Catalogue des offres (dépôt public linky-tic-offres)
@@ -109,6 +111,7 @@ def charger(chemin: str = "/data/options.json") -> Config:
     for g in ENTITES_DEFAUT:
         if f"entite_{g}" in opts:
             c.entites[g] = opts[f"entite_{g}"] or ""
+    c.production = [e for e in re.split(r"[\s,;]+", str(opts.get("entite_production") or "")) if e]
     c.nom_capteur = (opts.get("nom_capteur") or "").strip()
     c.nb_jours = max(7, min(365, int(opts.get("nb_jours", c.nb_jours))))
     c.publier_capteur = bool(opts.get("publier_capteur", True))
