@@ -1098,8 +1098,8 @@ async function puissance() {
 }
 
 /* ------------------------------------------------------------ production injectée et rachat */
-const PROD = { donnees: null };
-function dessinerProduction(el, jours, texte) {
+const PROD = { donnees: null, seule: null };  // seule : « produit » ou « exporte » quand l'autre série est cachée
+function dessinerProduction(el, jours, texte, couleur = "var(--soleil)") {
   const W = el.clientWidth || 800, H = el.clientHeight || 240, g = 38, b = 22, haut = 8;
   const plus = Math.max(0.1, ...jours.map((j) => j.produit || 0)), moins = Math.max(0, ...jours.map((j) => j.exporte || 0));
   // Pas rond (1, 2 ou 5 × 10ⁿ), pour des graduations lisibles même sous 1 kWh
@@ -1112,14 +1112,14 @@ function dessinerProduction(el, jours, texte) {
   const textes = {};
   jours.forEach((j, i) => {
     const x = g + i * pas + (pas - lb) / 2, h = y(0) - y(j.produit || 0), e = y(-(j.exporte || 0)) - y(0);
-    if (h > 0) s += `<rect x="${x}" y="${y(0) - h}" width="${lb}" height="${h}" rx="1" fill="var(--soleil)"/>`;
+    if (h > 0) s += `<rect x="${x}" y="${y(0) - h}" width="${lb}" height="${h}" rx="1" fill="${couleur}"/>`;
     if (e > 0) s += `<rect x="${x}" y="${y(0)}" width="${lb}" height="${e}" rx="1" fill="var(--export)"/>`;
     s += `<rect x="${g + i * pas}" y="${haut}" width="${pas}" height="${H - b - haut}" fill="transparent" data-bulle="${i}"/>`;  // toute la colonne réagit : barres trop fines sinon
     if ((jours.length - 1 - i) % pasDates === 0) {
       const bout = i === jours.length - 1 && pas < 38;  // dernière date : calée à droite, sinon coupée sur téléphone
       s += `<text x="${bout ? W : x + lb / 2}" y="${H - 6}" text-anchor="${bout ? "end" : "middle"}">${jourFr(j.jour, { day: "2-digit", month: "2-digit" })}</text>`;
     }
-    textes[i] = `<b>${jourFr(j.jour, { weekday: "long", day: "numeric", month: "long" })}</b><br>${texte(j)}`;
+    textes[i] = `<b>${jourFr(j.jour, { weekday: "long", day: "numeric", month: "long" })}</b><br>${texte(j, i)}`;
   });
   el.innerHTML = jours.length ? `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${s}</svg>` : "";
   brancherBulles(el, textes);
@@ -1166,8 +1166,20 @@ async function production() {
   $("#pr-titre").textContent = so ? "Production et export, 30 derniers jours" : "Production injectée, 30 derniers jours";
   $("#pr-legende").hidden = !so;
   const jours = (so ? so.jours : (p.jours || []).map((j) => ({ ...j, produit: j.kwh, exporte: null }))).slice(-30);
-  dessinerProduction($("#pr-graphe"), jours, (j) => (!so ? `${nf(j.kwh, 2)} kWh injectés${vend && j.euros != null ? ` · ${eur(j.euros)}` : ""}`
-    : `Production : ${nf(j.produit, 2)} kWh<br>Export : ${nf(j.exporte, 2)} kWh<br>Autoconsommé : ${nf(j.auto, 2)} kWh (${pc(j.taux_auto)})${j.euros != null ? `<br>Économie : ${eur(j.euros)}` : ""}`));
+  const bulle = (j) => (!so ? `${nf(j.kwh, 2)} kWh injectés${vend && j.euros != null ? ` · ${eur(j.euros)}` : ""}`
+    : `Production : ${nf(j.produit, 2)} kWh<br>Export : ${nf(j.exporte, 2)} kWh<br>Autoconsommé : ${nf(j.auto, 2)} kWh (${pc(j.taux_auto)})${j.euros != null ? `<br>Économie : ${eur(j.euros)}` : ""}`);
+  const tracer = () => {
+    const seule = so ? PROD.seule : null;  // une seule série : elle prend toute la hauteur, avec sa propre échelle
+    $("#pr-legende").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(!seule || seule === x.dataset.serie)));
+    dessinerProduction($("#pr-graphe"), !seule ? jours : jours.map((j) => ({ ...j, produit: j[seule], exporte: null })),
+      (_, i) => bulle(jours[i]), seule === "exporte" ? "var(--export)" : undefined);
+  };
+  $("#pr-legende").querySelectorAll("button").forEach((x) => (x.onclick = () => {
+    const autre = x.dataset.serie === "produit" ? "exporte" : "produit";
+    PROD.seule = PROD.seule === autre ? null : autre;  // la série cliquée est cachée ; un second clic la ramène
+    tracer();
+  }));
+  tracer();
   // Autoconsommation par période
   $("#pr-auto").hidden = !so;
   if (so) {

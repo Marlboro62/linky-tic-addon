@@ -2,6 +2,12 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.1.7
+
+- **Zu hohe Gesamtproduktion**: Fällt der Zähler der Module kurz auf null (zum Beispiel eine Summe nicht verfügbarer Sensoren), kann Home Assistant seinen ganzen Stand als Produktion zählen. Das Add-on verwirft diese für ein Haus unmöglichen Stunden jetzt und meldet sie im Protokoll.
+- **Gesamtproduktion**: Fällt der Zähler der Module ab und kehrt innerhalb von drei Stunden zu seinem Wert zurück, zählt der Anstieg nicht mehr als Produktion.
+- **Anklickbare Legende**: Ein Klick auf „Production“ oder „Export“ im Produktionsdiagramm blendet diese Reihe aus und zeigt die andere in ihrem eigenen Maßstab.
+
 ## 2.1.6
 
 - **Neuerungen nach einem Update unsichtbar**: Manche Browser oder Proxys behielten das alte Skript der Oberfläche zur neuen Seite. Solarproduktion oder Versionsblase konnten dann ohne Meldung fehlen. Jede Version lädt jetzt ihre eigenen Dateien.

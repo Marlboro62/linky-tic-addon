@@ -2,6 +2,12 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.1.7
+
+- **Total de producción demasiado alto**: si el contador de los paneles pasa un instante por cero (una suma de sensores no disponibles, por ejemplo), Home Assistant puede contar todo su total como producción. El complemento descarta ahora esas horas, imposibles para una vivienda, y lo indica en el registro.
+- **Total de producción**: si el contador de los paneles cae y recupera su valor en menos de tres horas, la subida ya no se cuenta como producción.
+- **Leyenda interactiva**: en el gráfico de producción, haga clic en «Production» o «Export» para ocultar esa serie y ver la otra a su propia escala.
+
 ## 2.1.6
 
 - **Novedades invisibles tras una actualización**: algunos navegadores o proxys conservaban el script antiguo de la interfaz con la página nueva. La producción solar o la burbuja de versión podían faltar, sin ningún mensaje. Ahora cada versión carga sus propios archivos.
