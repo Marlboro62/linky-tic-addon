@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.1.5
+
+- **Número de contador oculto en los registros**: el PRM se sustituye por un número ficticio, creado al azar en su instalación, que empieza por `00000`. Puede compartir sus registros sin tacharlo. En **Système › État**, el botón **Afficher le vrai** muestra su número real si lo necesita. Los sensores y las exportaciones conservan el número real, igual que las líneas de registro anteriores a esta versión.
+
 ## 2.1.4
 
 - **Producción solar ausente tras un arranque**: si la página Production se abría antes de la conexión con Home Assistant, solo mostraba la energía inyectada durante varios minutos. Ahora se actualiza sola.

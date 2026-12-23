@@ -33,6 +33,7 @@ from . import puissance as pu
 from . import rte
 from . import signaux as sg
 from . import sauvegarde as sv
+from .masque import Masque
 from . import versions
 from .catalogue_offres import valider
 from .format_carte import attributs_jour, construire_attributs
@@ -77,11 +78,12 @@ def aujourd_hui() -> date:
 
 
 class Service:
-    def __init__(self, cfg: Config, base: Base, ha: ClientHA):
+    def __init__(self, cfg: Config, base: Base, ha: ClientHA, masque: Masque | None = None):
         self.cfg = cfg
         self.base = base
         self.ha = ha
-        self.prm: str | None = (not cfg.mode_demo and cfg.prm) or None  # saisi à la main : prioritaire sur la TIC
+        self.masque = masque or Masque()  # numéro factice à la place du PRM dans les journaux
+        self.prm = (not cfg.mode_demo and cfg.prm) or None  # saisi à la main : prioritaire sur la TIC
         self.puissance_kva: float | None = cfg.puissance_souscrite_kva
         self.instantane: dict[str, Any] = {}
         self.derniere_tic: datetime | None = None  # dernière valeur valide reçue du ZLinky
@@ -156,11 +158,20 @@ class Service:
         """Hors Home Assistant OS : quitter dans une seconde, systemd relance Linky TIC avec les nouveaux réglages."""
         asyncio.get_running_loop().call_later(1.0, os._exit, 0)
 
+    @property
+    def prm(self) -> str | None:
+        return self._prm
+
+    @prm.setter
+    def prm(self, valeur: str | None) -> None:
+        self._prm = valeur
+        self.masque.ajouter(valeur)
+
     # ------------------------------------------------------------------ journal pour l'interface
 
     def noter(self, message: str, niveau: str = "info") -> None:
         getattr(log, niveau if niveau != "erreur" else "error")(message)
-        self.journal.append({"instant": maintenant().isoformat(), "niveau": niveau, "message": message})
+        self.journal.append({"instant": maintenant().isoformat(), "niveau": niveau, "message": self.masque(message)})
         del self.journal[:-200]
 
     # ------------------------------------------------------------------ démarrage
@@ -1741,6 +1752,7 @@ class Service:
         demain, source_demain = couleur_demain(s, self.rte_couleurs, maintenant(), lue)
         return {
             "prm": self.prm,
+            "prm_factice": self.masque.factice,
             "puissance_souscrite_kva": self.puissance_kva,
             "sinsts_va": self.num("sinsts", v("sinsts")),
             "ltarf": v("ltarf"),

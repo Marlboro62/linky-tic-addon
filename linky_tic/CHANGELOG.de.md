@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.1.5
+
+- **Zählernummer in den Protokollen verborgen**: Die PRM wird durch eine zufällig auf Ihrer Installation erzeugte Ersatznummer ersetzt, die mit `00000` beginnt. Sie können Ihre Protokolle teilen, ohne sie zu schwärzen. Unter **Système › État** zeigt die Schaltfläche **Afficher le vrai** bei Bedarf Ihre echte Nummer. Sensoren und Exporte behalten die echte Nummer, ebenso ältere Protokollzeilen.
+
 ## 2.1.4
 
 - **Solarproduktion fehlte nach einem Start**: Wurde die Seite Production vor der Verbindung mit Home Assistant geöffnet, zeigte sie mehrere Minuten nur die Einspeisung. Sie aktualisiert sich jetzt von selbst.

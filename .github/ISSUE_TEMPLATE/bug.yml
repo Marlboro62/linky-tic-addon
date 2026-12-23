@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Merci ! Avant d'envoyer, retirez du journal tout ce qui est personnel (numéro de PRM, adresses, mots de passe).
+        Merci ! Avant d'envoyer, retirez du journal tout ce qui est personnel (adresses, mots de passe, et numéro de PRM avant la version 2.1.5).
   - type: input
     id: version
     attributes:

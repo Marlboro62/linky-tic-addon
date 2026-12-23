@@ -2,6 +2,10 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 2.1.5
+
+- **Numéro de compteur caché dans les journaux** : le PRM y est remplacé par un numéro factice, créé au hasard sur votre installation, qui commence par `00000`. Vous pouvez partager vos journaux sans le barrer. Dans **Système › État**, le bouton **Afficher le vrai** montre votre numéro au besoin. Les capteurs et les exports gardent le vrai numéro ; les lignes de journal écrites avant cette version aussi.
+
 ## 2.1.4
 
 - **Production solaire absente après un démarrage** : si la page Production était ouverte avant la connexion à Home Assistant, elle n'affichait que l'injection pendant plusieurs minutes. Elle se met maintenant à jour toute seule.

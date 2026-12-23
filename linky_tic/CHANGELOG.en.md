@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.1.5
+
+- **Meter number hidden in the logs**: the PRM is replaced by a dummy number, randomly created on your installation, starting with `00000`. You can share your logs without crossing it out. In **Système › État**, the **Afficher le vrai** button shows your real number when needed. Sensors and exports keep the real number, and so do log lines written before this version.
+
 ## 2.1.4
 
 - **Solar production missing after a start**: when the Production page was opened before the connection to Home Assistant, it only showed the exported energy for several minutes. It now updates by itself.
