@@ -173,7 +173,13 @@ def application(service: Service) -> web.Application:
         if not f.is_file():
             raise web.HTTPNotFound()
         ext = "." + nom.rsplit(".", 1)[-1]
-        return web.Response(body=f.read_bytes(), content_type=TYPES.get(ext, "application/octet-stream"),
+        corps = f.read_bytes()
+        if nom == "index.html":
+            # Adresse propre à la version : un navigateur ou un proxy qui ignore « no-cache » garderait sinon l'ancien
+            # script avec la nouvelle page
+            for lien in (b'href="style.css"', b'src="app.js"'):
+                corps = corps.replace(lien, lien[:-1] + f'?v={__version__}"'.encode())
+        return web.Response(body=corps, content_type=TYPES.get(ext, "application/octet-stream"),
                             headers={"Cache-Control": "no-cache"})
 
     async def etat(req: web.Request) -> web.Response:

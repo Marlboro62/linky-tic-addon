@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta16
+
+- **Neuerungen nach einem Update unsichtbar**: Manche Browser oder Proxys behielten das alte Skript der Oberfläche zur neuen Seite. Solarproduktion oder Versionsblase konnten dann ohne Meldung fehlen. Jede Version lädt jetzt ihre eigenen Dateien.
+
 ## 2.2.0-beta15
 
 - **Zählernummer in den Protokollen verborgen**: Die PRM wird durch eine zufällig auf Ihrer Installation erzeugte Ersatznummer ersetzt, die mit `00000` beginnt. Sie können Ihre Protokolle teilen, ohne sie zu schwärzen. Unter **Réglages › Compteur** zeigt die Schaltfläche **Afficher le vrai** bei Bedarf Ihre echte Nummer. Sensoren und Exporte behalten die echte Nummer, ebenso ältere Protokollzeilen.
