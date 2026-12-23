@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta21
+
+- **Simpler Appareils page**: it now prices your own contract only. For each appliance: kWh and cost in off-peak hours, in peak hours, then the total. The comparison with other offers remains under **Budget**.
+
 ## 2.2.0-beta20
 
 - **Two counters per appliance**: the **Consommation › Appareils** page shows your contract counter and, below it, a calendar-year counter. The latter runs from 1 January to 31 December and resets itself every 1 January, with nothing to set up; the totals of the finished year are kept.

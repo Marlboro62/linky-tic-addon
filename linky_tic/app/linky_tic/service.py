@@ -940,11 +940,11 @@ class Service:
         plages, _ = await self._plages_hc(reglages)
         couleurs = await self.base.couleurs(debut - timedelta(days=1), fin)
         ctx = ap.Contexte(self.option, {j: c for j, (c, _) in couleurs.items()}, cmp.lire_plages(plages), await self.base.grille(),
-                          self.catalogue.cat, int(self.puissance_kva or 6), maison)
+                          int(self.puissance_kva or 6), maison)
         return suivis, heures, ctx, plages
 
     async def appareils(self, debut: date, fin: date, depuis: datetime | None = None, jusqua: datetime | None = None) -> dict[str, Any]:
-        """Chaque appareil suivi par Home Assistant : kWh et coût par jour, dans trois offres (bornes à l'heure : compteur)."""
+        """Chaque appareil suivi par Home Assistant : kWh et coût par jour (bornes à l'heure : compteur)."""
         suivis, heures, ctx, plages = await self._appareils(debut, fin)
         if depuis or jusqua:
             heures = {i: [(h, k) for h, k in l if (not depuis or h >= depuis) and (not jusqua or h < jusqua)] for i, l in heures.items()}

@@ -86,8 +86,7 @@ def test_appareils_de_la_demo():
     assert refus == [400, 404, 503, 404]
     cumulus = next(a for a in r["appareils"] if a["nom"] == "Cumulus")
     assert len(cumulus["jours"]) == 7 and cumulus["hp_kwh"] == 0 and cumulus["total_kwh"] > 10 and r["offre"] == "TEMPO"
-    assert all(v > 0 for v in cumulus["couts"].values()) and cumulus["cout"] == cumulus["couts"]["TEMPO"]
-    assert cumulus["couts"]["TEMPO"] < cumulus["couts"]["HC_HP"] < cumulus["couts"]["BASE"]
+    assert cumulus["cout"] == cumulus["hc_cout"] > 0 and cumulus["hp_cout"] == 0
     assert len(j["heures"]) in (23, 24, 25) and abs(sum(h["total_kwh"] for h in j["heures"]) - j["total"]["total_kwh"]) < 0.01
     par_nom = {a["nom"]: a for a in r["appareils"]}
     led, repos = par_nom["Éclairage miroir"], par_nom["Ventilateur"]

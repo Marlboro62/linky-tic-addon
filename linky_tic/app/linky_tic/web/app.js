@@ -1562,23 +1562,20 @@ $("#e-import").onclick = async () => {
 
 /* ------------------------------------------------------------ appareils suivis par Home Assistant */
 const AP = { donnees: null, principal: null, annee: null, id: null, mode: localStorage.getItem("lt-ap-mode"), demande: 0 };
-const OFFRES_AP = { TEMPO: "Tempo", HC_HP: "HC/HP", BASE: "Base" };
-const ordreOffres = (o) => [o, ...Object.keys(OFFRES_AP).filter((k) => k !== o)];  // la vôtre en premier
-function moinsCher(couts) {
-  const l = Object.entries(couts).filter(([, v]) => v !== null);
-  return l.length > 1 && l.some(([, v]) => v > 0) ? l.reduce((a, b) => (b[1] < a[1] ? b : a))[0] : null;
-}
+const OFFRES_AP = { TEMPO: "Tempo", HC_HP: "HC/HP", BASE: "Base" };  // seule celle du compteur est chiffrée
 const kwhAp = (v) => nf(v, v > 0 && v < 0.1 ? 3 : 2);  // une petite lampe ne s'affiche pas à zéro
 const eurAp = (v) => (v > 0 && v < 0.005 ? "< 0,01 €" : eur(v));
 const ESTIME = "Estimé d'après la puissance : le compteur de l'appareil est resté à 0.";
 const approx = (a) => (a.estime ? `<span title="${ESTIME}">≈ </span>` : "");
 const etatAppareil = (a) => (a.joignable === false ? "⚠️ Ne répond pas"
   : [a.joignable ? "✅ Connecté" : "État inconnu", a.allume === true ? "allumé" : a.allume === false ? "éteint" : "", a.watts !== null && a.watts !== undefined ? `${nf(a.watts, a.watts > 0 && a.watts < 10 ? 1 : 0)} W en ce moment` : ""].filter(Boolean).join(" · "));
-// Part HC et HP d'un contrat à deux tarifs (rien en Base) ; les heures creuses de Tempo ne sont pas forcément celles du contrat HC/HP
-const partHcHp = (t) => (t && t.HC.kwh + t.HP.kwh > 0 ? `<span class="ap-hchp">${["HC", "HP"].map((k) => `<span>${k} ${kwhAp(t[k].kwh)} kWh · ${eurAp(t[k].cout)}</span>`).join("")}</span>` : "");
-const cellulesCout = (couts, offre, parTarif = {}) => ordreOffres(offre).map((k) => `<td><span class="${moinsCher(couts) === k ? "ap-min" : ""}">${eurAp(couts[k])}</span>${partHcHp(parTarif[k])}</td>`).join("");
-const entetesCout = (offre) => ordreOffres(offre).map((k) => `<th>${OFFRES_AP[k]}${k === offre ? "<br><small>votre offre</small>" : ""}</th>`).join("");
-const bulleCouts = (couts, offre) => ordreOffres(offre).map((k) => `${OFFRES_AP[k]} ${eurAp(couts[k])}`).join(" · ");
+// kWh et coût en heures creuses puis pleines (rien en Base, à tarif unique), et coût total
+const deuxTarifs = (offre) => offre !== "BASE";
+const cellulesTarifs = (a, offre) => (deuxTarifs(offre) ? [["hc_kwh", "hc_cout"], ["hp_kwh", "hp_cout"]].map(([k, c]) => `<td>${kwhAp(a[k])} kWh<span class="ap-cout">${eurAp(a[c])}</span></td>`).join("") : "") + `<td><b>${eurAp(a.cout)}</b></td>`;
+const entetesTarifs = (offre) => (deuxTarifs(offre) ? "<th>Heures creuses</th><th>Heures pleines</th>" : "") + `<th>Coût<br><small>${OFFRES_AP[offre]}</small></th>`;
+const bulleCout = (a, offre) => `${eurAp(a.cout)}${deuxTarifs(offre) && a.hc_kwh && a.hp_kwh ? ` (HC ${eurAp(a.hc_cout)} · HP ${eurAp(a.hp_cout)})` : ""}`;
+// Bilans archivés par les bêtas 19 et 20 : trois offres, dont on garde celle du compteur
+const bilanSimple = (a, offre) => (a.couts ? { ...a, cout: a.couts[offre], hc_cout: a.par_tarif?.[offre]?.HC.cout ?? null, hp_cout: a.par_tarif?.[offre]?.HP.cout ?? null } : a);
 const noteEcarte = (v) => (v ? `${nf(v, 1)} kWh écartés : plus que toute la maison en une heure, c'est un faux saut du compteur.` : "");
 
 /* Compteur : part d'une date choisie, remis à zéro à la demande ou tous les ans ; rien n'est effacé dans Home Assistant */
@@ -1607,8 +1604,8 @@ function dessinerCompteur(c) {
   if (c?.periodes.length) dessinerArchives($("#ap-archives"), c.periodes);
 }
 function dessinerArchives(el, periodes) {
-  const table = (p) => `<div class="tableau-defile"><table><thead><tr><th>Appareil</th><th>kWh</th>${entetesCout(p.offre)}</tr></thead><tbody>`
-    + p.appareils.map((a) => `<tr><td>${esc(a.nom)}</td><td>${approx(a)}${kwhAp(a.total_kwh)}</td>${cellulesCout(a.couts, p.offre, a.par_tarif)}</tr>`).join("") + "</tbody></table></div>";
+  const table = (p) => `<div class="tableau-defile"><table><thead><tr><th>Appareil</th><th>kWh</th>${entetesTarifs(p.offre)}</tr></thead><tbody>`
+    + p.appareils.map((x) => bilanSimple(x, p.offre)).map((a) => `<tr><td>${esc(a.nom)}</td><td>${approx(a)}${kwhAp(a.total_kwh)}</td>${cellulesTarifs(a, p.offre)}</tr>`).join("") + "</tbody></table></div>";
   el.innerHTML = "<h2>Périodes précédentes</h2>" + periodes.map((p) => `<details class="pli"><summary><span>Du ${dateHeureFr(p.debut)} au ${dateHeureFr(p.fin)}</span><small>${p.auto ? "remise à zéro automatique" : "remise à zéro à la main"}</small><svg class="ic" aria-hidden="true"><use href="#i-bas"/></svg></summary>${p.appareils.length ? table(p) : "<p>Aucune consommation sur cette période.</p>"}</details>`).join("")
     + (periodes[0].auto ? "" : `<div class="barre-outils admin"><button type="button" class="secondaire" id="ap-annuler">Annuler la dernière remise à zéro</button></div>`)
     + `<p class="note">Ces bilans sont dans la base de l'add-on, donc dans vos sauvegardes SQL et celles de Home Assistant.</p>`;
@@ -1691,12 +1688,12 @@ async function montrerDetail(r, id = AP.id) {
   await choisirAppareil(r.appareils.some((a) => a.id === id) ? id : r.appareils[0].id);
 }
 function dessinerAppareils(el, r) {
-  const noms = Object.fromEntries(r.appareils.map((a) => [a.id, a.nom])), hc = ETAT?.option !== "BASE";
+  const noms = Object.fromEntries(r.appareils.map((a) => [a.id, a.nom])), hc = deuxTarifs(r.offre);
   const ligne = (a) => `<tr><td><button type="button" class="ap-lien" data-ap="${esc(a.id)}" aria-pressed="false">${esc(a.nom)}</button>`
     + `${a.compris_dans ? `<br><small class="note">compris dans ${esc(noms[a.compris_dans] || a.compris_dans)}</small>` : ""}</td>`
     + `<td>${approx(a)}${kwhAp(a.total_kwh)}${a.ecarte_kwh ? ` <span title="${esc(noteEcarte(a.ecarte_kwh))}">⚠️</span>` : ""}</td>`
-    + `${hc ? `<td>${a.total_kwh ? `${nf((100 * a.hc_kwh) / a.total_kwh, 0)} %` : "—"}</td>` : ""}${cellulesCout(a.couts, r.offre, a.par_tarif)}</tr>`;
-  const table = (l) => `<div class="tableau-defile"><table><thead><tr><th>Appareil</th><th>kWh</th>${hc ? "<th>Part en HC</th>" : ""}${entetesCout(r.offre)}</tr></thead><tbody>${l.map(ligne).join("")}</tbody></table></div>`;
+    + `${hc ? `<td>${a.total_kwh ? `${nf((100 * a.hc_kwh) / a.total_kwh, 0)} %` : "—"}</td>` : ""}${cellulesTarifs(a, r.offre)}</tr>`;
+  const table = (l) => `<div class="tableau-defile"><table><thead><tr><th>Appareil</th><th>kWh</th>${hc ? "<th>Part en HC</th>" : ""}${entetesTarifs(r.offre)}</tr></thead><tbody>${l.map(ligne).join("")}</tbody></table></div>`;
   const actifs = r.appareils.filter((a) => a.total_kwh >= (a.estime ? 0.001 : 0.005) || a.ecarte_kwh), muets = r.appareils.filter((a) => !actifs.includes(a));
   const perdus = muets.filter((a) => a.joignable === false).length, s = muets.length > 1 ? "s" : "";
   el.innerHTML = (actifs.length ? table(actifs) : `<p>${r.compteur ? "Rien de compté pour l'instant : les chiffres arrivent à chaque heure terminée." : "Aucune consommation sur cette période."}</p>`)
@@ -1705,8 +1702,8 @@ function dessinerAppareils(el, r) {
       + `<p class="note">Un appareil passe dans le tableau du haut dans l'heure qui suit sa première consommation.</p></details>` : "")
     + (actifs.some((a) => a.estime) ? `<p class="note">≈ Estimé d'après la puissance mesurée : le compteur de l'appareil est resté à 0 (consommation trop petite, ou module qui ne compte pas).</p>` : "")
     + (actifs.some((a) => a.ecarte_kwh) ? `<p class="note">⚠️ Des heures ont été écartées : l'appareil y affichait plus que la maison entière. Après une coupure, un compteur peut renvoyer tout son total d'un coup.</p>` : "")
-    + (actifs.length && actifs.every((a) => a.couts[r.offre] === null) ? `<p class="note">⚠️ Coût de votre offre inconnu sur cette période : vérifiez vos prix dans <b>Budget › Mon offre</b>.</p>` : "")
-    + `<p class="note">Coûts de l'énergie, sans l'abonnement ; le moins cher est en vert. Votre offre est chiffrée avec vos prix, les autres avec le tarif Bleu d'EDF. Heures creuses : ${esc(r.plages_hc)}. `
+    + (actifs.length && actifs.every((a) => a.cout === null) ? `<p class="note">⚠️ Coût inconnu sur cette période : vérifiez vos prix dans <b>Budget › Mon offre</b>.</p>` : "")
+    + `<p class="note">Coûts de l'énergie avec les prix de votre contrat (<b>Budget › Mon offre</b>), sans l'abonnement.${hc ? ` Heures creuses : ${esc(r.offre === "TEMPO" ? "22:00-06:00" : r.plages_hc)}.` : ""} `
     + "N'additionnez pas les lignes : un disjoncteur compte aussi les prises branchées derrière lui.</p>";
 }
 async function choisirAppareil(id) {
@@ -1721,15 +1718,16 @@ async function choisirAppareil(id) {
   $("#ap-nom").textContent = a.nom;
   $("#ap-periode").textContent = `du ${jourFr(r.debut, { day: "numeric", month: "long" })} au ${jourFr(r.fin, { day: "numeric", month: "long", year: "numeric" })}`;
   const tuile = (l, v, s, c = "") => `<div class="tuile ${c}"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
-  const mini = moinsCher(a.couts), hc = ETAT?.option !== "BASE" && a.total_kwh;
-  $("#ap-tuiles").innerHTML = tuile(a.estime ? "Consommation estimée" : "Consommation", `${approx(a)}${kwhAp(a.total_kwh)}<small>kWh</small>`, hc ? `HC ${kwhAp(a.hc_kwh)} · HP ${kwhAp(a.hp_kwh)}` : "")
-    + ordreOffres(r.offre).map((k) => tuile(OFFRES_AP[k], eurAp(a.couts[k]), [k === r.offre ? "votre offre" : "", k === mini ? "la moins chère" : ""].filter(Boolean).join(" · "), k === mini ? "ap-min" : "")).join("");
-  barresEmpilees($("#ap-graphe"), a.jours, { fin: true, bulle: (j) => `<br>${bulleCouts(j.couts, r.offre)}${j.ecarte_kwh ? `<br><i>${noteEcarte(j.ecarte_kwh)}</i>` : ""}` });
+  const hc = deuxTarifs(r.offre), part = (k) => (a.total_kwh ? `${nf((100 * a[k]) / a.total_kwh, 0)} % des kWh` : "");
+  $("#ap-tuiles").innerHTML = tuile(a.estime ? "Consommation estimée" : "Consommation", `${approx(a)}${kwhAp(a.total_kwh)}<small>kWh</small>`, "")
+    + tuile("Coût", eurAp(a.cout), OFFRES_AP[r.offre])
+    + (hc ? tuile("Heures creuses", eurAp(a.hc_cout), `${kwhAp(a.hc_kwh)} kWh · ${part("hc_kwh")}`) + tuile("Heures pleines", eurAp(a.hp_cout), `${kwhAp(a.hp_kwh)} kWh · ${part("hp_kwh")}`) : "");
+  barresEmpilees($("#ap-graphe"), a.jours, { fin: true, bulle: (j) => `<br>${bulleCout(j, r.offre)}${j.ecarte_kwh ? `<br><i>${noteEcarte(j.ecarte_kwh)}</i>` : ""}` });
   $("#ap-graphe").querySelectorAll("[data-bulle]").forEach((n) => { n.style.cursor = "pointer"; n.addEventListener("click", () => { $("#ap-jour").value = a.jours[n.dataset.bulle].jour; journeeAppareil(); }); });
-  const T = !horsTempo(), H = ETAT?.option !== "BASE";
-  $("#ap-jours").innerHTML = `<thead><tr><th>Jour</th>${T ? "<th>Couleur</th>" : ""}<th>kWh</th>${H ? "<th>HC</th><th>HP</th>" : ""}${entetesCout(r.offre)}</tr></thead><tbody>`
+  const T = !horsTempo();
+  $("#ap-jours").innerHTML = `<thead><tr><th>Jour</th>${T ? "<th>Couleur</th>" : ""}<th>kWh</th>${entetesTarifs(r.offre)}</tr></thead><tbody>`
     + a.jours.slice().reverse().map((j) => `<tr><td>${jourFr(j.jour)}${j.complet ? "" : " *"}</td>${T ? `<td>${j.couleur ? `<i class="puce ${j.couleur}"></i>${LIB[j.couleur]}` : "—"}</td>` : ""}<td>${kwhAp(j.total_kwh)}${j.ecarte_kwh ? ` <span title="${noteEcarte(j.ecarte_kwh)}">⚠️</span>` : ""}</td>`
-      + `${H ? `<td>${kwhAp(j.hc_kwh)}</td><td>${kwhAp(j.hp_kwh)}</td>` : ""}${cellulesCout(j.couts, r.offre)}</tr>`).join("") + "</tbody>";
+      + `${cellulesTarifs(j, r.offre)}</tr>`).join("") + "</tbody>";
   const jour = $("#ap-jour").value;
   if (!jour || jour < r.debut || jour > r.fin) {  // dernier jour où l'appareil a vraiment consommé
     const max = Math.max(...a.jours.map((j) => j.total_kwh));
@@ -1747,7 +1745,7 @@ async function journeeAppareil() {
   }
   if (id !== AP.id || jour !== $("#ap-jour").value) return;  // un autre appareil ou un autre jour a été choisi entre-temps
   const t = r.total;
-  $("#ap-jour-resume").innerHTML = `<b>${esc(r.nom)}</b> · ${approx(r)}${kwhAp(t.total_kwh)} kWh · ${bulleCouts(t.couts, r.offre)}${t.ecarte_kwh ? ` · ⚠️ ${noteEcarte(t.ecarte_kwh)}` : ""}`;
+  $("#ap-jour-resume").innerHTML = `<b>${esc(r.nom)}</b> · ${approx(r)}${kwhAp(t.total_kwh)} kWh · ${bulleCout(t, r.offre)}${t.ecarte_kwh ? ` · ⚠️ ${noteEcarte(t.ecarte_kwh)}` : ""}`;
   const W = el.clientWidth || 800, H = el.clientHeight || 260, g = 52, b = 24, pas = (W - g) / 24;
   const max = arrondiMax(Math.max(1e-3, ...r.heures.map((h) => h.total_kwh)));
   let s = axeY(W, H, g, b, max, (v) => nf(v, max < 0.4 ? 3 : 2));
@@ -1763,15 +1761,15 @@ async function journeeAppareil() {
       s += `<rect x="${x}" y="${y}" width="${Math.max(1, pas - 2)}" height="${ht}" rx="2" fill="${VAR(c, k)}" data-bulle="${i}"/>`;
     }
     const tarifs = Object.entries(h.detail).flatMap(([c, l]) => Object.keys(l).map((k) => (ETAT?.option === "BASE" ? "" : `${k}${horsTempo() ? "" : ` ${LIB[c]}`}`))).filter(Boolean).join(", ");
-    textes[i] = `<b>${d.getHours()} h – ${d.getHours() + 1} h</b>${tarifs ? ` · ${tarifs}` : ""}<br>${nf(h.total_kwh, 3)} kWh<br>${bulleCouts(h.couts, r.offre)}`;
+    textes[i] = `<b>${d.getHours()} h – ${d.getHours() + 1} h</b>${tarifs ? ` · ${tarifs}` : ""}<br>${nf(h.total_kwh, 3)} kWh<br>${bulleCout(h, r.offre)}`;
   });
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${s}</svg>`;
   brancherBulles(el, textes);
 }
 function appareilsCsv(r) {
   const n = (v) => (v === null ? "" : String(v).replace(".", ",")), t = (s) => `"${String(s).replace(/"/g, '""')}"`;
-  const l = [["Appareil", "Jour", "Couleur", "kWh", "HC", "HP", ...ordreOffres(r.offre).map((k) => `${OFFRES_AP[k]} (€)`), "kWh écartés", "Estimé d'après la puissance"].join(";")];
-  for (const a of r.appareils) for (const j of a.jours) l.push([t(a.nom), j.jour, horsTempo() ? "" : j.couleur || "", n(j.total_kwh), n(j.hc_kwh), n(j.hp_kwh), ...ordreOffres(r.offre).map((k) => n(j.couts[k])), n(j.ecarte_kwh), a.estime ? "oui" : ""].join(";"));
+  const l = [["Appareil", "Jour", "Couleur", "kWh", "HC (kWh)", "HP (kWh)", "HC (€)", "HP (€)", "Coût (€)", "kWh écartés", "Estimé d'après la puissance"].join(";")];
+  for (const a of r.appareils) for (const j of a.jours) l.push([t(a.nom), j.jour, horsTempo() ? "" : j.couleur || "", n(j.total_kwh), n(j.hc_kwh), n(j.hp_kwh), n(j.hc_cout), n(j.hp_cout), n(j.cout), n(j.ecarte_kwh), a.estime ? "oui" : ""].join(";"));
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob(["\ufeff" + l.join("\r\n")], { type: "text/csv;charset=utf-8" }));
   a.download = `linky-tic-appareils-${r.debut}-${r.fin}.csv`;
@@ -1857,7 +1855,7 @@ const MENUS = [
     { id: "par-mois", nom: "Mois", ic: "mois", section: "conso", grille: true, aide: "Vos mois comparés d'une année à l'autre.", voir: ["#a-unite", "#a-mois-barres", "#a-mois-courbe", "#a-glissant"] },
     { id: "jours", nom: "Jours", section: "jours", aide: "Chaque jour avec sa couleur, ses heures creuses et son coût." },
     { id: "courbe", nom: "Courbe 30 min", section: "courbe", aide: "Le détail d'une journée, demi-heure par demi-heure." },
-    { id: "appareils", nom: "Appareils", section: "appareils", cachee: true, aide: "Ce que chaque appareil suivi par Home Assistant consomme et coûte, en Tempo, en HC/HP et en Base." }] },
+    { id: "appareils", nom: "Appareils", section: "appareils", cachee: true, aide: "Ce que chaque appareil suivi par Home Assistant consomme et coûte avec votre contrat." }] },
   { id: "solaire", nom: "Production", court: "Solaire", ic: "soleil", pages: [  // affiché seulement si une production est relevée
     { id: "production", nom: "Résumé", ic: "soleil", section: "production", cachee: true, aide: "Ce que vos panneaux produisent, ce que vous consommez sur place et ce qui part sur le réseau.", voir: ["#pr-tuiles", "#pr-graphe", "#pr-repartition"] },
     { id: "production-annees", nom: "Années", ic: "comparatif", section: "production", cachee: true, aide: "Votre production année par année, et votre contrat de rachat si vous vendez.", voir: ["#pr-ans", "#pr-annees", "#pr-contrat"] },

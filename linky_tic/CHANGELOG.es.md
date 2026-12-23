@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta21
+
+- **Página Appareils más sencilla**: ahora solo calcula tu propio contrato. Para cada aparato: kWh y coste en horas valle, en horas punta y el total. La comparación con otras ofertas sigue en **Budget**.
+
 ## 2.2.0-beta20
 
 - **Dos contadores por aparato**: la página **Consommation › Appareils** muestra el contador de tu contrato y, debajo, el del año natural. Este va del 1 de enero al 31 de diciembre y se pone a cero solo cada 1 de enero, sin configurar nada; los totales del año terminado se conservan.

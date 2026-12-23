@@ -2,6 +2,10 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 2.2.0-beta21
+
+- **Page Appareils plus simple** : elle ne chiffre plus que votre contrat. Pour chaque appareil, les kWh et le coût en heures creuses, en heures pleines, puis le total. La comparaison avec les autres offres reste dans **Budget**.
+
 ## 2.2.0-beta20
 
 - **Deux compteurs par appareil** : la page **Consommation › Appareils** affiche l'un sous l'autre le compteur de votre contrat et celui de l'année civile. Ce dernier va du 1er janvier au 31 décembre et se remet à zéro tout seul chaque 1er janvier, sans rien à régler ; le bilan de l'année finie est gardé.

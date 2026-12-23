@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta21
+
+- **Einfachere Seite Appareils**: Sie berechnet nur noch Ihren eigenen Vertrag. Für jedes Gerät: kWh und Kosten in der Nebenzeit, in der Hauptzeit und die Summe. Der Vergleich mit anderen Angeboten bleibt unter **Budget**.
+
 ## 2.2.0-beta20
 
 - **Zwei Zähler pro Gerät**: Die Seite **Consommation › Appareils** zeigt den Zähler Ihres Vertrags und darunter den des Kalenderjahres. Dieser läuft vom 1. Januar bis 31. Dezember und wird jeden 1. Januar von selbst zurückgesetzt, ganz ohne Einstellung; die Summen des abgelaufenen Jahres bleiben erhalten.

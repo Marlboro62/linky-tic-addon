@@ -12,13 +12,6 @@ from linky_tic.prix import Grille, LignePrix
 from linky_tic.tarifs import PARIS
 
 PRIX = {("BLEU", "HC"): 0.13, ("BLEU", "HP"): 0.16, ("BLANC", "HC"): 0.15, ("BLANC", "HP"): 0.19, ("ROUGE", "HC"): 0.16, ("ROUGE", "HP"): 0.73}
-CATALOGUE = {"fournisseurs": [{"provider_name": "EDF", "offers": [
-    {"offer_name": "Tarif Bleu", "offer_type": "BASE", "valid_from": "2026-08-01", "power_variants": [{"power_kva": 6, "base_price": 0.20}]},
-    {"offer_name": "Tarif Bleu", "offer_type": "BASE", "valid_until": "2026-07-31", "power_variants": [{"power_kva": 6, "base_price": 0.10}]},
-    {"offer_name": "Zen Fixe", "offer_type": "BASE", "power_variants": [{"power_kva": 6, "base_price": 9}]},
-    {"offer_name": "Tarif Bleu", "offer_type": "HC_HP", "power_variants": [{"power_kva": 6, "hc_price": 0.15, "hp_price": 0.21}]},
-    {"offer_name": "Tempo", "offer_type": "TEMPO", "power_variants": [
-        {"power_kva": 6, "tempo_blue_hc": 0.13, "tempo_blue_hp": 0.16, "tempo_red_hc": 0.16, "tempo_red_hp": 0.73}]}]}]}
 MARDI, MERCREDI = date(2026, 12, 8), date(2026, 12, 9)
 
 
@@ -28,7 +21,7 @@ def h(jour, heure):
 
 def contexte(option="TEMPO", plages=((time(22), time(6)),), prix=PRIX, **k):
     grille = Grille(LignePrix(date(2026, 1, 1), c, t, p) for (c, t), p in prix.items())
-    return ap.Contexte(option, {MARDI: "BLEU", MERCREDI: "ROUGE"}, list(plages), grille, CATALOGUE, **k)
+    return ap.Contexte(option, {MARDI: "BLEU", MERCREDI: "ROUGE"}, list(plages), grille, **k)
 
 
 def test_nuit_avant_un_jour_rouge_facturee_en_bleu():
@@ -37,26 +30,24 @@ def test_nuit_avant_un_jour_rouge_facturee_en_bleu():
     mardi, mercredi = r["jours"]
     assert mardi["detail"] == {"BLEU": {"HC": 2.0}} and mardi["complet"]
     assert mercredi["detail"] == {"BLEU": {"HC": 1.0}, "ROUGE": {"HP": 1.0}} and not mercredi["complet"]
-    assert mercredi["couts"] == {"TEMPO": 0.86, "HC_HP": 0.36, "BASE": 0.4} and mercredi["cout"] == 0.86
+    assert (mercredi["hc_cout"], mercredi["hp_cout"], mercredi["cout"]) == (0.13, 0.73, 0.86)
     assert (r["total_kwh"], r["hc_kwh"], r["hp_kwh"]) == (4.0, 3.0, 1.0)
-    assert r["couts"]["BASE"] == 0.8
+    assert (r["hc_cout"], r["hp_cout"], r["cout"]) == (0.39, 0.73, 1.12)
 
 
 def test_plage_a_la_demie_partage_l_heure():
     r = ap.par_heure(contexte("HC", [(time(1, 30), time(7, 30))]), [(h(MARDI, 1), 1.0)])[0]
-    assert r["detail"] == {"BLEU": {"HP": 0.5, "HC": 0.5}} and r["cout"] == r["couts"]["HC_HP"] == round(0.5 * 0.13 + 0.5 * 0.16, 4)
+    assert r["detail"] == {"BLEU": {"HP": 0.5, "HC": 0.5}} and r["cout"] == round(0.5 * 0.13 + 0.5 * 0.16, 4)
 
 
-def test_option_base_et_prix_du_jour():
+def test_option_base_un_seul_tarif():
     r = ap.par_heure(contexte("BASE"), [(h(MARDI, 23), 1.0)])[0]
-    assert r["detail"] == {"BLEU": {"HP": 1.0}} and r["couts"]["BASE"] == 0.16 and r["couts"]["TEMPO"] == 0.13
-    juillet = ap.par_heure(contexte(), [(h(date(2026, 7, 1), 12), 1.0)])[0]
-    assert juillet["couts"]["BASE"] == 0.10  # tarif Bleu en vigueur ce jour-là
+    assert r["detail"] == {"BLEU": {"HP": 1.0}} and r["cout"] == 0.16 and r["hc_kwh"] == 0
 
 
 def test_prix_ou_couleur_inconnus_pas_de_total_partiel():
     r = ap.par_jour(contexte(), [(h(MARDI, 12), 1.0), (h(date(2026, 12, 10), 12), 1.0)], MARDI, date(2026, 12, 10), date(2026, 12, 11))
-    assert r["total_kwh"] == 2.0 and r["couts"]["TEMPO"] is None and r["couts"]["BASE"] == 0.4
+    assert r["total_kwh"] == 2.0 and r["cout"] is None and r["hc_cout"] == 0
 
 
 def test_faux_saut_ecarte():
@@ -151,15 +142,13 @@ def test_compteur_immobile_et_estimation():
     assert ap.energie([(h(MARDI, 20), 5.0), (h(MARDI, 21), 0.0)]) == [(h(MARDI, 20), 0.005)]
 
 
-def test_part_hc_hp_de_chaque_contrat():
-    """Tempo compte ses heures creuses de 22 h à 6 h ; le contrat HC/HP, celles du compteur."""
-    ctx = contexte(plages=[(time(12), time(14))])
-    r = ap.par_jour(ctx, [(h(MARDI, 12), 1.0), (h(MARDI, 23), 2.0)], MARDI, MARDI, MERCREDI)
-    assert r["par_tarif"]["TEMPO"] == {"HC": {"kwh": 2.0, "cout": 0.26}, "HP": {"kwh": 1.0, "cout": 0.16}}
-    assert r["par_tarif"]["HC_HP"] == {"HC": {"kwh": 1.0, "cout": 0.15}, "HP": {"kwh": 2.0, "cout": 0.42}}
-    assert "BASE" not in r["par_tarif"] and "par_tarif" not in r["jours"][0]
-    for offre, tarifs in r["par_tarif"].items():
-        assert round(sum(v["cout"] for v in tarifs.values()), 4) == r["couts"][offre]
+def test_heures_creuses_du_contrat():
+    """Tempo compte ses heures creuses de 22 h à 6 h ; un contrat HC/HP, celles du compteur."""
+    lues, plages = [(h(MARDI, 12), 1.0), (h(MARDI, 23), 2.0)], [(time(12), time(14))]
+    tempo, hc = (ap.par_jour(contexte(o, plages), lues, MARDI, MARDI, MERCREDI) for o in ("TEMPO", "HC"))
+    assert (tempo["hc_kwh"], tempo["hc_cout"], tempo["hp_cout"], tempo["cout"]) == (2.0, 0.26, 0.16, 0.42)
+    assert (hc["hc_kwh"], hc["hc_cout"], hc["hp_cout"], hc["cout"]) == (1.0, 0.13, 0.32, 0.45)
+    assert "couts" not in tempo  # seul le contrat du compteur est chiffré
 
 
 def test_dates_de_remise_a_zero():
