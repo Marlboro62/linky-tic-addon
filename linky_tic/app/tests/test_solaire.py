@@ -247,3 +247,23 @@ def test_appareil_alimente_par_le_soleil(scene):
         assert (await s.appareils(jour, jour))["appareils"][0]["total_kwh"] == 2.0
 
     asyncio.run(scenario())
+
+
+def test_compteur_qui_chute_puis_revient():
+    h = [datetime(2026, 6, 1, 8 + i, tzinfo=UTC) for i in range(8)]
+    # chute puis retour l'heure suivante : seule la vraie production compte
+    assert sol.sans_rebond(dict(zip(h, [1.0, -100.0, 101.0, 2.0]))) == {h[0]: 1.0, h[2]: 1.0, h[3]: 2.0}
+    # remise à zéro : le compteur repart de rien, sa production compte en entier
+    assert sum(sol.sans_rebond(dict(zip(h, [1.0, -100.0, 1.0, 2.0]))).values()) == 4.0
+    # retour trop tardif pour être celui de la chute
+    assert sum(sol.sans_rebond({h[0]: -1.0, h[5]: 2.0}).values()) == 2.0
+
+
+def test_bilan_par_annee_civile():
+    un = {"produit": 2.0, "exporte": 0.5, "auto": 1.5, "reseau": 4.0, "euros": 0.3}
+    jours = {date(2025, 1, 1) + timedelta(days=i): un for i in range(375)}  # jusqu'au 10 janvier 2026
+    a, b = sol.bilan(jours, date(2026, 1, 10))["annees"]
+    assert (a["annee"], a["produit"], a["avant"], a["reseau"]) == (2025, 730.0, None, 1460.0)
+    assert (b["annee"], b["produit"], b["avant"], b["fin"]) == (2026, 20.0, 20.0, date(2026, 1, 10))
+    # première année entamée en cours de route : pas de comparaison trompeuse
+    assert sol.bilan({j: x for j, x in jours.items() if j > date(2025, 1, 5)}, date(2026, 1, 10))["annees"][1]["avant"] is None

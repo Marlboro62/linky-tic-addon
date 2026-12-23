@@ -98,7 +98,7 @@ async function chargerEtat() {
   $("#p-lecture").hidden = !ETAT.lecture_seule;
   montrerPage("configuration", ETAT.autonome && !ETAT.mode_demo);
   montrerPage("appareils", !!ETAT.page_appareils);
-  if (ETAT.eait != null) montrerPage("production", true);
+  if (ETAT.eait != null) montrerProduction(true);
   if (ETAT.autonome && ETAT.configure === false && !ETAT.mode_demo && !document.getElementById("config").classList.contains("actif")) ouvrir("config");
   // Légendes des graphiques et titres : sans couleur hors Tempo
   document.querySelectorAll(".legende i[class^='c-']").forEach((i) => {
@@ -349,11 +349,11 @@ function axeY(W, H, g, b, max, fmt) {
 }
 const fmtAxe = (v) => (enEuro() ? `${nf(v, v % 1 ? 1 : 0)} €` : nf(v, v % 1 ? 1 : 0));
 
-function barresGroupees(el, etiquettes, series) {
+function barresGroupees(el, etiquettes, series, { fmt = fmtU, axe = fmtAxe } = {}) {
   const W = el.clientWidth || 900, H = el.clientHeight || 340, g = 52, b = 24;
   const max = arrondiMax(Math.max(1e-9, ...series.flatMap((s) => s.valeurs.map((v) => v || 0))));
   const pas = (W - g) / etiquettes.length, lb = Math.max(2, (pas * 0.8) / Math.max(1, series.length));
-  let s = axeY(W, H, g, b, max, fmtAxe);
+  let s = axeY(W, H, g, b, max, axe);
   const textes = {};
   etiquettes.forEach((e, i) => {
     const x0 = g + i * pas + pas * 0.1;
@@ -362,7 +362,7 @@ function barresGroupees(el, etiquettes, series) {
       if (!v) return;
       const h = (v / max) * (H - b - 10), id = `${i}-${k}`;
       s += `<rect x="${x0 + k * lb}" y="${H - b - h}" width="${lb - 1}" height="${h}" rx="2" fill="${se.c}" data-bulle="${id}"/>`;
-      textes[id] = `<b>${esc(se.nom)} · ${esc(e)}</b><br>${fmtU(v)}`;
+      textes[id] = `<b>${esc(se.nom)} · ${esc(e)}</b><br>${fmt(v)}`;
     });
     s += `<text x="${g + i * pas + pas / 2}" y="${H - 6}" text-anchor="middle">${esc(e)}</text>`;
   });
@@ -1108,8 +1108,8 @@ async function puissance() {
 }
 
 /* ------------------------------------------------------------ production injectée et rachat */
-const PROD = { donnees: null };
-function dessinerProduction(el, jours, texte) {
+const PROD = { donnees: null, seule: null, rep: "mois", unite: "kwh" };  // seule : « produit » ou « exporte » quand l'autre série est cachée
+function dessinerProduction(el, jours, texte, couleur = "var(--soleil)") {
   const W = el.clientWidth || 800, H = el.clientHeight || 240, g = 38, b = 22, haut = 8;
   const plus = Math.max(0.1, ...jours.map((j) => j.produit || 0)), moins = Math.max(0, ...jours.map((j) => j.exporte || 0));
   // Pas rond (1, 2 ou 5 × 10ⁿ), pour des graduations lisibles même sous 1 kWh
@@ -1122,21 +1122,60 @@ function dessinerProduction(el, jours, texte) {
   const textes = {};
   jours.forEach((j, i) => {
     const x = g + i * pas + (pas - lb) / 2, h = y(0) - y(j.produit || 0), e = y(-(j.exporte || 0)) - y(0);
-    if (h > 0) s += `<rect x="${x}" y="${y(0) - h}" width="${lb}" height="${h}" rx="1" fill="var(--soleil)"/>`;
+    if (h > 0) s += `<rect x="${x}" y="${y(0) - h}" width="${lb}" height="${h}" rx="1" fill="${couleur}"/>`;
     if (e > 0) s += `<rect x="${x}" y="${y(0)}" width="${lb}" height="${e}" rx="1" fill="var(--export)"/>`;
     s += `<rect x="${g + i * pas}" y="${haut}" width="${pas}" height="${H - b - haut}" fill="transparent" data-bulle="${i}"/>`;  // toute la colonne réagit : barres trop fines sinon
     if ((jours.length - 1 - i) % pasDates === 0) {
       const bout = i === jours.length - 1 && pas < 38;  // dernière date : calée à droite, sinon coupée sur téléphone
       s += `<text x="${bout ? W : x + lb / 2}" y="${H - 6}" text-anchor="${bout ? "end" : "middle"}">${jourFr(j.jour, { day: "2-digit", month: "2-digit" })}</text>`;
     }
-    textes[i] = `<b>${jourFr(j.jour, { weekday: "long", day: "numeric", month: "long" })}</b><br>${texte(j)}`;
+    textes[i] = `<b>${jourFr(j.jour, { weekday: "long", day: "numeric", month: "long" })}</b><br>${texte(j, i)}`;
   });
   el.innerHTML = jours.length ? `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${s}</svg>` : "";
   brancherBulles(el, textes);
 }
+const partiel = (x) => (x.jours_sans_export && x.auto != null ? `<br><b>Export connu sur ${x.jours - x.jours_sans_export} jours seulement</b>` : "");
+// Où va la production, et d'où vient l'électricité consommée : deux barres à 100 %
+function dessinerRepartition(so) {
+  const an = String(new Date().getFullYear()), m = so.mois[so.mois.length - 1];
+  const periodes = [{ cle: "mois", nom: "Ce mois", x: m }, ...so.annees.slice().reverse().map((a) => ({ cle: String(a.annee), nom: String(a.annee) === an ? `Année ${an}` : String(a.annee), x: a }))];
+  if (!periodes.some((p) => p.cle === PROD.rep)) PROD.rep = "mois";
+  choix($("#pr-rep-choix"), periodes, [PROD.rep], (n) => { PROD.rep = n[0]; dessinerRepartition(so); });
+  const x = periodes.find((p) => p.cle === PROD.rep).x;
+  const barre = (titre, parts) => {
+    const t = parts.reduce((s, p) => s + (p.v || 0), 0);
+    if (!t) return "";
+    return `<div class="partage"><h3>${titre}</h3><div class="partage-barre">${parts.map((p) => `<i style="width:${(100 * p.v) / t}%;background:${p.c}"></i>`).join("")}</div><div class="partage-noms">`
+      + parts.map((p) => `<span><i style="background:${p.c}"></i>${p.nom} <b>${nf(p.v, p.v < 100 ? 1 : 0)} kWh</b> · ${nf((100 * p.v) / t, 0)} %</span>`).join("") + "</div></div>";
+  };
+  $("#pr-repartition").innerHTML = x.auto == null ? "<p class=\"note\">Export inconnu : la répartition ne peut pas être calculée.</p>"
+    : barre("Où va votre production", [{ nom: "Consommé chez vous", v: x.auto, c: "var(--soleil)" }, { nom: "Exporté", v: x.exporte, c: "var(--export)" }])
+    + (x.reseau == null ? "" : barre("D'où vient votre électricité", [{ nom: "Vos panneaux", v: x.auto, c: "var(--soleil)" }, { nom: "Acheté au réseau", v: x.reseau, c: "var(--reseau-achat)" }]))
+    + (partiel(x) ? `<p class="note">${partiel(x).slice(4)} : la répartition ne porte que sur ces jours.</p>` : "");
+}
+function dessinerAnneesSolaires(so) {
+  const n = so.annees.length;
+  $("#pr-ans").innerHTML = so.annees.slice().reverse().map((a, i) => {
+    const evo = a.avant > 0 ? (100 * (a.produit - a.avant)) / a.avant : null;
+    return `<div class="periode" style="--c:${PALETTE[i % PALETTE.length]}"><h3>☀️ ${a.annee}</h3>
+      <div class="dates">📅 ${dateFr(a.debut)} → ${dateFr(a.fin)}</div><div class="total">${nf(a.produit, 0)} kWh</div>
+      ${evo != null ? `<div class="${evo >= 0 ? "baisse" : "hausse"}">${evo >= 0 ? "↗ +" : "↘ "}${nf(evo, 1)} % <span class="note">vs même période N-1</span></div>` : i < n - 1 ? "<div class=\"note\">pas de comparaison N-1 (données incomplètes)</div>" : ""}
+      <div class="detail">${a.auto == null ? "" : `Consommé chez vous ${nf(a.auto, 0)} kWh (${nf(a.taux_auto, 0)} %)<br>Exporté ${nf(a.exporte, 0)} kWh<br>`}${a.euros == null ? "" : `Économie ${eur(a.euros)}${a.jours_sans_prix ? " *" : ""}<br>`}Moyenne : ${nf(a.produit / a.jours, 2)} kWh/jour${partiel(a)}</div></div>`;
+  }).join("");
+}
+function dessinerMoisSolaires(so, p) {
+  const euros = !!so && PROD.unite === "eur", M = so ? so.mois : p.mois || [], v = (m) => (so ? (euros ? m.euros : m.produit) : m.kwh);
+  $("#pr-compare-titre").textContent = !so ? "Énergie injectée : comparaison par année" : euros ? "Économie : comparaison par année" : "Production : comparaison par année";
+  $("#pr-unite").hidden = !so;
+  choix($("#pr-unite"), [{ cle: "kwh", nom: "⚡ kWh" }, { cle: "eur", nom: "€ Économie" }], [PROD.unite], (n) => { PROD.unite = n[0]; dessinerMoisSolaires(so, p); });
+  const annees = [...new Set(M.map((m) => m.mois.slice(0, 4)))].sort();
+  const series = annees.map((a, i) => ({ nom: a, c: PALETTE[(annees.length - 1 - i) % PALETTE.length], valeurs: MOIS.map((_, k) => { const m = M.find((x) => x.mois === `${a}-${String(k + 1).padStart(2, "0")}`); return m ? v(m) : null; }) }));
+  barresGroupees($("#pr-compare"), MOIS, series, euros ? { fmt: eur, axe: (x) => `${nf(x, x % 1 ? 1 : 0)} €` } : { fmt: (x) => `${nf(x, x < 100 ? 1 : 0)} kWh`, axe: (x) => nf(x, x % 1 ? 1 : 0) });
+  $("#pr-compare-legende").innerHTML = series.map((s) => `<span><i style="background:${s.c}"></i>${s.nom}</span>`).join("");
+}
 async function production() {
   const p = (PROD.donnees = await api("api/production"));
-  montrerPage("production", p.disponible);
+  montrerProduction(p.disponible);
   const r = p.resume, so = p.solaire && !p.solaire.vide ? p.solaire : null, a = so?.resume;
   const vend = !!(p.contrat?.mise_en_service || p.contrat?.tarifs?.length);  // sans contrat de rachat, pas de revenu à attendre
   const tuile = (l, v, u, s) => `<div class="tuile"><div class="l">${l}</div><div class="v">${v}<small>${u}</small></div><div class="s">${s || ""}</div></div>`;
@@ -1176,8 +1215,29 @@ async function production() {
   $("#pr-titre").textContent = so ? "Production et export, 30 derniers jours" : "Production injectée, 30 derniers jours";
   $("#pr-legende").hidden = !so;
   const jours = (so ? so.jours : (p.jours || []).map((j) => ({ ...j, produit: j.kwh, exporte: null }))).slice(-30);
-  dessinerProduction($("#pr-graphe"), jours, (j) => (!so ? `${nf(j.kwh, 2)} kWh injectés${vend && j.euros != null ? ` · ${eur(j.euros)}` : ""}`
-    : `Production : ${nf(j.produit, 2)} kWh<br>Export : ${nf(j.exporte, 2)} kWh<br>Autoconsommé : ${nf(j.auto, 2)} kWh (${pc(j.taux_auto)})${j.euros != null ? `<br>Économie : ${eur(j.euros)}` : ""}`));
+  const bulle = (j) => (!so ? `${nf(j.kwh, 2)} kWh injectés${vend && j.euros != null ? ` · ${eur(j.euros)}` : ""}`
+    : `Production : ${nf(j.produit, 2)} kWh<br>Export : ${nf(j.exporte, 2)} kWh<br>Autoconsommé : ${nf(j.auto, 2)} kWh (${pc(j.taux_auto)})${j.euros != null ? `<br>Économie : ${eur(j.euros)}` : ""}`);
+  const tracer = () => {
+    const seule = so ? PROD.seule : null;  // une seule série : elle prend toute la hauteur, avec sa propre échelle
+    $("#pr-legende").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(!seule || seule === x.dataset.serie)));
+    dessinerProduction($("#pr-graphe"), !seule ? jours : jours.map((j) => ({ ...j, produit: j[seule], exporte: null })),
+      (_, i) => bulle(jours[i]), seule === "exporte" ? "var(--export)" : undefined);
+  };
+  $("#pr-legende").querySelectorAll("button").forEach((x) => (x.onclick = () => {
+    const autre = x.dataset.serie === "produit" ? "exporte" : "produit";
+    PROD.seule = PROD.seule === autre ? null : autre;  // la série cliquée est cachée ; un second clic la ramène
+    tracer();
+  }));
+  tracer();
+  $("#pr-carte-repartition").hidden = $("#pr-carte-ans").hidden = $("#pr-carte-jours").hidden = !so;
+  $("#pr-carte-compare").hidden = !so && !(p.mois || []).length;
+  dessinerMoisSolaires(so, p);
+  if (so) {
+    dessinerRepartition(so);
+    dessinerAnneesSolaires(so);
+    $("#pr-jours").innerHTML = "<table><thead><tr><th>Jour</th><th>Produit (kWh)</th><th>Exporté (kWh)</th><th>Autoconsommé (kWh)</th><th>Acheté au réseau (kWh)</th><th>Part des besoins</th><th>Économie</th></tr></thead><tbody>"
+      + jours.slice().reverse().map((j) => `<tr><td>${jourFr(j.jour, { weekday: "short", day: "numeric", month: "short" })}</td><td>${fin(j.produit)}</td><td>${fin(j.exporte)}</td><td>${fin(j.auto)}</td><td>${fin(j.reseau)}</td><td>${pc(j.part_besoins)}</td><td>${eur(j.euros)}</td></tr>`).join("") + "</tbody></table>";
+  }
   // Autoconsommation par période
   $("#pr-auto").hidden = !so;
   if (so) {
@@ -1682,6 +1742,11 @@ const MENUS = [
     { id: "jours", nom: "Jours", section: "jours", aide: "Chaque jour avec sa couleur, ses heures creuses et son coût." },
     { id: "courbe", nom: "Courbe 30 min", section: "courbe", aide: "Le détail d'une journée, demi-heure par demi-heure." },
     { id: "appareils", nom: "Appareils", section: "appareils", cachee: true, aide: "Ce que chaque appareil suivi par Home Assistant consomme et coûte, en Tempo, en HC/HP et en Base." }] },
+  { id: "solaire", nom: "Production", court: "Solaire", ic: "soleil", pages: [  // affiché seulement si une production est relevée
+    { id: "production", nom: "Résumé", ic: "soleil", section: "production", cachee: true, aide: "Ce que vos panneaux produisent, ce que vous consommez sur place et ce qui part sur le réseau.", voir: ["#pr-tuiles", "#pr-graphe", "#pr-repartition"] },
+    { id: "production-annees", nom: "Années", ic: "comparatif", section: "production", cachee: true, aide: "Votre production année par année, et votre contrat de rachat si vous vendez.", voir: ["#pr-ans", "#pr-annees", "#pr-contrat"] },
+    { id: "production-mois", nom: "Mois", ic: "mois", section: "production", cachee: true, aide: "Vos mois comparés d'une année à l'autre, et votre autoconsommation.", voir: ["#pr-compare", "#pr-auto-table", "#pr-mois"] },
+    { id: "production-jours", nom: "Jours", ic: "jours", section: "production", cachee: true, aide: "Les 30 derniers jours, un par un.", voir: ["#pr-graphe", "#pr-jours"] }] },
   { id: "budget", nom: "Budget", ic: "prix", pages: [
     { id: "bilan", nom: "Bilan mensuel", ic: "mois", section: "mois", aide: "Ce que vous payez, comparé à ce que vous consommez." },
     { id: "offre", nom: "Mon offre", ic: "prix", section: "prix", aide: "Votre contrat et les prix appliqués." },
@@ -1694,8 +1759,7 @@ const MENUS = [
     { id: "enedis", nom: "Enedis", ic: "etat", section: "reseau", aide: "L'état des services d'Enedis.", voir: ["#rs-maj", "#rs-enedis"] }] },
   { id: "logement", nom: "Logement", ic: "logement", pages: [
     { id: "etiquette", nom: "Étiquette énergie", ic: "logement", section: "logement", aide: "Une note estimée de A à G. Ce n'est pas un DPE." },
-    { id: "puissance", nom: "Puissance", section: "puissance", aussi: "conso", aide: "Votre abonnement est-il à la bonne taille ?" },
-    { id: "production", nom: "Production", ic: "soleil", section: "production", cachee: true, aide: "Ce que vos panneaux produisent, ce que vous consommez sur place et ce qui part sur le réseau." }] },
+    { id: "puissance", nom: "Puissance", section: "puissance", aussi: "conso", aide: "Votre abonnement est-il à la bonne taille ?" }] },
   { id: "reglages", nom: "Réglages", ic: "config", admin: true, pages: [
     { id: "compteur", nom: "Compteur", ic: "etat", section: "etat", aide: "Ce que le Linky envoie, et le journal de l'add-on.", voir: ["#e-compteur", "#e-capteur", "#e-journal"] },
     { id: "alertes", nom: "Alertes", ic: "cloche", section: "etat", aide: "Quand et comment être prévenu.", voir: ["#nt-alertes"] },
@@ -1710,12 +1774,12 @@ const DERNIERE = {};  // dernière page vue de chaque menu : on y revient en rou
 const pagesDe = (m) => m.pages.filter((p) => !p.cachee);
 const boutonPage = (p, avecIcone) => `<button type="button" data-page="${p.id}"${p === PAGE ? ' class="actif" aria-current="page"' : ""}>${avecIcone ? icone(p.ic) : ""}<span>${p.nom}</span></button>`;
 function dessinerMenus() {
-  const M = PAGE.menu, P = pagesDe(M), cote = $("#nav-cote"), mobile = $("#nav-mobile");
-  $("#nav-haut").innerHTML = MENUS.map((m) => `<button type="button" data-menu="${m.id}" class="${m === M ? "actif" : ""}${m.admin ? " admin" : ""}"${m === M ? ' aria-current="true"' : ""}>${icone(m.ic)}`
+  const M = PAGE.menu, P = pagesDe(M), cote = $("#nav-cote"), mobile = $("#nav-mobile"), menus = MENUS.filter((m) => pagesDe(m).length);
+  $("#nav-haut").innerHTML = menus.map((m) => `<button type="button" data-menu="${m.id}" class="${m === M ? "actif" : ""}${m.admin ? " admin" : ""}"${m === M ? ' aria-current="true"' : ""}>${icone(m.ic)}`
     + (m.court ? `<span class="long">${m.nom}</span><span class="court">${m.court}</span>` : `<span>${m.nom}</span>`) + "</button>").join("");
   $("#nav-pages").innerHTML = P.map((p) => boutonPage(p)).join("");
   $("#nav-pages").hidden = P.length < 2;
-  cote.innerHTML = MENUS.map((m) => `<div class="${m.admin ? "admin" : ""}">${m.pages.length > 1 ? `<div class="groupe">${m.nom}</div>` : ""}${pagesDe(m).map((p) => boutonPage(p, true)).join("")}</div>`).join("");
+  cote.innerHTML = menus.map((m) => `<div class="${m.admin ? "admin" : ""}">${m.pages.length > 1 ? `<div class="groupe">${m.nom}</div>` : ""}${pagesDe(m).map((p) => boutonPage(p, true)).join("")}</div>`).join("");
   cote.classList.remove("ouvert"); mobile.setAttribute("aria-expanded", "false");
   mobile.innerHTML = `${icone("jours")}<span>${P.length > 1 ? `${M.nom} › ` : ""}<b>${PAGE.nom}</b></span>${icone("bas")}`;
   const actif = $("#nav-pages .actif");
@@ -1728,7 +1792,7 @@ function pointsAlerte() {
     if (l.length) { b.dataset.alerte = rouge ? "rouge" : "jaune"; b.title = l.join(" · "); } else { delete b.dataset.alerte; b.title = ""; }
   };
   for (const b of document.querySelectorAll("#nav-cote [data-page], #nav-pages [data-page]")) poser(b, [ALERTES[b.dataset.page] || [[], ""]]);
-  for (const m of MENUS) poser($(`#nav-haut [data-menu="${m.id}"]`), m.pages.map((p) => ALERTES[p.id] || [[], ""]));
+  for (const m of MENUS.filter((x) => pagesDe(x).length)) poser($(`#nav-haut [data-menu="${m.id}"]`), m.pages.map((p) => ALERTES[p.id] || [[], ""]));
   // Téléphone, menu à gauche : le menu est replié, son bouton porte l'alerte la plus grave
   const actives = Object.values(ALERTES).filter(([l]) => l.length).map(([, n]) => n), m = $("#nav-mobile");
   if (actives.length) m.dataset.alerte = actives.includes("rouge") ? "rouge" : "jaune"; else delete m.dataset.alerte;
@@ -1737,6 +1801,12 @@ function montrerPage(id, oui) {
   const p = PAGES.find((x) => x.id === id);
   if (p.cachee === !oui) return;
   p.cachee = !oui;
+  dessinerMenus();
+}
+function montrerProduction(oui) {  // le menu entier
+  const P = PAGES.filter((p) => p.menu.id === "solaire");
+  if (P.every((p) => p.cachee === !oui)) return;
+  for (const p of P) p.cachee = !oui;
   dessinerMenus();
 }
 // Nom d'une page, ou d'une section : les anciens liens (#/etat, #/prix, #/mois…) ouvrent la page qui l'a remplacée
@@ -1800,7 +1870,7 @@ fetch("api/sante").then((r) => r.json()).then(({ version }) => {
 }).catch(() => {});
 const etatPret = chargerEtat().catch(() => {});
 // Page Production : affichée dès qu'une production est relevée (index EAIT en direct ou historique importé)
-api("api/production").then((p) => { if (p.disponible) montrerPage("production", true); }).catch(() => {});  // l'option du compteur (Tempo, base, HC) règle les écrans
+api("api/production").then((p) => { if (p.disponible) montrerProduction(true); }).catch(() => {});  // l'option du compteur (Tempo, base, HC) règle les écrans
 setInterval(() => chargerEtat().catch(() => {}), 30000);
 etatPret.then(alertes).catch((e) => console.error(e));
 setInterval(() => alertes().catch(() => {}), 300000);

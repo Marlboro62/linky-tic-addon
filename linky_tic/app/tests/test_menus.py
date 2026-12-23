@@ -13,7 +13,7 @@ IDS = set(re.findall(r'\bid="([\w-]+)"', HTML))
 
 def test_sections():
     sections = set(re.findall(r'<section id="(\w+)" class="onglet', HTML))
-    assert len(PAGES) == len({p for p, _ in PAGES}) == 23
+    assert len(PAGES) == len({p for p, _ in PAGES}) == 26
     assert {s for _, s in PAGES} == sections  # aucune section inaccessible
     vues = JS[JS.index("const VUES = {"):].split("}", 1)[0]
     assert all(re.search(rf"\b{s}\b", vues) for s in sections)
@@ -23,7 +23,7 @@ def test_cartes_choisies():
     choisies = set(re.findall(r'"#([\w-]+)"', PLAN))
     assert choisies <= IDS
     # une section partagée entre plusieurs pages ne doit perdre aucune carte
-    for section in ("conso", "etat"):
+    for section in ("conso", "etat", "production"):
         bloc = HTML[HTML.index(f'<section id="{section}"'):]
         bloc = bloc[:bloc.index("</section>")]
         for carte in re.split(r'\n    <(?:div|details) class="carte', bloc)[1:]:
@@ -39,3 +39,8 @@ def test_icones():
 
 def test_balises_repliables():
     assert HTML.count("<details") == HTML.count("</details>") and HTML.count("<div") == HTML.count("</div>")
+
+
+def test_menu_production_absent_sans_production():
+    menu = PLAN[PLAN.index('{ id: "solaire"'):PLAN.index('{ id: "budget"')]
+    assert menu.count("section:") == menu.count("cachee: true") == 4  # montré par montrerProduction, si une production est relevée

@@ -2,6 +2,12 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta17
+
+- **Menú Production**: la producción solar sale del menú Logement y tiene su propio menú con cuatro páginas: **Résumé** (resumen, con el reparto entre lo que conserva, exporta y compra), **Années** (años), **Mois** (meses, en kWh o en ahorro) y **Jours** (días). Solo aparece si se registra una producción.
+- **Leyenda interactiva**: en el gráfico de producción, haga clic en «Production» o «Export» para ocultar esa serie y ver la otra a su propia escala.
+- **Total de producción**: si el contador de los paneles cae y recupera su valor en menos de tres horas, la subida ya no se cuenta como producción.
+
 ## 2.2.0-beta16
 
 - **Novedades invisibles tras una actualización**: algunos navegadores o proxys conservaban el script antiguo de la interfaz con la página nueva. La producción solar o la burbuja de versión podían faltar, sin ningún mensaje. Ahora cada versión carga sus propios archivos.

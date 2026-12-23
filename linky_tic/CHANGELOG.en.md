@@ -2,6 +2,12 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta17
+
+- **Production menu**: solar production leaves the Logement (Home) menu and gets its own menu with four pages: **Résumé** (summary, including the split between what you keep, export and buy), **Années** (years), **Mois** (months, in kWh or savings) and **Jours** (days). It only appears if production is recorded.
+- **Clickable legend**: in the production chart, click “Production” or “Export” to hide that series and see the other one at its own scale.
+- **Production total**: if the panels' meter drops and then returns to its value within three hours, the rise is no longer counted as production.
+
 ## 2.2.0-beta16
 
 - **New features missing after an update**: some browsers or proxies kept the old interface script with the new page. Solar production or the version bubble could then be missing, without any message. Each version now loads its own files.

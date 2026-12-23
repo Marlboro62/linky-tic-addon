@@ -8,7 +8,7 @@
   --ombre: inset 0 1px 0 rgba(255,255,255,.14), inset 0 -1px 0 rgba(0,0,0,.35), 0 10px 30px rgba(0,0,0,.45), 0 0 22px rgba(110,229,46,.10);
   --entete: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,0)), rgba(18,18,18,.92);
   --accent: #6EE52E; --accent-fonce: #3F9A1C; --accent-clair: #C8F76E; --accent-doux: rgba(110, 229, 46, .14); --sur-accent: #0B1A05;
-  --lien: #8CF04E; --hc: #2EE57A; --hp: #F7C948; --abonnement: #7d8a7a; --mensualite: #F7C948; --violet: #a678e8; --soleil: #F5B800; --export: #4DA3FF;
+  --lien: #8CF04E; --hc: #2EE57A; --hp: #F7C948; --abonnement: #7d8a7a; --mensualite: #F7C948; --violet: #a678e8; --soleil: #F5B800; --export: #4DA3FF; --reseau-achat: #7d8a7a;
   --bleu-hc: #2b62c9; --bleu-hp: #4488FF; --blanc-hc: #9aa6bd; --blanc-hp: #DCE6FF; --rouge-hc: #b0304a; --rouge-hp: #FF4466;
   --ok: #22FF88; --alerte: #F7C948; --erreur: #FF4466; --bulle: rgba(20,20,20,.95); --voile: rgba(255,255,255,.03);
 }
@@ -20,7 +20,7 @@
   --ombre: inset 0 1px 0 rgba(255,255,255,.95), 0 8px 26px rgba(60,40,20,.12), 0 0 20px rgba(110,229,46,.10);
   --entete: linear-gradient(180deg, rgba(255,255,255,.95), rgba(250,249,247,.85));
   --accent: #4DA020; --accent-fonce: #3E801A; --accent-clair: #6EE52E; --accent-doux: rgba(77, 160, 32, .12); --sur-accent: #FFFFFF;
-  --lien: #3E801A; --hc: #1DAA5E; --hp: #D98A10; --abonnement: #8a958a; --mensualite: #C99A10; --violet: #8b5cf6; --soleil: #E0A100; --export: #2F7FD6;
+  --lien: #3E801A; --hc: #1DAA5E; --hp: #D98A10; --abonnement: #8a958a; --mensualite: #C99A10; --violet: #8b5cf6; --soleil: #E0A100; --export: #2F7FD6; --reseau-achat: #8a958a;
   --bleu-hc: #2b62c9; --bleu-hp: #4488FF; --blanc-hc: #8f9bb0; --blanc-hp: #5B6B82; --rouge-hc: #b0304a; --rouge-hp: #FF4466;
   --ok: #1DAA5E; --alerte: #C99A10; --erreur: #E0304F; --bulle: rgba(255,255,255,.97); --voile: rgba(0,0,0,.035);
 }
@@ -72,6 +72,10 @@ nav button:focus-visible, #nav-mobile:focus-visible, .pli > summary:focus-visibl
 /* Menu en haut : les menus, puis les pages du menu ouvert */
 #nav-haut .admin { margin-left: auto; }
 #nav-haut .court { display: none; }
+@media (min-width: 821px) and (max-width: 980px) {  /* fenêtre étroite : sept menus sur une ligne */
+  #nav-haut { gap: 0; } #nav-haut button { padding: 7px 8px; gap: 6px; }
+  #nav-haut .long { display: none; } #nav-haut .court { display: inline; }
+}
 #nav-pages { gap: 2px; padding: 0 14px; overflow-x: auto; scrollbar-width: none; z-index: 10; }
 #nav-pages::-webkit-scrollbar { display: none; }
 #nav-pages button { flex: none; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; box-shadow: none; padding: 11px 13px 9px; }
@@ -144,7 +148,9 @@ h2 { margin: 0 0 12px; font-size: 16px; }
 .graphe.haut { height: 340px; }
 .graphe svg { width: 100%; height: 100%; display: block; }
 .graphe text { fill: var(--doux); font-size: 11px; }
-.legende[hidden] { display: none; } .tuiles > .note { grid-column: 1 / -1; margin: 0; }
+.legende[hidden] { display: none; }
+.legende button { padding: 3px 10px; font: inherit; color: var(--texte); background: none; border: 1px solid var(--bord); border-radius: 999px; box-shadow: none; cursor: pointer; }
+.legende button[aria-pressed="false"] { opacity: .5; text-decoration: line-through; } .tuiles > .note { grid-column: 1 / -1; margin: 0; }
 .legende { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 8px; color: var(--doux); font-size: 12px; }
 .legende i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
 .c-bleu-hc { background: var(--bleu-hc); } .c-bleu-hp { background: var(--bleu-hp); }
@@ -427,3 +433,13 @@ td.ap-min, .tuile.ap-min .v { color: var(--ok); font-weight: 700; }
 #ap-detail > .carte + .carte { margin-top: 16px; }
 .ap-etats > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; padding: 9px 0; border-bottom: 1px solid var(--bord); }
 @media (max-width: 600px) { #ap-tuiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Production : barres de répartition à 100 % */
+.partage + .partage { margin-top: 18px; }
+.partage h3 { margin: 0 0 8px; font-size: 14px; }
+.partage-barre { display: flex; gap: 2px; height: 22px; border-radius: 6px; overflow: hidden; }
+.partage-barre i { min-width: 2px; }
+.partage-noms { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 8px; font-size: 13px; color: var(--doux); }
+.partage-noms i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+.partage-noms b { color: var(--texte); }
+#pr-unite { margin: 0; }
+#pr-unite[hidden] { display: none; }

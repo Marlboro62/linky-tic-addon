@@ -280,10 +280,16 @@
 
   <section id="production" class="onglet">
     <div class="tuiles" id="pr-tuiles"></div>
+    <div class="carte" id="pr-carte-repartition"><h2>Répartition</h2><div class="choix" id="pr-rep-choix"></div><div id="pr-repartition"></div></div>
+    <div class="carte" id="pr-carte-ans"><div class="entete-carte"><h2>Production par année</h2><span class="note">du 1er janvier au 31 décembre</span></div><div class="periodes" id="pr-ans"></div></div>
+    <div class="carte" id="pr-carte-compare">
+      <div class="entete-carte"><h2 id="pr-compare-titre">Comparaison mensuelle par année</h2><div class="choix" id="pr-unite"></div></div>
+      <div id="pr-compare" class="graphe haut"></div><div class="legende" id="pr-compare-legende"></div></div>
     <div class="carte"><h2 id="pr-titre">Production injectée, 30 derniers jours</h2><div id="pr-graphe" class="graphe"></div>
-      <div class="legende" id="pr-legende" hidden><span><i style="background:var(--soleil)"></i>Production</span><span><i style="background:var(--export)"></i>Export sur le réseau</span></div>
+      <div class="legende" id="pr-legende" hidden><button type="button" data-serie="produit" aria-pressed="true" title="Cacher ou montrer la production"><i style="background:var(--soleil)"></i>Production</button><button type="button" data-serie="exporte" aria-pressed="true" title="Cacher ou montrer l'export"><i style="background:var(--export)"></i>Export sur le réseau</button></div>
       <p class="note">L'énergie envoyée sur le réseau est l'index d'injection (EAIT) du compteur, par jour de minuit à minuit.
         Après une coupure de relevés, l'énergie de la coupure est comptée le jour où les relevés reprennent.</p></div>
+    <div class="carte" id="pr-carte-jours" hidden><h2>Jour par jour</h2><div id="pr-jours" class="tableau-defile"></div></div>
     <div class="carte" id="pr-auto" hidden><h2>Autoconsommation</h2><div id="pr-auto-table" class="tableau-defile"></div>
       <p class="note"><b>Autoconsommé</b> : production moins export. <b>Part des besoins</b> : ce que le soleil a fourni sur tout ce que vous avez
         consommé. <b>Économie</b> : ce que ces kWh auraient coûté au prix de votre offre, à l'heure où vous les avez consommés, hors abonnement.</p>

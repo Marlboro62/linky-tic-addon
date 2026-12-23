@@ -2,6 +2,12 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta17
+
+- **Menü Production**: Die Solarproduktion verlässt das Menü Logement und bekommt ein eigenes Menü mit vier Seiten: **Résumé** (Übersicht mit der Aufteilung in selbst genutzten, eingespeisten und gekauften Strom), **Années** (Jahre), **Mois** (Monate, in kWh oder Ersparnis) und **Jours** (Tage). Es erscheint nur, wenn eine Produktion erfasst wird.
+- **Anklickbare Legende**: Ein Klick auf „Production“ oder „Export“ im Produktionsdiagramm blendet diese Reihe aus und zeigt die andere in ihrem eigenen Maßstab.
+- **Gesamtproduktion**: Fällt der Zähler der Module ab und kehrt innerhalb von drei Stunden zu seinem Wert zurück, zählt der Anstieg nicht mehr als Produktion.
+
 ## 2.2.0-beta16
 
 - **Neuerungen nach einem Update unsichtbar**: Manche Browser oder Proxys behielten das alte Skript der Oberfläche zur neuen Seite. Solarproduktion oder Versionsblase konnten dann ohne Meldung fehlen. Jede Version lädt jetzt ihre eigenen Dateien.

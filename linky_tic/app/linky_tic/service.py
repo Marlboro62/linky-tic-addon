@@ -1091,9 +1091,8 @@ class Service:
         recentes = await self.ha.heure_entamee(ids, instant)
         for i in ids:
             par_heure = {**dict(recentes.get(i, [])), **dict(lues.get(i, []))}
-            for h, kwh in par_heure.items():
-                if kwh > 0:  # négatif : compteur remis à zéro ou corrigé
-                    heures[h] = heures.get(h, 0.0) + kwh
+            for h, kwh in sol.sans_rebond(par_heure).items():
+                heures[h] = heures.get(h, 0.0) + kwh
         self._panneaux = (ids, complete, heures)
         return ids, heures
 

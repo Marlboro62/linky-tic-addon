@@ -66,6 +66,27 @@ def par_jour(production: Iterable[tuple[datetime, float]], export_jour: Mapping[
     return out
 
 
+def sans_rebond(lues: Mapping[datetime, float]) -> dict[datetime, float]:
+    """kWh de chaque heure sans les retours d'un compteur qui a chuté.
+
+    Un compteur qui tombe (panneau indisponible, redémarrage) puis retrouve sa valeur dans les trois heures n'a rien produit :
+    la remontée est diminuée de la chute. Un compteur vraiment remis à zéro ne remonte pas d'un coup, sa chute est ignorée.
+    """
+    out: dict[datetime, float] = {}
+    chute, quand = 0.0, None
+    for h, kwh in sorted(lues.items()):
+        if quand is not None and h - quand > timedelta(hours=3):
+            chute, quand = 0.0, None
+        if kwh < 0:
+            chute, quand = chute - kwh, h
+        elif kwh > 0:
+            if chute and kwh >= 0.9 * chute:
+                kwh, chute, quand = max(0.0, kwh - chute), 0.0, None
+            if kwh > 0:
+                out[h] = kwh
+    return out
+
+
 def cumul(jours: Iterable[Mapping[str, float | None]]) -> dict[str, Any]:
     """Totaux d'une période. Les taux ne portent que sur les jours où leurs deux termes sont connus."""
     l = list(jours)
@@ -85,6 +106,7 @@ def cumul(jours: Iterable[Mapping[str, float | None]]) -> dict[str, Any]:
             "auto": round(somme(connus, "auto"), 3) if connus else None,
             "taux_auto": part(somme(connus, "auto"), somme(connus, "produit")),
             "part_besoins": part(auto_b, auto_b + somme(besoins, "reseau")),
+            "reseau": round(somme(besoins, "reseau"), 3) if besoins else None,
             "euros": round(sum(prix), 2) if prix else None,
             "jours": len(l), "jours_sans_export": len(l) - len(connus), "jours_sans_prix": len(connus) - len(prix)}
 
@@ -94,7 +116,17 @@ def bilan(jours: Mapping[date, Mapping[str, float | None]], aujourdhui: date) ->
     for j, x in sorted(jours.items()):
         parmois.setdefault(f"{j:%Y-%m}", []).append(x)
     hier = aujourdhui - timedelta(days=1)
+
+    def annee(a: int) -> dict[str, Any]:
+        l = {j: x for j, x in jours.items() if j.year == a}
+        fin = (max(l).month, max(l).day)
+        # Même période un an plus tôt, seulement si elle est connue en entier
+        avant = [x for j, x in jours.items() if j.year == a - 1 and (j.month, j.day) <= fin]
+        complet = min(jours) <= date(a - 1, 1, 1)
+        return {"annee": a, "debut": min(l), "fin": max(l), **cumul(l.values()), "avant": cumul(avant)["produit"] if complet else None}
+
     return {
+        "annees": [annee(a) for a in sorted({j.year for j in jours})],
         "jours": [{"jour": j, **cumul([x])} for j, x in sorted(jours.items()) if j > aujourdhui - timedelta(days=JOURS_AFFICHES)],
         "mois": [{"mois": m, **cumul(l)} for m, l in parmois.items()],
         "resume": {"aujourdhui": cumul([jours[aujourdhui]] if aujourdhui in jours else []),
