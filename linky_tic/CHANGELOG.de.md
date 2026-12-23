@@ -2,6 +2,12 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta14
+
+- **Farbige Version**, wie in der stabilen Version 2.1.4: Die Version steht oben in einer Blase, nach „En ligne“, **grün**, wenn das Add-on aktuell ist, **orange** bei einer Version Rückstand, **rot** ab zwei. Die Beta zählt neuere Betas und stabile Versionen.
+- **Solarproduktion fehlte nach einem Start**: Wurde die Seite Production vor der Verbindung mit Home Assistant geöffnet, zeigte sie mehrere Minuten nur die Einspeisung. Sie aktualisiert sich jetzt von selbst.
+- **Klarere Seite Production**: Erscheinen Ihre Module nicht, nennt die Seite den Grund (Verbindung läuft, Lesen fehlgeschlagen oder kein Modul angegeben).
+
 ## 2.2.0-beta13
 
 - **Solarer Eigenverbrauch**, wie in der stabilen Version 2.1.1: Die Seite **Production** zeigt, was Ihre Module erzeugen, was ins Netz geht und was Sie selbst verbrauchen, mit Eigenverbrauchsquote, Anteil am Bedarf und Ersparnis in Euro.

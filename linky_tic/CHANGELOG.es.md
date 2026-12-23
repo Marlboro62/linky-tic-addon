@@ -2,6 +2,12 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta14
+
+- **Versión en color**, como en la versión estable 2.1.4: la versión aparece en una burbuja arriba, después de «En ligne», **verde** si el add-on está al día, **naranja** si lleva una versión de retraso, **roja** a partir de dos. La beta cuenta las betas y las versiones estables más recientes.
+- **Producción solar ausente tras un arranque**: si la página Production se abría antes de la conexión con Home Assistant, solo mostraba la energía inyectada durante varios minutos. Ahora se actualiza sola.
+- **Página Production más clara**: si sus paneles no aparecen, la página dice por qué (conexión en curso, lectura fallida o ningún panel declarado).
+
 ## 2.2.0-beta13
 
 - **Autoconsumo solar**, como en la versión estable 2.1.1: la página **Production** muestra lo que producen sus paneles, lo que va a la red y lo que consume en casa, con la tasa de autoconsumo, la parte de sus necesidades y el ahorro en euros.

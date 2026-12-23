@@ -36,6 +36,7 @@ from . import rte
 from . import signaux as sg
 from . import logement as lg
 from . import sauvegarde as sv
+from . import versions
 from .catalogue_offres import valider
 from .format_carte import attributs_jour, construire_attributs
 from .mensuel import abonnement_du, ajouter_mois, bilan_mois, bilan_periode, contrat_du
@@ -105,6 +106,7 @@ class Service:
         # Production des panneaux déjà lue dans Home Assistant : compteurs, date de la lecture complète, kWh par heure
         self._panneaux: tuple[list[str], datetime | None, dict[datetime, float]] = ([], None, {})
         self._panneaux_muets = False
+        self._panneaux_etat = "attente"  # lus, aucun, attente (Home Assistant pas encore connecté) ou erreur
         self._facteurs: dict[str, float] = {}  # unité des entités : index en Wh → ×0,001, puissance en kVA → ×1000
         self._contenu_cache: tuple[datetime, dict] | None = None  # partagé par l'export MQTT et les notifications
         self.source_etat: dict[str, Any] = {}  # source Zigbee2MQTT : connexion au broker
@@ -124,6 +126,7 @@ class Service:
         self._mqtt_vu: str | None = None  # date du dernier « etat » lu sur le broker
         self._mqtt_cible: tuple | None = None
         self._mqtt_doublon: dict[str, Any] | None = None  # autre Linky TIC qui publie le même compteur
+        self.versions_publiees: list[str] = []
         self.catalogue = Catalogue(Path(cfg.cache_catalogue) if cfg.cache_catalogue else None)
 
     # ------------------------------------------------------------------ option tarifaire du compteur
@@ -756,6 +759,17 @@ class Service:
         self.noter(f"Catalogue des offres mis à jour ({len(cat['fournisseurs'])} fournisseurs)")
         return "mis à jour"
 
+    async def boucle_versions(self) -> None:
+        """Versions publiées sur GitHub, toutes les 6 heures. Sans Internet, la couleur de la version reste neutre."""
+        while True:
+            try:
+                self.versions_publiees = await versions.telecharger()
+                attente = 6 * 3600
+            except Exception as e:  # noqa: BLE001 : simple indication, jamais une erreur pour l'utilisateur
+                log.debug("Versions publiées illisibles : %s", e)
+                attente = 3600
+            await asyncio.sleep(attente)
+
     async def boucle_catalogue(self) -> None:
         while True:
             await self.actualiser_catalogue()
@@ -1033,13 +1047,17 @@ class Service:
 
     async def production(self, age_max: timedelta = timedelta(minutes=4)) -> dict[str, Any]:
         """Production injectée par jour, mois et année de contrat, avec le revenu du contrat de rachat."""
-        if self._production_cache and maintenant() - self._production_cache[0] < age_max:
-            return self._production_cache[1]
+        if self._production_cache:
+            quand, garde = self._production_cache
+            # Panneaux pas encore lus (démarrage, Home Assistant muet) : nouvel essai bien plus tôt
+            if maintenant() - quand < (min(age_max, timedelta(seconds=10)) if garde["panneaux"] in ("attente", "erreur") else age_max):
+                return garde
         contrat = prod.ContratRachat.depuis(await self.base.lire_etat("rachat"))
         maxima = await self.base.maxima_journaliers("eait")
         jours = prod.energie_depuis_maxima(maxima)
         solaire = await self.autoconsommation(jours)
-        res: dict[str, Any] = {"disponible": bool(maxima or solaire), "contrat": contrat.en_dict(), "solaire": solaire}
+        res: dict[str, Any] = {"disponible": bool(maxima or solaire), "contrat": contrat.en_dict(), "solaire": solaire,
+                               "panneaux": self._panneaux_etat}
         if maxima:
             res.update(premier_jour=maxima[0][0], **prod.bilan(jours, contrat, aujourd_hui()))
         self._production_cache = (maintenant(), res)
@@ -1080,15 +1098,18 @@ class Service:
         """Production des panneaux, export, part consommée sur place et économie ; None sans panneaux connus."""
         if not self.ha.connecte.is_set():
             ids, _, heures = self._panneaux  # Home Assistant redémarre : dernières valeurs lues
+            self._panneaux_etat = "attente"
         else:
             try:
                 ids, heures = await self._production_solaire()
                 self._panneaux_muets = False
+                self._panneaux_etat = "lus" if ids else "aucun"
             except (ErreurHA, TimeoutError, OSError) as e:
                 if not self._panneaux_muets:
                     self.noter(f"Production solaire illisible dans Home Assistant : {e or type(e).__name__}", "warning")
                     self._panneaux_muets = True
                 ids, _, heures = self._panneaux
+                self._panneaux_etat = "erreur"
         if not ids:
             return None
         if not heures:
@@ -1991,5 +2012,6 @@ class Service:
             "tic_derniere": (maintenant() if self.cfg.mode_demo else self.derniere_tic).isoformat() if (self.derniere_tic or self.cfg.mode_demo) else None,
             "import_en_cours": self.import_en_cours,
             "version": __version__,
+            "maj": versions.retard(__version__, self.versions_publiees),
             "mode_demo": self.cfg.mode_demo,
         }

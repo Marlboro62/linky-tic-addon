@@ -2,6 +2,12 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta14
+
+- **Coloured version**, as in stable version 2.1.4: the version is shown in a bubble at the top, after « En ligne », **green** when the add-on is up to date, **orange** when it is one version behind, **red** from two. The beta counts newer betas and stable versions.
+- **Solar production missing after a start**: when the Production page was opened before the connection to Home Assistant, it only showed the exported energy for several minutes. It now updates by itself.
+- **Clearer Production page**: when your panels do not appear, the page says why (connecting, reading failed or no panel declared).
+
 ## 2.2.0-beta13
 
 - **Solar self-consumption**, as in stable version 2.1.1: the **Production** page shows what your panels produce, what goes to the grid and what you use on site, with the self-consumption rate, the share of your needs and the savings in euros.

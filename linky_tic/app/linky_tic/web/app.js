@@ -150,10 +150,16 @@ function entete() {
   $("#p-tarif").title = creuse ? "Heures creuses" : "Tarif en cours";
   const va = ETAT.sinsts_va, kva = ETAT.puissance_souscrite_kva, part = va != null && kva ? (va / (kva * 1000)) * 100 : null, jauge = $("#p-sinsts");
   $("#p-va").textContent = `${nf(va, 0)} VA`;
+  // Version : verte à jour, orange une version de retard, rouge à partir de deux ; neutre tant que GitHub n'a pas répondu
+  const bulle = $("#m-version");
+  bulle.dataset.retard = ETAT.maj ? Math.min(ETAT.maj.retard, 2) : "";
+  bulle.title = `Version ${ETAT.version} : ${texteMaj(ETAT.maj)}`;
+  bulle.setAttribute("aria-label", bulle.title);
   jauge.title = part === null ? "Puissance instantanée" : `${nf(part, 0)} % de la puissance souscrite (${nf(kva, Number.isInteger(kva) ? 0 : 1)} kVA)`;
   jauge.style.setProperty("--p", `${Math.min(100, part || 0)}%`);
   jauge.style.setProperty("--c", part < 60 ? "var(--accent)" : part < 85 ? "var(--alerte)" : "var(--erreur)");
 }
+const texteMaj = (m) => (!m ? "dernière version publiée inconnue" : m.retard ? `${m.retard} version${m.retard > 1 ? "s" : ""} de retard, la ${m.derniere} est disponible` : "à jour");
 const texteDoublon = (v) => `Un autre Linky TIC (version ${v}) publie aussi ce compteur par MQTT : arrêtez l'un des deux`;
 // Points d'alerte du menu : rouge sur Tempo et réseau (EcoWatt, jour PP, demain rouge, panne Enedis), jaune sur Réglages (TIC, sauvegardes, exports)
 async function alertes() {
@@ -1155,9 +1161,17 @@ async function production() {
   if (r && (vend || !so)) tuiles.push(tuile(r.annee.contrat ? `Injecté, année de contrat (depuis le ${dateFr(r.annee.debut)})` : `Injecté en ${an}`, nf(r.annee.kwh, 0), "kWh",
     !vend ? "" : r.annee.euros != null ? eur(r.annee.euros) + (r.annee.complet_prix ? "" : " (tarif manquant pour certains jours)") : "tarif de rachat à saisir"));
   if (r && vend) tuiles.push(tuile("Tarif de rachat", r.prix_actuel != null ? nf(r.prix_actuel, 4) : "—", "€/kWh", r.prix_actuel != null ? "en vigueur aujourd'hui" : "à saisir ci-dessous"));
-  $("#pr-tuiles").innerHTML = !p.disponible
+  // Panneaux absents de la page : dire pourquoi, et relire bientôt si ce n'est qu'une attente
+  const absents = so || p.solaire?.vide ? "" : {
+    attente: "⏳ Connexion à Home Assistant en cours : la production de vos panneaux s'affichera dans un instant.",
+    erreur: "⚠️ Home Assistant n'a pas donné la production de vos panneaux : le détail est dans Réglages › Compteur, sous « Journal ». Nouvel essai automatique.",
+    aucun: "Panneaux solaires ? Aucun n'est déclaré dans le tableau de bord Énergie de Home Assistant : ajoutez-les, ou indiquez leur compteur en kWh dans l'option <code>entite_production</code>, puis redémarrez l'add-on.",
+  }[p.panneaux];
+  clearTimeout(PROD.relire);
+  if (["attente", "erreur"].includes(p.panneaux)) PROD.relire = setTimeout(() => $("#production").classList.contains("actif") && production().catch(() => {}), 15000);
+  $("#pr-tuiles").innerHTML = (absents && (p.disponible || p.panneaux !== "aucun") ? `<p class="note">${absents}</p>` : "") + (!p.disponible
     ? "<p class=\"note\">Aucune production relevée. Indiquez le compteur de vos panneaux (<code>entite_production</code>) et l'index d'injection du Linky (<code>entite_eait</code>) dans la configuration, ou déclarez vos panneaux dans le tableau de bord Énergie de Home Assistant.</p>"
-    : (p.solaire?.vide ? `<p class="note">⚠️ Home Assistant n'a pas de statistiques pour <code>${esc(p.solaire.compteurs.join(", "))}</code> : il faut un compteur d'énergie (kWh), pas un capteur de puissance (W).</p>` : "") + tuiles.join("");
+    : (p.solaire?.vide ? `<p class="note">⚠️ Home Assistant n'a pas de statistiques pour <code>${esc(p.solaire.compteurs.join(", "))}</code> : il faut un compteur d'énergie (kWh), pas un capteur de puissance (W).</p>` : "") + tuiles.join(""));
   // Graphique des 30 derniers jours : production au-dessus de zéro, export en dessous ; sans panneaux connus, l'export seul
   $("#pr-titre").textContent = so ? "Production et export, 30 derniers jours" : "Production injectée, 30 derniers jours";
   $("#pr-legende").hidden = !so;
@@ -1418,7 +1432,7 @@ async function etat() {
     ligne("Jours calculés", r.jours), ...Object.entries(r).filter(([k]) => k !== "jours").map(([k, v]) => ligne(`Relevés ${k}`, v.toLocaleString("fr-FR"))),
     ligne("Import initial", e.import_initial ? new Date(e.import_initial.le).toLocaleString("fr-FR") : "pas encore"),
     ligne("Statistiques Énergie jusqu'au", e.statistiques_jusqua ? new Date(e.statistiques_jusqua).toLocaleString("fr-FR") : "—"),
-    ligne("Home Assistant", e.ha_connecte ? "connecté" : "déconnecté"), ligne("Version", e.version),
+    ligne("Home Assistant", e.ha_connecte ? "connecté" : "déconnecté"), ligne("Version", `${e.version} (${texteMaj(e.maj)})`),
   ].join("");
   try {
     const m = await api("api/capteur");
@@ -1767,10 +1781,11 @@ $("#j-csv").onclick = exporterCsv;
 $("#c-jour").onchange = () => courbe();
 $("#c-prec").onclick = () => decalerJour(-1);
 $("#c-suiv").onclick = () => decalerJour(1);
-// Version à côté du nom, et « Bêta » s'il y a lieu : la stable et la bêta peuvent être installées ensemble.
+// Version en haut de page, et « Bêta » à côté du nom s'il y a lieu : la stable et la bêta peuvent être installées ensemble.
 fetch("api/sante").then((r) => r.json()).then(({ version }) => {
   const beta = /[a-z]/i.test(version || "");
-  $("#m-version").textContent = version ? `v${version}` : "";
+  $("#m-version").hidden = !version;
+  $("#m-version b").textContent = `v${version}`;
   $("#m-beta").hidden = !beta;
   if (beta) document.title = "Linky TIC (bêta)";
 }).catch(() => {});

@@ -167,6 +167,36 @@ def test_home_assistant_muet_puis_sans_panneaux(scene):
     asyncio.run(scenario())
 
 
+def test_page_ouverte_avant_la_connexion(scene, monkeypatch):
+    """L'absence de panneaux lue avant la connexion à Home Assistant ne reste pas affichée plusieurs minutes."""
+    s, ha = scene
+    minute = [20.0]
+    monkeypatch.setattr(svc, "maintenant", lambda: h(3, 14) + timedelta(minutes=minute[0]))
+
+    async def scenario():
+        ha.connecte.clear()
+        p = await s.production()
+        assert p["solaire"] is None and p["panneaux"] == "attente" and p["disponible"]
+        ha.connecte.set()
+        lire = ha.consommations
+
+        async def panne(*a):
+            raise TimeoutError
+
+        ha.consommations = panne
+        minute[0] += 0.25
+        assert (await s.production())["panneaux"] == "erreur"
+        ha.consommations = lire
+        assert (await s.production())["panneaux"] == "erreur"  # pas une lecture à chaque appel
+        minute[0] += 0.25
+        p = await s.production()
+        assert p["panneaux"] == "lus" and p["solaire"]["resume"]["hier"]["produit"] == 8.0
+        s.cfg.production = []
+        assert (await s.production(timedelta(0)))["panneaux"] == "aucun"
+
+    asyncio.run(scenario())
+
+
 def test_compteur_sans_statistiques_et_sans_export(scene):
     s, ha = scene
 
