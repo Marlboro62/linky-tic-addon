@@ -249,16 +249,6 @@ def test_appareil_alimente_par_le_soleil(scene):
     asyncio.run(scenario())
 
 
-def test_compteur_qui_chute_puis_revient():
-    h = [datetime(2026, 6, 1, 8 + i, tzinfo=UTC) for i in range(8)]
-    # chute puis retour l'heure suivante : seule la vraie production compte
-    assert sol.sans_rebond(dict(zip(h, [1.0, -100.0, 101.0, 2.0]))) == {h[0]: 1.0, h[2]: 1.0, h[3]: 2.0}
-    # remise à zéro : le compteur repart de rien, sa production compte en entier
-    assert sum(sol.sans_rebond(dict(zip(h, [1.0, -100.0, 1.0, 2.0]))).values()) == 4.0
-    # retour trop tardif pour être celui de la chute
-    assert sum(sol.sans_rebond({h[0]: -1.0, h[5]: 2.0}).values()) == 2.0
-
-
 def test_bilan_par_annee_civile():
     un = {"produit": 2.0, "exporte": 0.5, "auto": 1.5, "reseau": 4.0, "euros": 0.3}
     jours = {date(2025, 1, 1) + timedelta(days=i): un for i in range(375)}  # jusqu'au 10 janvier 2026
@@ -267,3 +257,38 @@ def test_bilan_par_annee_civile():
     assert (b["annee"], b["produit"], b["avant"], b["fin"]) == (2026, 20.0, 20.0, date(2026, 1, 10))
     # première année entamée en cours de route : pas de comparaison trompeuse
     assert sol.bilan({j: x for j, x in jours.items() if j > date(2025, 1, 5)}, date(2026, 1, 10))["annees"][1]["avant"] is None
+
+
+def test_compteur_qui_chute_puis_revient():
+    t = [datetime(2026, 6, 1, 8 + i, tzinfo=UTC) for i in range(8)]
+    # chute puis retour l'heure suivante : seule la vraie production compte
+    assert sol.production_reelle(dict(zip(t, [1.0, -100.0, 101.0, 2.0]))) == ({t[0]: 1.0, t[2]: 1.0, t[3]: 2.0}, {})
+    # remise à zéro : le compteur repart de rien, sa production compte en entier
+    assert sum(sol.production_reelle(dict(zip(t, [1.0, -100.0, 1.0, 2.0])))[0].values()) == 4.0
+    # retour trop tardif pour être celui de la chute
+    assert sum(sol.production_reelle({t[0]: -1.0, t[5]: 2.0})[0].values()) == 2.0
+
+
+def test_total_du_compteur_compte_comme_production():
+    t = [datetime(2026, 6, 1, 8 + i, tzinfo=UTC) for i in range(8)]
+    # cumul « total en augmentation » passé par zéro : ses 5 452 kWh reviennent en une heure
+    assert sol.production_reelle(dict(zip(t, [1.0, 5452.0, 2.0]))) == ({t[0]: 1.0, t[2]: 2.0}, {t[1]: 5452.0})
+    # trois jours sans relevé : l'énergie de la coupure arrive d'un coup et compte
+    apres = t[0] + timedelta(days=3)
+    assert sol.production_reelle({t[0]: 1.0, apres: 60.0}) == ({t[0]: 1.0, apres: 60.0}, {})
+
+
+def test_saut_ecarte_et_signale_une_fois(scene):
+    s, ha = scene
+
+    async def essai():
+        lire = ha.consommations
+
+        async def saut(ids, a, b):
+            return {i: l + ([(h(3, 13), 5452.0)] if a <= h(3, 13) < b else []) for i, l in (await lire(ids, a, b)).items()}
+        ha.consommations = saut
+        for _ in range(2):
+            _, heures = await s._production_solaire()
+        assert h(3, 13) not in heures and heures[h(3, 12)] == 8.0
+        assert len([1 for l in s.journal if "5452 kWh" in l["message"]]) == 1
+    asyncio.run(essai())

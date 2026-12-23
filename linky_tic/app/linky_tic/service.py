@@ -108,6 +108,7 @@ class Service:
         # Production des panneaux déjà lue dans Home Assistant : compteurs, date de la lecture complète, kWh par heure
         self._panneaux: tuple[list[str], datetime | None, dict[datetime, float]] = ([], None, {})
         self._panneaux_muets = False
+        self._sauts_signales: set[tuple[str, datetime]] = set()
         self._panneaux_etat = "attente"  # lus, aucun, attente (Home Assistant pas encore connecté) ou erreur
         self._facteurs: dict[str, float] = {}  # unité des entités : index en Wh → ×0,001, puissance en kVA → ×1000
         self._contenu_cache: tuple[datetime, dict] | None = None  # partagé par l'export MQTT et les notifications
@@ -1091,8 +1092,14 @@ class Service:
         recentes = await self.ha.heure_entamee(ids, instant)
         for i in ids:
             par_heure = {**dict(recentes.get(i, [])), **dict(lues.get(i, []))}
-            for h, kwh in sol.sans_rebond(par_heure).items():
+            reelles, ecartees = sol.production_reelle(par_heure)
+            for h, kwh in reelles.items():
                 heures[h] = heures.get(h, 0.0) + kwh
+            for h, kwh in ecartees.items():
+                if (i, h) not in self._sauts_signales:
+                    self._sauts_signales.add((i, h))
+                    self.noter(f"Production de {i} ignorée le {h.astimezone(PARIS):%d/%m/%Y à %H h} : {kwh:.0f} kWh en une fois, "
+                               "le compteur a sauté", "warning")
         self._panneaux = (ids, complete, heures)
         return ids, heures
 

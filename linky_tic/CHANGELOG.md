@@ -2,6 +2,10 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 2.2.0-beta18
+
+- **Total de production trop élevé** : si le compteur des panneaux passe un instant par zéro (somme de capteurs indisponibles, par exemple), Home Assistant peut compter tout son total comme une production. L'add-on écarte maintenant ces heures impossibles pour une maison et le signale dans le journal.
+
 ## 2.2.0-beta17
 
 - **Menu Production** : la production solaire quitte le menu Logement et a son propre menu, avec quatre pages : **Résumé** (dont la répartition entre ce que vous gardez, ce que vous exportez et ce que vous achetez), **Années**, **Mois** (en kWh ou en économie) et **Jours**. Il n'apparaît que si une production est relevée.

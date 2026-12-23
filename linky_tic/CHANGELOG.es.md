@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta18
+
+- **Total de producción demasiado alto**: si el contador de los paneles pasa un instante por cero (una suma de sensores no disponibles, por ejemplo), Home Assistant puede contar todo su total como producción. El complemento descarta ahora esas horas, imposibles para una vivienda, y lo indica en el registro.
+
 ## 2.2.0-beta17
 
 - **Menú Production**: la producción solar sale del menú Logement y tiene su propio menú con cuatro páginas: **Résumé** (resumen, con el reparto entre lo que conserva, exporta y compra), **Années** (años), **Mois** (meses, en kWh o en ahorro) y **Jours** (días). Solo aparece si se registra una producción.

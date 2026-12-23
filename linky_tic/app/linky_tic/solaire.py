@@ -66,15 +66,24 @@ def par_jour(production: Iterable[tuple[datetime, float]], export_jour: Mapping[
     return out
 
 
-def sans_rebond(lues: Mapping[datetime, float]) -> dict[datetime, float]:
-    """kWh de chaque heure sans les retours d'un compteur qui a chuté.
+KWH_HEURE_MAX = 40.0  # au-delà des 36 kVA d'un Linky : un compteur qui a sauté, pas du soleil
 
-    Un compteur qui tombe (panneau indisponible, redémarrage) puis retrouve sa valeur dans les trois heures n'a rien produit :
-    la remontée est diminuée de la chute. Un compteur vraiment remis à zéro ne remonte pas d'un coup, sa chute est ignorée.
+
+def production_reelle(lues: Mapping[datetime, float]) -> tuple[dict[datetime, float], dict[datetime, float]]:
+    """(kWh de chaque heure, heures écartées) d'après les variations d'un compteur de panneaux.
+
+    - Un compteur qui chute puis retrouve sa valeur dans les trois heures n'a rien produit : la remontée est diminuée de la
+      chute. Un compteur vraiment remis à zéro ne remonte pas d'un coup, sa chute est ignorée.
+    - Un compteur croissant qui passe par zéro (somme de capteurs indisponibles un instant) est vu par Home Assistant comme
+      remis à zéro : tout son total revient en une heure. Cette heure est écartée. Après une coupure, l'énergie de plusieurs
+      heures arrive en une fois : la limite suit la durée écoulée depuis le relevé précédent.
     """
     out: dict[datetime, float] = {}
-    chute, quand = 0.0, None
+    ecartees: dict[datetime, float] = {}
+    chute, quand, precedent = 0.0, None, None
     for h, kwh in sorted(lues.items()):
+        ecoulees = max(1.0, (h - precedent) / timedelta(hours=1)) if precedent else 24.0
+        precedent = h
         if quand is not None and h - quand > timedelta(hours=3):
             chute, quand = 0.0, None
         if kwh < 0:
@@ -82,9 +91,11 @@ def sans_rebond(lues: Mapping[datetime, float]) -> dict[datetime, float]:
         elif kwh > 0:
             if chute and kwh >= 0.9 * chute:
                 kwh, chute, quand = max(0.0, kwh - chute), 0.0, None
-            if kwh > 0:
+            if kwh > KWH_HEURE_MAX * ecoulees:
+                ecartees[h] = kwh
+            elif kwh > 0:
                 out[h] = kwh
-    return out
+    return out, ecartees
 
 
 def cumul(jours: Iterable[Mapping[str, float | None]]) -> dict[str, Any]:

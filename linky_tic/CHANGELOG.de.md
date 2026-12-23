@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta18
+
+- **Zu hohe Gesamtproduktion**: Fällt der Zähler der Module kurz auf null (zum Beispiel eine Summe nicht verfügbarer Sensoren), kann Home Assistant seinen ganzen Stand als Produktion zählen. Das Add-on verwirft diese für ein Haus unmöglichen Stunden jetzt und meldet sie im Protokoll.
+
 ## 2.2.0-beta17
 
 - **Menü Production**: Die Solarproduktion verlässt das Menü Logement und bekommt ein eigenes Menü mit vier Seiten: **Résumé** (Übersicht mit der Aufteilung in selbst genutzten, eingespeisten und gekauften Strom), **Années** (Jahre), **Mois** (Monate, in kWh oder Ersparnis) und **Jours** (Tage). Es erscheint nur, wenn eine Produktion erfasst wird.
