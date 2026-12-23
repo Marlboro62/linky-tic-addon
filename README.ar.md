@@ -212,7 +212,7 @@ https://github.com/Marlboro62/linky-tic-addon
 ```yaml
 services:
   linky-tic:
-    image: ghcr.io/marlboro62/amd64-linky-tic:2.1.0  # Raspberry Pi 64-bit: aarch64-linky-tic
+    image: ghcr.io/marlboro62/amd64-linky-tic:2.1.1  # Raspberry Pi 64-bit: aarch64-linky-tic
     container_name: linky-tic
     restart: unless-stopped  # required: Linky TIC restarts after a settings change
     ports:

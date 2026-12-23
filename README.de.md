@@ -191,7 +191,7 @@ Um Linky TIC ohne ZLinky auszuprobieren oder vorzuführen, mit **einem Jahr fikt
 ```yaml
 services:
   linky-tic:
-    image: ghcr.io/marlboro62/amd64-linky-tic:2.1.0  # Raspberry Pi 64 Bit: aarch64-linky-tic
+    image: ghcr.io/marlboro62/amd64-linky-tic:2.1.1  # Raspberry Pi 64 Bit: aarch64-linky-tic
     container_name: linky-tic
     restart: unless-stopped  # erforderlich: Linky TIC startet nach geänderten Einstellungen neu
     ports:
