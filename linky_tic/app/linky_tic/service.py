@@ -33,6 +33,7 @@ from . import puissance as pu
 from . import rte
 from . import signaux as sg
 from . import sauvegarde as sv
+from . import versions
 from .catalogue_offres import valider
 from .format_carte import attributs_jour, construire_attributs
 from .mensuel import abonnement_du, ajouter_mois, bilan_mois, bilan_periode, contrat_du
@@ -110,6 +111,7 @@ class Service:
         self._teleinfo_jour: date | None = None  # dernier jour Tempo dont la couleur a été notée
         self._teleinfo_demain: tuple[date, str | None] | None = None  # (jour Tempo de la lecture, couleur du suivant)
         self._rte_en_echec = False
+        self.versions_publiees: list[str] = []
         self.catalogue = Catalogue(Path(cfg.cache_catalogue) if cfg.cache_catalogue else None)
 
     # ------------------------------------------------------------------ option tarifaire du compteur
@@ -688,6 +690,17 @@ class Service:
         self.catalogue.remplacer_base(cat, "téléchargé")
         self.noter(f"Catalogue des offres mis à jour ({len(cat['fournisseurs'])} fournisseurs)")
         return "mis à jour"
+
+    async def boucle_versions(self) -> None:
+        """Versions publiées sur GitHub, toutes les 6 heures. Sans Internet, la couleur de la version reste neutre."""
+        while True:
+            try:
+                self.versions_publiees = await versions.telecharger()
+                attente = 6 * 3600
+            except Exception as e:  # noqa: BLE001 : simple indication, jamais une erreur pour l'utilisateur
+                log.debug("Versions publiées illisibles : %s", e)
+                attente = 3600
+            await asyncio.sleep(attente)
 
     async def boucle_catalogue(self) -> None:
         while True:
@@ -1748,5 +1761,6 @@ class Service:
             "tic_derniere": (maintenant() if self.cfg.mode_demo else self.derniere_tic).isoformat() if (self.derniere_tic or self.cfg.mode_demo) else None,
             "import_en_cours": self.import_en_cours,
             "version": __version__,
+            "maj": versions.retard(__version__, self.versions_publiees),
             "mode_demo": self.cfg.mode_demo,
         }

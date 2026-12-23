@@ -2,6 +2,10 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 2.1.3
+
+- **Version en couleur** : la version est affichée dans une bulle en haut, après « En ligne », **verte** si l'add-on est à jour, **orange** s'il a une version de retard, **rouge** à partir de deux. Le détail est dans **Système › État**. La liste des versions est lue sur GitHub toutes les 6 heures ; sans Internet, la bulle reste grise.
+
 ## 2.1.2
 
 - **Version visible** : le numéro de version est affiché à côté du nom « Linky TIC », y compris sur la page de connexion. La version bêta porte en plus l'étiquette **BÊTA** : impossible de confondre les deux quand elles sont installées ensemble.

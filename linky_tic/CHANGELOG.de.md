@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.1.3
+
+- **Farbige Version**: Die Version steht oben in einer Blase, nach „En ligne“, **grün**, wenn das Add-on aktuell ist, **orange** bei einer Version Rückstand, **rot** ab zwei. Details unter **Système › État**. Die Versionsliste wird alle 6 Stunden von GitHub gelesen; ohne Internet bleibt die Blase grau.
+
 ## 2.1.2
 
 - **Sichtbare Version**: Die Versionsnummer steht neben dem Namen „Linky TIC“, auch auf der Anmeldeseite. Die Beta trägt zusätzlich das Etikett **BÊTA**: keine Verwechslung mehr, wenn beide installiert sind.

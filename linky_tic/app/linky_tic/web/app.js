@@ -149,10 +149,16 @@ function entete() {
   $("#p-tarif").title = creuse ? "Heures creuses" : "Tarif en cours";
   const va = ETAT.sinsts_va, kva = ETAT.puissance_souscrite_kva, part = va != null && kva ? (va / (kva * 1000)) * 100 : null, jauge = $("#p-sinsts");
   $("#p-va").textContent = `${nf(va, 0)} VA`;
+  // Version : verte à jour, orange une version de retard, rouge à partir de deux ; neutre tant que GitHub n'a pas répondu
+  const bulle = $("#m-version");
+  bulle.dataset.retard = ETAT.maj ? Math.min(ETAT.maj.retard, 2) : "";
+  bulle.title = `Version ${ETAT.version} : ${texteMaj(ETAT.maj)}`;
+  bulle.setAttribute("aria-label", bulle.title);
   jauge.title = part === null ? "Puissance instantanée" : `${nf(part, 0)} % de la puissance souscrite (${nf(kva, Number.isInteger(kva) ? 0 : 1)} kVA)`;
   jauge.style.setProperty("--p", `${Math.min(100, part || 0)}%`);
   jauge.style.setProperty("--c", part < 60 ? "var(--accent)" : part < 85 ? "var(--alerte)" : "var(--erreur)");
 }
+const texteMaj = (m) => (!m ? "dernière version publiée inconnue" : m.retard ? `${m.retard} version${m.retard > 1 ? "s" : ""} de retard, la ${m.derniere} est disponible` : "à jour");
 // Pastilles d'alerte des onglets : rouge sur Réseau (EcoWatt, jour PP, demain rouge, panne Enedis), jaune sur État (TIC, sauvegardes)
 async function alertes() {
   const auj = iso(new Date()), dem = iso(new Date(Date.now() + 864e5)), R = [], E = [];
@@ -1350,7 +1356,7 @@ async function etat() {
     ligne("Jours calculés", r.jours), ...Object.entries(r).filter(([k]) => k !== "jours").map(([k, v]) => ligne(`Relevés ${k}`, v.toLocaleString("fr-FR"))),
     ligne("Import initial", e.import_initial ? new Date(e.import_initial.le).toLocaleString("fr-FR") : "pas encore"),
     ligne("Statistiques Énergie jusqu'au", e.statistiques_jusqua ? new Date(e.statistiques_jusqua).toLocaleString("fr-FR") : "—"),
-    ligne("Home Assistant", e.ha_connecte ? "connecté" : "déconnecté"), ligne("Version", e.version),
+    ligne("Home Assistant", e.ha_connecte ? "connecté" : "déconnecté"), ligne("Version", `${e.version} (${texteMaj(e.maj)})`),
   ].join("");
   try {
     const m = await api("api/capteur");
@@ -1480,10 +1486,11 @@ $("#j-csv").onclick = exporterCsv;
 $("#c-jour").onchange = () => courbe();
 $("#c-prec").onclick = () => decalerJour(-1);
 $("#c-suiv").onclick = () => decalerJour(1);
-// Version à côté du nom, et « Bêta » s'il y a lieu : la stable et la bêta peuvent être installées ensemble.
+// Version en haut de page, et « Bêta » à côté du nom s'il y a lieu : la stable et la bêta peuvent être installées ensemble.
 fetch("api/sante").then((r) => r.json()).then(({ version }) => {
   const beta = /[a-z]/i.test(version || "");
-  $("#m-version").textContent = version ? `v${version}` : "";
+  $("#m-version").hidden = !version;
+  $("#m-version b").textContent = `v${version}`;
   $("#m-beta").hidden = !beta;
   if (beta) document.title = "Linky TIC (bêta)";
 }).catch(() => {});

@@ -47,6 +47,7 @@ async def principal() -> None:
 
     boucle = asyncio.create_task(service.boucle())
     catalogue = asyncio.create_task(service.boucle_catalogue())  # noqa: F841 (gardée en vie)
+    versions_publiees = asyncio.create_task(service.boucle_versions())  # noqa: F841
     couleurs_rte = asyncio.create_task(service.boucle_rte())  # noqa: F841
     signaux = asyncio.create_task(service.boucle_signaux())  # noqa: F841
     if cfg.mode_demo:
