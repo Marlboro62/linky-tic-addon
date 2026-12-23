@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.1.2
+
+- **Visible version**: the version number is shown next to the « Linky TIC » name, including on the login page. The beta also carries a **BÊTA** label, so the two can no longer be confused when installed side by side.
+
 ## 2.1.1
 
 - **Solar self-consumption**: the Production page now shows what your panels produce, what goes to the grid and what you use on site, with the self-consumption rate, the share of your needs covered and the savings in euros. A chart shows each day's production above zero and export below.

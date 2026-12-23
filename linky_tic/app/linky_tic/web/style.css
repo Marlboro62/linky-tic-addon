@@ -29,7 +29,10 @@ body { margin: 0; background: var(--fond-degrade); background-attachment: fixed;
 .ic { width: 17px; height: 17px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 12px 22px; background: var(--entete); border: 1px solid var(--bord);
   border-bottom: 3px solid var(--lisere, var(--accent)); box-shadow: 0 2px 14px color-mix(in srgb, var(--lisere, var(--accent)) 35%, transparent); position: relative; z-index: 21; }
-.marque { font-size: 20px; font-weight: 700; }
+.marque { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; font-size: 20px; font-weight: 700; }
+.marque small { color: var(--doux); font-size: 12px; font-weight: 500; white-space: nowrap; }
+.marque .beta { padding: 2px 9px; border-radius: 999px; background: #F7C948; color: #10130d; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.marque .beta[hidden] { display: none; }
 .eclair { color: #FFA62B; width: 24px; height: 24px; vertical-align: -5px; margin-right: 4px; filter: drop-shadow(0 0 6px rgba(255,166,43,.45)); }
 .pastilles { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .tic[hidden], .capsule[hidden] { display: none !important; }

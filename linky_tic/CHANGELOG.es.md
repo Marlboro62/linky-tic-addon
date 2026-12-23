@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.1.2
+
+- **Versión visible**: el número de versión aparece junto al nombre «Linky TIC», también en la página de inicio de sesión. La beta lleva además la etiqueta **BÊTA**: ya no se pueden confundir cuando están instaladas las dos.
+
 ## 2.1.1
 
 - **Autoconsumo solar**: la página Production muestra ahora lo que producen tus paneles, lo que va a la red y lo que consumes en casa, con la tasa de autoconsumo, la parte de tus necesidades cubierta y el ahorro en euros. Un gráfico muestra cada día la producción por encima de cero y la exportación por debajo.

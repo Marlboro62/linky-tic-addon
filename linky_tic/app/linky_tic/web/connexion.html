@@ -15,12 +15,15 @@
   input { font: inherit; padding: 11px 12px; border: 1px solid var(--bord); border-radius: 10px; background: var(--fond); color: var(--texte); width: 100%; }
   button { font: inherit; font-weight: 700; padding: 11px; border: 0; border-radius: 10px; background: var(--accent); color: var(--sur); cursor: pointer; }
   button:disabled { opacity: .6; } :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  h1 small { color: var(--doux); font-size: 13px; font-weight: 500; }
+  #beta { padding: 2px 9px; border-radius: 999px; background: #F7C948; color: #10130d; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; vertical-align: middle; }
+  #beta[hidden] { display: none; }
   #erreur { color: var(--erreur); min-height: 1.5em; font-size: 14px; }
 </style>
 </head>
 <body>
 <form id="f">
-  <h1>⚡ Linky TIC</h1>
+  <h1>⚡ Linky TIC <span id="beta" hidden>Bêta</span> <small id="version"></small></h1>
   <input type="text" name="username" value="linky-tic" autocomplete="username" hidden>
   <label>Mot de passe <input type="password" id="mdp" autocomplete="current-password" required autofocus></label>
   <button id="ok">Se connecter</button>
@@ -29,6 +32,10 @@
 </form>
 <script>
   const $ = (i) => document.getElementById(i);
+  fetch("api/sante").then((r) => r.json()).then(({ version }) => {
+    $("version").textContent = version ? `v${version}` : "";
+    $("beta").hidden = !/[a-z]/i.test(version || "");
+  }).catch(() => {});
   $("f").addEventListener("submit", async (ev) => {
     ev.preventDefault();
     $("ok").disabled = true; $("erreur").textContent = "";

@@ -2,6 +2,10 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 2.1.2
+
+- **Version visible** : le numéro de version est affiché à côté du nom « Linky TIC », y compris sur la page de connexion. La version bêta porte en plus l'étiquette **BÊTA** : impossible de confondre les deux quand elles sont installées ensemble.
+
 ## 2.1.1
 
 - **Autoconsommation solaire** : la page Production affiche maintenant ce que vos panneaux produisent, ce qui part sur le réseau et ce que vous consommez sur place, avec le taux d'autoconsommation, la part de vos besoins et l'économie en euros. Un graphique montre chaque jour la production au-dessus de zéro et l'export en dessous.

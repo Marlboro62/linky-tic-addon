@@ -1480,6 +1480,13 @@ $("#j-csv").onclick = exporterCsv;
 $("#c-jour").onchange = () => courbe();
 $("#c-prec").onclick = () => decalerJour(-1);
 $("#c-suiv").onclick = () => decalerJour(1);
+// Version à côté du nom, et « Bêta » s'il y a lieu : la stable et la bêta peuvent être installées ensemble.
+fetch("api/sante").then((r) => r.json()).then(({ version }) => {
+  const beta = /[a-z]/i.test(version || "");
+  $("#m-version").textContent = version ? `v${version}` : "";
+  $("#m-beta").hidden = !beta;
+  if (beta) document.title = "Linky TIC (bêta)";
+}).catch(() => {});
 const etatPret = chargerEtat().catch(() => {});
 // Onglet Production : affiché dès qu'une production est relevée (index EAIT en direct ou historique importé)
 api("api/production").then((p) => { if (p.disponible) $("#nav-production").hidden = false; }).catch(() => {});  // l'option du compteur (Tempo, base, HC) règle les écrans
