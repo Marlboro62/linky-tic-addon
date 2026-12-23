@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta22
+
+- **Página Appareils**: una lista desplegable encima de los gráficos permite pasar de un aparato a otro sin volver a la tabla.
+
 ## 2.2.0-beta21
 
 - **Página Appareils más sencilla**: ahora solo calcula tu propio contrato. Para cada aparato: kWh y coste en horas valle, en horas punta y el total. La comparación con otras ofertas sigue en **Budget**.

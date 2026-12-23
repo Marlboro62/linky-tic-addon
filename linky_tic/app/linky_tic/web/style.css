@@ -429,6 +429,7 @@ body.lecture-seule .admin { display: none !important; }
 /* Page Appareils */
 .ap-lien, .ap-lien:hover { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 4px 0; color: var(--accent); font: inherit; text-align: left; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .ap-choisi td { background: var(--voile); } .ap-choisi .ap-lien { font-weight: 700; }
+#ap-choix { max-width: 100%; font-weight: 700; }
 .ap-cout { display: block; color: var(--doux); font-size: 12px; white-space: nowrap; }
 #ap-dates { display: contents; } #ap-dates[hidden] { display: none; }
 #ap-archives, #ap-annee, #ap-annee-archives { margin: 16px 0; }

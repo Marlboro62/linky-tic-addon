@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta22
+
+- **Seite Appareils**: Über eine Auswahlliste oberhalb der Diagramme wechseln Sie von einem Gerät zum anderen, ohne zur Tabelle zurückzukehren.
+
 ## 2.2.0-beta21
 
 - **Einfachere Seite Appareils**: Sie berechnet nur noch Ihren eigenen Vertrag. Für jedes Gerät: kWh und Kosten in der Nebenzeit, in der Hauptzeit und die Summe. Der Vergleich mit anderen Angeboten bleibt unter **Budget**.

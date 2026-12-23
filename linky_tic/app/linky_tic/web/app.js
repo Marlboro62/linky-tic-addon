@@ -1570,6 +1570,7 @@ const approx = (a) => (a.estime ? `<span title="${ESTIME}">≈ </span>` : "");
 const etatAppareil = (a) => (a.joignable === false ? "⚠️ Ne répond pas"
   : [a.joignable ? "✅ Connecté" : "État inconnu", a.allume === true ? "allumé" : a.allume === false ? "éteint" : "", a.watts !== null && a.watts !== undefined ? `${nf(a.watts, a.watts > 0 && a.watts < 10 ? 1 : 0)} W en ce moment` : ""].filter(Boolean).join(" · "));
 // kWh et coût en heures creuses puis pleines (rien en Base, à tarif unique), et coût total
+const aConsomme = (a) => a.total_kwh >= (a.estime ? 0.001 : 0.005) || a.ecarte_kwh > 0;
 const deuxTarifs = (offre) => offre !== "BASE";
 const cellulesTarifs = (a, offre) => (deuxTarifs(offre) ? [["hc_kwh", "hc_cout"], ["hp_kwh", "hp_cout"]].map(([k, c]) => `<td>${kwhAp(a[k])} kWh<span class="ap-cout">${eurAp(a[c])}</span></td>`).join("") : "") + `<td><b>${eurAp(a.cout)}</b></td>`;
 const entetesTarifs = (offre) => (deuxTarifs(offre) ? "<th>Heures creuses</th><th>Heures pleines</th>" : "") + `<th>Coût<br><small>${OFFRES_AP[offre]}</small></th>`;
@@ -1694,7 +1695,7 @@ function dessinerAppareils(el, r) {
     + `<td>${approx(a)}${kwhAp(a.total_kwh)}${a.ecarte_kwh ? ` <span title="${esc(noteEcarte(a.ecarte_kwh))}">⚠️</span>` : ""}</td>`
     + `${hc ? `<td>${a.total_kwh ? `${nf((100 * a.hc_kwh) / a.total_kwh, 0)} %` : "—"}</td>` : ""}${cellulesTarifs(a, r.offre)}</tr>`;
   const table = (l) => `<div class="tableau-defile"><table><thead><tr><th>Appareil</th><th>kWh</th>${hc ? "<th>Part en HC</th>" : ""}${entetesTarifs(r.offre)}</tr></thead><tbody>${l.map(ligne).join("")}</tbody></table></div>`;
-  const actifs = r.appareils.filter((a) => a.total_kwh >= (a.estime ? 0.001 : 0.005) || a.ecarte_kwh), muets = r.appareils.filter((a) => !actifs.includes(a));
+  const actifs = r.appareils.filter(aConsomme), muets = r.appareils.filter((a) => !actifs.includes(a));
   const perdus = muets.filter((a) => a.joignable === false).length, s = muets.length > 1 ? "s" : "";
   el.innerHTML = (actifs.length ? table(actifs) : `<p>${r.compteur ? "Rien de compté pour l'instant : les chiffres arrivent à chaque heure terminée." : "Aucune consommation sur cette période."}</p>`)
     + (muets.length ? `<details class="pli"${muets.length <= 6 ? " open" : ""}><summary><span>Suivi${s}, rien consommé sur la période</span><small>${muets.length} appareil${s}${perdus ? `, dont ${perdus} ne répond${perdus > 1 ? "ent" : ""} pas` : ""}</small><svg class="ic" aria-hidden="true"><use href="#i-bas"/></svg></summary>`
@@ -1715,7 +1716,11 @@ async function choisirAppareil(id) {
     b.setAttribute("aria-pressed", String(choisi)); b.closest("tr").classList.toggle("ap-choisi", choisi);
   });
   $("#ap-detail").hidden = false;
-  $("#ap-nom").textContent = a.nom;
+  // Tous les appareils du tableau affiché, ceux qui n'ont rien consommé à la fin
+  const options = (l) => l.map((x) => `<option value="${esc(x.id)}">${esc(x.nom)}</option>`).join("");
+  const muets = r.appareils.filter((x) => !aConsomme(x));
+  $("#ap-choix").innerHTML = options(r.appareils.filter(aConsomme)) + (muets.length ? `<optgroup label="Rien consommé sur la période">${options(muets)}</optgroup>` : "");
+  $("#ap-choix").value = id;
   $("#ap-periode").textContent = `du ${jourFr(r.debut, { day: "numeric", month: "long" })} au ${jourFr(r.fin, { day: "numeric", month: "long", year: "numeric" })}`;
   const tuile = (l, v, s, c = "") => `<div class="tuile ${c}"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
   const hc = deuxTarifs(r.offre), part = (k) => (a.total_kwh ? `${nf((100 * a[k]) / a.total_kwh, 0)} % des kWh` : "");
@@ -1807,6 +1812,7 @@ for (const [el, cle] of [["#ap-liste", "principal"], ["#ap-annee-liste", "annee"
   montrerDetail(AP[cle], b.dataset.ap);
   if (AP.mode === "compteur") $("#ap-detail").scrollIntoView({ behavior: "smooth" });  // le détail est sous les deux tableaux
 };
+$("#ap-choix").onchange = (ev) => choisirAppareil(ev.target.value);
 $("#ap-jour").onchange = () => journeeAppareil();
 for (const [id, n] of [["#ap-prec", -1], ["#ap-suiv", 1]]) $(id).onclick = () => { if (!$("#ap-jour").value) return; const d = new Date($("#ap-jour").value + "T12:00:00"); d.setDate(d.getDate() + n); $("#ap-jour").value = iso(d); journeeAppareil(); };
 

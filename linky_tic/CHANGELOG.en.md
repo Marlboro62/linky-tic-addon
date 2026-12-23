@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta22
+
+- **Appareils page**: a drop-down list above the charts lets you switch from one appliance to another without going back up to the table.
+
 ## 2.2.0-beta21
 
 - **Simpler Appareils page**: it now prices your own contract only. For each appliance: kWh and cost in off-peak hours, in peak hours, then the total. The comparison with other offers remains under **Budget**.
