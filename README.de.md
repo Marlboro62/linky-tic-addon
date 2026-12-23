@@ -34,7 +34,7 @@
 
 # Linky TIC
 
-[![Version](https://img.shields.io/badge/version-0.9.10-41BDF5.svg)](linky_tic/CHANGELOG.de.md)
+[![Version](https://img.shields.io/github/v/release/Marlboro62/linky-tic-addon?label=version&color=41BDF5)](linky_tic/CHANGELOG.de.md)
 [![Lizenz](https://img.shields.io/badge/Lizenz-private%20Nutzung-lightgrey.svg)](LICENSE)
 [![CI](https://img.shields.io/github/actions/workflow/status/Marlboro62/linky-tic-addon/build.yml?branch=main&label=CI)](https://github.com/Marlboro62/linky-tic-addon/actions/workflows/build.yml)
 [![Home Assistant OS](https://img.shields.io/badge/Home%20Assistant-add--on-41BDF5.svg)](https://www.home-assistant.io/addons/)
@@ -203,7 +203,7 @@ services:
 
 - `docker compose up -d` ausführen, dann `http://ADRESSE:8099` öffnen: Der Reiter **Configuration** fragt, wo der ZLinky gelesen wird. Für Home Assistant dessen Adresse und ein langlebiges Zugriffstoken angeben (im eigenen Profil zu erstellen).
 - Die übrigen Optionen der Tabelle unten stehen in `linky-tic/options.json`, zum Beispiel `{"entite_easf01": "sensor.mein_index"}`, wenn Ihre Entitäten anders heißen; danach `docker compose restart` ausführen.
-- Update: die Nummer der [neuesten stabilen Version](https://github.com/Marlboro62/linky-tic-addon/releases/latest) in `image` eintragen, dann erneut `docker compose up -d` ausführen. Das Tag `latest` kann eine Beta sein.
+- Update: die Nummer der [neuesten stabilen Version](https://github.com/Marlboro62/linky-tic-addon/releases/latest) in `image` eintragen, dann erneut `docker compose up -d` ausführen. Das Tag `latest` zeigt immer auf die neueste stabile Version.
 - Die Oberfläche öffnet sich ohne Passwort, bis Sie unter **Système › État › Accès à l'interface** eines festlegen. Port 8099 in jedem Fall nur im lokalen Netzwerk verwenden.
 
 ---
@@ -546,7 +546,7 @@ cd ..\..
 
 ### Versionen
 
-Aktuelle stabile Version: **0.9.10**. Die Nummer ist dieselbe in `config.yaml`, `__init__.py`, `pyproject.toml` (PEP-440-Form) und `CHANGELOG.md`. Details zu jeder Version, Betas eingeschlossen, stehen in [linky_tic/CHANGELOG.md](linky_tic/CHANGELOG.de.md).
+Aktuelle stabile Version: [die zuletzt veröffentlichte](https://github.com/Marlboro62/linky-tic-addon/releases/latest). Die Nummer ist dieselbe in `config.yaml`, `__init__.py`, `pyproject.toml` (PEP-440-Form) und `CHANGELOG.md`. Details zu jeder Version, Betas eingeschlossen, stehen in [linky_tic/CHANGELOG.md](linky_tic/CHANGELOG.de.md).
 
 ---
 
