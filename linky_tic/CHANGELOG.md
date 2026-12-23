@@ -2,6 +2,10 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 2.2.0-beta20
+
+- **Deux compteurs par appareil** : la page **Consommation › Appareils** affiche l'un sous l'autre le compteur de votre contrat et celui de l'année civile. Ce dernier va du 1er janvier au 31 décembre et se remet à zéro tout seul chaque 1er janvier, sans rien à régler ; le bilan de l'année finie est gardé.
+
 ## 2.2.0-beta19
 
 - **Compteur par appareil** : la page **Consommation › Appareils** peut additionner les kWh et le coût de chaque appareil depuis la date de votre choix. Le compteur se remet à zéro d'un clic, à une date prévue (le 1er janvier, par exemple) ou tous les ans à la date anniversaire de votre contrat. Rien n'est effacé dans Home Assistant, et l'affichage par période libre reste disponible.

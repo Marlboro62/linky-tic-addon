@@ -34,6 +34,8 @@ DEUX_TARIFS = ("TEMPO", "HC_HP")  # offres détaillées en heures creuses et heu
 JOURS_MAX = 366
 RECUL_MAX = 3 * 366  # jours : départ le plus ancien du compteur
 PERIODES_MAX = 24
+# Deux compteurs côte à côte : celui du contrat (à régler) et celui de l'année civile (toujours là) ; clés en base
+COMPTEURS = {"contrat": "appareils_compteur", "annee": "appareils_annee"}
 HEURE = timedelta(hours=1)
 IMMOBILE_KWH = 0.005  # en dessous, le compteur n'a pas bougé (la plupart comptent par pas de 0,01 kWh)
 

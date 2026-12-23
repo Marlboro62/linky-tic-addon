@@ -962,45 +962,48 @@ class Service:
     async def _periode_appareils(self, debut: datetime, fin: datetime) -> dict[str, Any]:
         return await self.appareils(jour_local(debut), max(jour_local(debut), jour_local(fin - timedelta(hours=1))), debut, fin)
 
-    async def _clore_periode(self, c: dict[str, Any], fin: datetime, auto: bool) -> dict[str, Any]:
+    async def _clore_periode(self, quel: str, c: dict[str, Any], fin: datetime, auto: bool) -> dict[str, Any]:
         """Archive la période en cours et repart de `fin`. Home Assistant injoignable : l'erreur remonte, rien ne change."""
         debut = datetime.fromisoformat(c["depuis"])
         bilan = ap.resume(await self._periode_appareils(debut, fin), debut, fin, auto)
         c = {**c, "depuis": fin.isoformat(), "periodes": [bilan, *c.get("periodes", [])][:ap.PERIODES_MAX]}
         if c.get("prevue") and bornes_jour(date.fromisoformat(c["prevue"]))[0] <= fin:
             c["prevue"] = None
-        await self.base.ecrire_etat("appareils_compteur", c)
-        self.noter(f"Appareils : compteur remis à zéro au {fin.astimezone(PARIS):%d/%m/%Y %H:%M}, période précédente archivée")
+        await self.base.ecrire_etat(ap.COMPTEURS[quel], c)
+        self.noter(f"Appareils : compteur {'de l’année' if quel == 'annee' else 'du contrat'} remis à zéro au {fin.astimezone(PARIS):%d/%m/%Y %H:%M}, période précédente archivée")
         return c
 
-    async def tenir_compteur_appareils(self) -> dict[str, Any]:
+    async def tenir_compteur_appareils(self, quel: str = "contrat") -> dict[str, Any]:
         """Réglages du compteur, après les remises à zéro automatiques arrivées à échéance."""
         async with self._verrou_compteur:
-            c = await self.base.lire_etat("appareils_compteur") or {}
+            c = await self.base.lire_etat(ap.COMPTEURS[quel]) or {}
+            if quel == "annee" and not c:  # rien à régler : du 1er janvier au 31 décembre
+                c = {"depuis": bornes_jour(aujourd_hui().replace(month=1, day=1))[0].isoformat(), "annuel": "1/1"}
+                await self.base.ecrire_etat(ap.COMPTEURS[quel], c)
             while c.get("depuis"):
                 prevue = date.fromisoformat(c["prevue"]) if c.get("prevue") else None
                 limite = ap.prochaine_remise(datetime.fromisoformat(c["depuis"]), c.get("annuel"), prevue)
                 # Un quart d'heure de marge : Home Assistant doit avoir écrit les statistiques de la dernière heure
                 if not limite or maintenant() < limite + timedelta(minutes=15):
                     break
-                c = await self._clore_periode(c, limite, auto=True)
+                c = await self._clore_periode(quel, c, limite, auto=True)
             return c
 
-    async def compteur_appareils(self) -> dict[str, Any]:
+    async def compteur_appareils(self, quel: str = "contrat") -> dict[str, Any]:
         """Consommation des appareils depuis la dernière remise à zéro, et bilans des périodes précédentes."""
-        c = await self.tenir_compteur_appareils()
+        c = await self.tenir_compteur_appareils(quel)
         if not c.get("depuis"):
             return {"compteur": None}
         debut = datetime.fromisoformat(c["depuis"])
         r = await self.appareils(jour_local(debut), aujourd_hui(), debut)
         # Bilan provisoire en base : une sauvegarde SQL contient ainsi la période en cours
-        await self.base.ecrire_etat("appareils_en_cours", ap.resume(r, debut, maintenant(), False))
+        await self.base.ecrire_etat("appareils_en_cours" if quel == "contrat" else f"appareils_en_cours_{quel}", ap.resume(r, debut, maintenant(), False))
         prevue = date.fromisoformat(c["prevue"]) if c.get("prevue") else None
         return {**r, "compteur": {"depuis": debut, "annuel": c.get("annuel"), "prevue": c.get("prevue"),
                                   "prochaine": ap.prochaine_remise(debut, c.get("annuel"), prevue), "periodes": c.get("periodes", [])}}
 
     async def regler_compteur_appareils(self, d: dict[str, Any]) -> None:
-        """« regler » (départ et remise à zéro annuelle), « zero » (maintenant) ou « annuler » (la dernière remise à zéro)."""
+        """Compteur du contrat : « regler » (départ et remise à zéro annuelle), « zero » (maintenant) ou « annuler » (la dernière remise à zéro)."""
         action, auj = d.get("action"), aujourd_hui()
         if action in ("zero", "annuler"):
             await self.tenir_compteur_appareils()
@@ -1013,7 +1016,7 @@ class Service:
                 elif datetime.fromisoformat(c["depuis"]) >= heure:
                     raise ValueError("Le compteur vient déjà d'être remis à zéro : il repart à l'heure pile")
                 else:
-                    await self._clore_periode(c, heure, auto=False)
+                    await self._clore_periode("contrat", c, heure, auto=False)
                     return
             elif action == "annuler":
                 if not c.get("periodes") or c["periodes"][0]["auto"]:
@@ -1805,9 +1808,11 @@ class Service:
     async def boucle_sauvegarde(self) -> None:
         """Sauvegardes automatiques, vérifiées toutes les heures selon la fréquence de chaque destination."""
         while True:
-            if self.cfg.page_appareils:  # avant la copie : elle contiendra le bilan des appareils
+            if self.cfg.page_appareils:  # remises à zéro échues ; bilans à jour si une copie part maintenant
                 try:
-                    await self.compteur_appareils()
+                    tenir = self.compteur_appareils if await self.sauvegardes_dues() else self.tenir_compteur_appareils
+                    for quel in ap.COMPTEURS:
+                        await tenir(quel)
                 except Exception as e:  # noqa: BLE001 : Home Assistant injoignable, nouvel essai dans une heure
                     log.debug("Compteur des appareils : %s", e)
             try:

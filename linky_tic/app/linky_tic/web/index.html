@@ -227,6 +227,7 @@
     </div>
     <div class="carte">
       <div id="ap-compteur" hidden>
+        <h2>Mon contrat</h2>
         <p id="ap-depuis"></p>
         <details class="pli admin" id="ap-reglages"><summary><span>Réglages du compteur</span><small>date de départ, remise à zéro annuelle</small><svg class="ic" aria-hidden="true"><use href="#i-bas"/></svg></summary>
           <form id="f-ap-compteur" class="barre-outils">
@@ -248,6 +249,15 @@
       <div id="ap-liste"><p class="note">Lecture des compteurs de Home Assistant…</p></div>
     </div>
     <div class="carte" id="ap-archives" hidden></div>
+    <div id="ap-annee" hidden>
+      <div class="carte">
+        <h2>Année civile</h2>
+        <p id="ap-annee-depuis"></p>
+        <div class="barre-outils"><button id="ap-annee-csv" class="secondaire" disabled>Exporter en CSV</button></div>
+        <div id="ap-annee-liste"></div>
+      </div>
+      <div class="carte" id="ap-annee-archives" hidden></div>
+    </div>
     <div id="ap-detail" hidden>
       <div class="carte">
         <div class="entete-carte"><h2 id="ap-nom"></h2><span class="note" id="ap-periode"></span></div>

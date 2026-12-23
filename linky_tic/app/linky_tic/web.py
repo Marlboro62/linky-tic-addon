@@ -23,7 +23,7 @@ from . import mqtt_export as mq
 from . import sauvegarde as sv
 from . import signaux as sg
 from .acces import Acces
-from .appareils import JOURS_MAX
+from .appareils import COMPTEURS, JOURS_MAX
 from .decoupage import bornes_jour
 from .droits import ADMIN, Droits
 from .facturation import Taux, abonnement_ttc, detail, kwh_ttc, taux_du
@@ -534,7 +534,11 @@ def application(service: Service) -> web.Application:
         return await _lire_appareils(service.appareils(debut, fin))
 
     async def appareils_compteur(req: web.Request) -> web.Response:
-        return await _lire_appareils(service.compteur_appareils())
+        """Compteur du contrat, ou de l'année civile (?quel=annee)."""
+        quel = req.query.get("quel", "contrat")
+        if quel not in COMPTEURS:
+            raise web.HTTPBadRequest(text="Compteur inconnu")
+        return await _lire_appareils(service.compteur_appareils(quel))
 
     async def appareils_compteur_regler(req: web.Request) -> web.Response:
         try:

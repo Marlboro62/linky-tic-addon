@@ -1561,7 +1561,7 @@ $("#e-import").onclick = async () => {
 };
 
 /* ------------------------------------------------------------ appareils suivis par Home Assistant */
-const AP = { donnees: null, id: null, mode: localStorage.getItem("lt-ap-mode"), demande: 0 };
+const AP = { donnees: null, principal: null, annee: null, id: null, mode: localStorage.getItem("lt-ap-mode"), demande: 0 };
 const OFFRES_AP = { TEMPO: "Tempo", HC_HP: "HC/HP", BASE: "Base" };
 const ordreOffres = (o) => [o, ...Object.keys(OFFRES_AP).filter((k) => k !== o)];  // la vôtre en premier
 function moinsCher(couts) {
@@ -1604,12 +1604,12 @@ function dessinerCompteur(c) {
   f.annuel.value = c?.annuel || CONSO.debut;
   f.annuel.disabled = !f.chaque_annee.checked;
   if (!c) $("#ap-reglages").open = true;
-  if (c?.periodes.length) dessinerArchives(c.periodes);
+  if (c?.periodes.length) dessinerArchives($("#ap-archives"), c.periodes);
 }
-function dessinerArchives(periodes) {
+function dessinerArchives(el, periodes) {
   const table = (p) => `<div class="tableau-defile"><table><thead><tr><th>Appareil</th><th>kWh</th>${entetesCout(p.offre)}</tr></thead><tbody>`
     + p.appareils.map((a) => `<tr><td>${esc(a.nom)}</td><td>${approx(a)}${kwhAp(a.total_kwh)}</td>${cellulesCout(a.couts, p.offre, a.par_tarif)}</tr>`).join("") + "</tbody></table></div>";
-  $("#ap-archives").innerHTML = "<h2>Périodes précédentes</h2>" + periodes.map((p) => `<details class="pli"><summary><span>Du ${dateHeureFr(p.debut)} au ${dateHeureFr(p.fin)}</span><small>${p.auto ? "remise à zéro automatique" : "remise à zéro à la main"}</small><svg class="ic" aria-hidden="true"><use href="#i-bas"/></svg></summary>${p.appareils.length ? table(p) : "<p>Aucune consommation sur cette période.</p>"}</details>`).join("")
+  el.innerHTML = "<h2>Périodes précédentes</h2>" + periodes.map((p) => `<details class="pli"><summary><span>Du ${dateHeureFr(p.debut)} au ${dateHeureFr(p.fin)}</span><small>${p.auto ? "remise à zéro automatique" : "remise à zéro à la main"}</small><svg class="ic" aria-hidden="true"><use href="#i-bas"/></svg></summary>${p.appareils.length ? table(p) : "<p>Aucune consommation sur cette période.</p>"}</details>`).join("")
     + (periodes[0].auto ? "" : `<div class="barre-outils admin"><button type="button" class="secondaire" id="ap-annuler">Annuler la dernière remise à zéro</button></div>`)
     + `<p class="note">Ces bilans sont dans la base de l'add-on, donc dans vos sauvegardes SQL et celles de Home Assistant.</p>`;
 }
@@ -1621,7 +1621,29 @@ async function reglerCompteur(corps, message) {
     AP.demande++;
     msg.textContent = message;
     await afficherAppareils(r);
-  } catch (e) { msg.textContent = `⚠️ ${e.message}`; $("#ap-reglages").open = true; }
+  } catch (e) { msg.textContent = `⚠️ ${e.message}`; $("#ap-reglages").open = true; return; }
+  await compteurAnnee(AP.demande);
+}
+/* Second compteur, sous celui du contrat : du 1er janvier au 31 décembre, sans rien à régler */
+async function compteurAnnee(n) {
+  if (!AP.annee) $("#ap-annee-liste").innerHTML = "<p class=\"note\">Lecture de l'année dans Home Assistant…</p>";
+  $("#ap-annee").hidden = false;
+  let r;
+  try { r = await api("api/appareils/compteur?quel=annee"); } catch (e) {
+    if (n === AP.demande) $("#ap-annee-liste").innerHTML = `<p class="note">⚠️ ${esc(e.message)}</p>`;
+    return;
+  }
+  if (n !== AP.demande) return;
+  const montree = AP.donnees === AP.annee, c = r.compteur, an = new Date(c.depuis).getFullYear();
+  $("#ap-annee").hidden = !r.appareils.length;
+  if (!r.appareils.length) return;
+  AP.annee = r;
+  $("#ap-annee-depuis").innerHTML = `<b>Du 1er janvier au 31 décembre ${an}</b> · remise à zéro automatique le ${dateHeureFr(c.prochaine)}`;
+  $("#ap-annee-csv").disabled = false;
+  dessinerAppareils($("#ap-annee-liste"), r);
+  $("#ap-annee-archives").hidden = !c.periodes.length;
+  if (c.periodes.length) dessinerArchives($("#ap-annee-archives"), c.periodes);
+  if (montree) await montrerDetail(r);  // compteur du contrat pas réglé : le détail suit l'année
 }
 
 async function appareils() {
@@ -1631,6 +1653,7 @@ async function appareils() {
   }
   let r;
   const n = ++AP.demande;
+  if (AP.mode === "periode") $("#ap-annee").hidden = true;
   $("#ap-csv").disabled = true;
   try {
     if (AP.mode !== "periode") r = await api("api/appareils/compteur");
@@ -1645,34 +1668,38 @@ async function appareils() {
     return;
   }
   await afficherAppareils(r);
+  if (AP.mode === "compteur" && n === AP.demande) await compteurAnnee(n);
 }
 async function afficherAppareils(r) {
   dessinerCompteur(r.compteur);
   if (!r.appareils) {  // compteur pas encore réglé
-    AP.donnees = null; $("#ap-detail").hidden = true; $("#ap-liste").innerHTML = "";
+    AP.principal = null; AP.donnees = AP.annee; $("#ap-detail").hidden = true; $("#ap-liste").innerHTML = "";
     return;
   }
-  AP.donnees = r;
+  AP.principal = AP.donnees = r;
   if (!r.appareils.length) {
     $("#ap-detail").hidden = true;
     $("#ap-liste").innerHTML = `<p>Aucun appareil suivi pour l'instant.</p><p class="note">Ajoutez vos prises et compteurs dans Home Assistant : <b>Paramètres → Tableaux de bord → Énergie → Appareils individuels</b>. Ils apparaîtront ici avec leur historique.</p>`;
     return;
   }
   $("#ap-csv").disabled = false;
-  if (!r.appareils.some((a) => a.id === AP.id)) AP.id = r.appareils[0].id;
-  dessinerAppareils();
-  await choisirAppareil(AP.id);
+  dessinerAppareils($("#ap-liste"), r);
+  await montrerDetail(r);
 }
-function dessinerAppareils() {
-  const r = AP.donnees, noms = Object.fromEntries(r.appareils.map((a) => [a.id, a.nom])), hc = ETAT?.option !== "BASE";
-  const ligne = (a) => `<tr class="${a.id === AP.id ? "ap-choisi" : ""}"><td><button type="button" class="ap-lien" data-ap="${esc(a.id)}" aria-pressed="${a.id === AP.id}">${esc(a.nom)}</button>`
+async function montrerDetail(r, id = AP.id) {
+  AP.donnees = r;
+  await choisirAppareil(r.appareils.some((a) => a.id === id) ? id : r.appareils[0].id);
+}
+function dessinerAppareils(el, r) {
+  const noms = Object.fromEntries(r.appareils.map((a) => [a.id, a.nom])), hc = ETAT?.option !== "BASE";
+  const ligne = (a) => `<tr><td><button type="button" class="ap-lien" data-ap="${esc(a.id)}" aria-pressed="false">${esc(a.nom)}</button>`
     + `${a.compris_dans ? `<br><small class="note">compris dans ${esc(noms[a.compris_dans] || a.compris_dans)}</small>` : ""}</td>`
     + `<td>${approx(a)}${kwhAp(a.total_kwh)}${a.ecarte_kwh ? ` <span title="${esc(noteEcarte(a.ecarte_kwh))}">⚠️</span>` : ""}</td>`
     + `${hc ? `<td>${a.total_kwh ? `${nf((100 * a.hc_kwh) / a.total_kwh, 0)} %` : "—"}</td>` : ""}${cellulesCout(a.couts, r.offre, a.par_tarif)}</tr>`;
   const table = (l) => `<div class="tableau-defile"><table><thead><tr><th>Appareil</th><th>kWh</th>${hc ? "<th>Part en HC</th>" : ""}${entetesCout(r.offre)}</tr></thead><tbody>${l.map(ligne).join("")}</tbody></table></div>`;
   const actifs = r.appareils.filter((a) => a.total_kwh >= (a.estime ? 0.001 : 0.005) || a.ecarte_kwh), muets = r.appareils.filter((a) => !actifs.includes(a));
   const perdus = muets.filter((a) => a.joignable === false).length, s = muets.length > 1 ? "s" : "";
-  $("#ap-liste").innerHTML = (actifs.length ? table(actifs) : `<p>${r.compteur ? "Rien de compté pour l'instant : les chiffres arrivent à chaque heure terminée." : "Aucune consommation sur cette période."}</p>`)
+  el.innerHTML = (actifs.length ? table(actifs) : `<p>${r.compteur ? "Rien de compté pour l'instant : les chiffres arrivent à chaque heure terminée." : "Aucune consommation sur cette période."}</p>`)
     + (muets.length ? `<details class="pli"${muets.length <= 6 ? " open" : ""}><summary><span>Suivi${s}, rien consommé sur la période</span><small>${muets.length} appareil${s}${perdus ? `, dont ${perdus} ne répond${perdus > 1 ? "ent" : ""} pas` : ""}</small><svg class="ic" aria-hidden="true"><use href="#i-bas"/></svg></summary>`
       + `<div class="ap-etats">${muets.map((a) => `<div><span>${esc(a.nom)}</span><span>${etatAppareil(a)}</span></div>`).join("")}</div>`
       + `<p class="note">Un appareil passe dans le tableau du haut dans l'heure qui suit sa première consommation.</p></details>` : "")
@@ -1685,7 +1712,11 @@ function dessinerAppareils() {
 async function choisirAppareil(id) {
   AP.id = id;
   const r = AP.donnees, a = r.appareils.find((x) => x.id === id);
-  document.querySelectorAll("#ap-liste [data-ap]").forEach((b) => { b.setAttribute("aria-pressed", String(b.dataset.ap === id)); b.closest("tr").classList.toggle("ap-choisi", b.dataset.ap === id); });
+  const tableau = r === AP.annee ? "#ap-annee-liste" : "#ap-liste";
+  document.querySelectorAll("#appareils [data-ap]").forEach((b) => {
+    const choisi = b.dataset.ap === id && !!b.closest(tableau);
+    b.setAttribute("aria-pressed", String(choisi)); b.closest("tr").classList.toggle("ap-choisi", choisi);
+  });
   $("#ap-detail").hidden = false;
   $("#ap-nom").textContent = a.nom;
   $("#ap-periode").textContent = `du ${jourFr(r.debut, { day: "numeric", month: "long" })} au ${jourFr(r.fin, { day: "numeric", month: "long", year: "numeric" })}`;
@@ -1737,8 +1768,8 @@ async function journeeAppareil() {
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${s}</svg>`;
   brancherBulles(el, textes);
 }
-function appareilsCsv() {
-  const r = AP.donnees, n = (v) => (v === null ? "" : String(v).replace(".", ",")), t = (s) => `"${String(s).replace(/"/g, '""')}"`;
+function appareilsCsv(r) {
+  const n = (v) => (v === null ? "" : String(v).replace(".", ",")), t = (s) => `"${String(s).replace(/"/g, '""')}"`;
   const l = [["Appareil", "Jour", "Couleur", "kWh", "HC", "HP", ...ordreOffres(r.offre).map((k) => `${OFFRES_AP[k]} (€)`), "kWh écartés", "Estimé d'après la puissance"].join(";")];
   for (const a of r.appareils) for (const j of a.jours) l.push([t(a.nom), j.jour, horsTempo() ? "" : j.couleur || "", n(j.total_kwh), n(j.hc_kwh), n(j.hp_kwh), ...ordreOffres(r.offre).map((k) => n(j.couts[k])), n(j.ecarte_kwh), a.estime ? "oui" : ""].join(";"));
   const a = document.createElement("a");
@@ -1752,7 +1783,8 @@ $("#ap-charger").onclick = async (ev) => {
   b.disabled = true; b.textContent = "Lecture…";
   try { await appareils(); } finally { b.disabled = false; b.textContent = "Afficher"; }
 };
-$("#ap-csv").onclick = appareilsCsv;
+$("#ap-csv").onclick = () => appareilsCsv(AP.principal);
+$("#ap-annee-csv").onclick = () => appareilsCsv(AP.annee);
 document.querySelectorAll("#ap-mode button").forEach((b) => (b.onclick = () => {
   AP.mode = b.dataset.mode; localStorage.setItem("lt-ap-mode", AP.mode);
   document.querySelectorAll("#ap-mode button").forEach((x) => x.classList.toggle("actif", x === b));
@@ -1771,7 +1803,12 @@ $("#ap-zero").onclick = async (ev) => {
   try { await reglerCompteur({ action: "zero" }, "Remis à zéro."); } finally { b.disabled = false; }
 };
 $("#ap-archives").onclick = (ev) => { if (ev.target.closest("#ap-annuler") && confirm("Annuler la dernière remise à zéro ? Le compteur reprendra là où il en était.")) reglerCompteur({ action: "annuler" }, "Remise à zéro annulée."); };
-$("#ap-liste").onclick = (ev) => { const b = ev.target.closest("[data-ap]"); if (b) choisirAppareil(b.dataset.ap); };
+for (const [el, cle] of [["#ap-liste", "principal"], ["#ap-annee-liste", "annee"]]) $(el).onclick = (ev) => {
+  const b = ev.target.closest("[data-ap]");
+  if (!b) return;
+  montrerDetail(AP[cle], b.dataset.ap);
+  if (AP.mode === "compteur") $("#ap-detail").scrollIntoView({ behavior: "smooth" });  // le détail est sous les deux tableaux
+};
 $("#ap-jour").onchange = () => journeeAppareil();
 for (const [id, n] of [["#ap-prec", -1], ["#ap-suiv", 1]]) $(id).onclick = () => { if (!$("#ap-jour").value) return; const d = new Date($("#ap-jour").value + "T12:00:00"); d.setDate(d.getDate() + n); $("#ap-jour").value = iso(d); journeeAppareil(); };
 

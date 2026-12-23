@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta20
+
+- **Dos contadores por aparato**: la página **Consommation › Appareils** muestra el contador de tu contrato y, debajo, el del año natural. Este va del 1 de enero al 31 de diciembre y se pone a cero solo cada 1 de enero, sin configurar nada; los totales del año terminado se conservan.
+
 ## 2.2.0-beta19
 
 - **Contador por aparato**: la página **Consommation › Appareils** puede sumar los kWh y el coste de cada aparato desde la fecha que elijas. El contador se pone a cero con un clic, en una fecha prevista (el 1 de enero, por ejemplo) o cada año en el aniversario de tu contrato. No se borra nada en Home Assistant, y el periodo libre sigue disponible.

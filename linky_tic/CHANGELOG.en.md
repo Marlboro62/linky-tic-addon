@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta20
+
+- **Two counters per appliance**: the **Consommation › Appareils** page shows your contract counter and, below it, a calendar-year counter. The latter runs from 1 January to 31 December and resets itself every 1 January, with nothing to set up; the totals of the finished year are kept.
+
 ## 2.2.0-beta19
 
 - **Counter per appliance**: the **Consommation › Appareils** page can add up the kWh and cost of each appliance from a date of your choice. The counter is reset with one click, on a planned date (1 January, for example) or every year on your contract anniversary. Nothing is erased in Home Assistant, and the free date range is still available.

@@ -168,4 +168,15 @@ def test_compteur_des_appareils(monkeypatch):
             prevue = (demain + timedelta(days=9)).isoformat()
             r = await regler(action="regler", depuis=prevue, annuel="")
             assert r["compteur"]["prevue"] == prevue and r["debut"] == demain.isoformat()
+            # Année civile : rien à régler, indépendante du contrat, remise à zéro le 1er janvier
+            assert (await c.get(url + "?quel=x")).status == 400
+            r = await (await c.get(url + "?quel=annee")).json()
+            an = demain.year
+            assert r["debut"] == f"{an}-01-01" and r["compteur"]["periodes"] == [] and cumulus(r) > total
+            assert datetime.fromisoformat(r["compteur"]["prochaine"]) == datetime(an + 1, 1, 1, tzinfo=PARIS)
+            avant = s.base.etat["appareils_compteur"]
+            heure[0] = datetime(an + 1, 1, 1, 0, 20, tzinfo=PARIS)
+            r = await (await c.get(url + "?quel=annee")).json()
+            assert r["debut"] == f"{an + 1}-01-01" and len(r["compteur"]["periodes"]) == 1 and cumulus(r) == 0
+            assert s.base.etat["appareils_compteur"] == avant and s.base.etat["appareils_en_cours_annee"]
     asyncio.run(scenario())

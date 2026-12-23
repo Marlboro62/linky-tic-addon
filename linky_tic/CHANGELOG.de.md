@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta20
+
+- **Zwei Zähler pro Gerät**: Die Seite **Consommation › Appareils** zeigt den Zähler Ihres Vertrags und darunter den des Kalenderjahres. Dieser läuft vom 1. Januar bis 31. Dezember und wird jeden 1. Januar von selbst zurückgesetzt, ganz ohne Einstellung; die Summen des abgelaufenen Jahres bleiben erhalten.
+
 ## 2.2.0-beta19
 
 - **Zähler pro Gerät**: Die Seite **Consommation › Appareils** kann kWh und Kosten jedes Geräts ab einem Datum Ihrer Wahl summieren. Der Zähler wird per Klick, an einem geplanten Datum (zum Beispiel am 1. Januar) oder jedes Jahr am Jahrestag Ihres Vertrags auf null gesetzt. In Home Assistant wird nichts gelöscht, und der freie Zeitraum bleibt verfügbar.
