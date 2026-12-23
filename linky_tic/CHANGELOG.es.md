@@ -2,6 +2,12 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta19
+
+- **Contador por aparato**: la página **Consommation › Appareils** puede sumar los kWh y el coste de cada aparato desde la fecha que elijas. El contador se pone a cero con un clic, en una fecha prevista (el 1 de enero, por ejemplo) o cada año en el aniversario de tu contrato. No se borra nada en Home Assistant, y el periodo libre sigue disponible.
+- **Periodos anteriores**: en cada puesta a cero, los totales de todos los aparatos se guardan en la base de datos del add-on. Una puesta a cero manual se puede anular. El botón **Sauvegarde SQL** descarga toda la base, con esos totales y el periodo en curso.
+- **Horas valle y punta por contrato**: para Tempo y HC/HP, cada aparato indica sus kWh y su coste en horas valle (HC) y punta (HP). La oferta Base, de tarifa única, conserva un solo importe.
+
 ## 2.2.0-beta18
 
 - **Total de producción demasiado alto**: si el contador de los paneles pasa un instante por cero (una suma de sensores no disponibles, por ejemplo), Home Assistant puede contar todo su total como producción. El complemento descarta ahora esas horas, imposibles para una vivienda, y lo indica en el registro.

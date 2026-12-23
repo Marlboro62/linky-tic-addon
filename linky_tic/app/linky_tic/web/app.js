@@ -1561,7 +1561,7 @@ $("#e-import").onclick = async () => {
 };
 
 /* ------------------------------------------------------------ appareils suivis par Home Assistant */
-const AP = { donnees: null, id: null };
+const AP = { donnees: null, id: null, mode: localStorage.getItem("lt-ap-mode"), demande: 0 };
 const OFFRES_AP = { TEMPO: "Tempo", HC_HP: "HC/HP", BASE: "Base" };
 const ordreOffres = (o) => [o, ...Object.keys(OFFRES_AP).filter((k) => k !== o)];  // la vôtre en premier
 function moinsCher(couts) {
@@ -1574,10 +1574,55 @@ const ESTIME = "Estimé d'après la puissance : le compteur de l'appareil est re
 const approx = (a) => (a.estime ? `<span title="${ESTIME}">≈ </span>` : "");
 const etatAppareil = (a) => (a.joignable === false ? "⚠️ Ne répond pas"
   : [a.joignable ? "✅ Connecté" : "État inconnu", a.allume === true ? "allumé" : a.allume === false ? "éteint" : "", a.watts !== null && a.watts !== undefined ? `${nf(a.watts, a.watts > 0 && a.watts < 10 ? 1 : 0)} W en ce moment` : ""].filter(Boolean).join(" · "));
-const cellulesCout = (couts, offre) => ordreOffres(offre).map((k) => `<td class="${moinsCher(couts) === k ? "ap-min" : ""}">${eurAp(couts[k])}</td>`).join("");
+// Part HC et HP d'un contrat à deux tarifs (rien en Base) ; les heures creuses de Tempo ne sont pas forcément celles du contrat HC/HP
+const partHcHp = (t) => (t && t.HC.kwh + t.HP.kwh > 0 ? `<span class="ap-hchp">${["HC", "HP"].map((k) => `<span>${k} ${kwhAp(t[k].kwh)} kWh · ${eurAp(t[k].cout)}</span>`).join("")}</span>` : "");
+const cellulesCout = (couts, offre, parTarif = {}) => ordreOffres(offre).map((k) => `<td><span class="${moinsCher(couts) === k ? "ap-min" : ""}">${eurAp(couts[k])}</span>${partHcHp(parTarif[k])}</td>`).join("");
 const entetesCout = (offre) => ordreOffres(offre).map((k) => `<th>${OFFRES_AP[k]}${k === offre ? "<br><small>votre offre</small>" : ""}</th>`).join("");
 const bulleCouts = (couts, offre) => ordreOffres(offre).map((k) => `${OFFRES_AP[k]} ${eurAp(couts[k])}`).join(" · ");
 const noteEcarte = (v) => (v ? `${nf(v, 1)} kWh écartés : plus que toute la maison en une heure, c'est un faux saut du compteur.` : "");
+
+/* Compteur : part d'une date choisie, remis à zéro à la demande ou tous les ans ; rien n'est effacé dans Home Assistant */
+const dateHeureFr = (s) => { const d = new Date(s), h = d.getHours(); return dateFr(iso(d)) + (h ? ` à ${h} h` : ""); };
+function dernierContrat() {  // dernier anniversaire du contrat (Consommation › Années), sinon le 1er janvier
+  const [j, m] = CONSO.debut.split("/").map(Number), d = new Date(new Date().getFullYear(), m - 1, j);
+  if (d > new Date()) d.setFullYear(d.getFullYear() - 1);
+  return d;
+}
+function dessinerCompteur(c) {
+  const on = AP.mode === "compteur", f = $("#f-ap-compteur").elements;
+  document.querySelectorAll("#ap-mode button").forEach((b) => { b.classList.toggle("actif", b.dataset.mode === AP.mode); b.setAttribute("aria-pressed", String(b.dataset.mode === AP.mode)); });
+  $("#ap-compteur").hidden = !on; $("#ap-dates").hidden = on;
+  $("#ap-zero").hidden = $("#ap-sql").hidden = !on || !c;
+  $("#ap-archives").hidden = !on || !c?.periodes.length;
+  if (!on) return;
+  $("#ap-depuis").innerHTML = c
+    ? `<b>Compté depuis le ${dateHeureFr(c.depuis)}</b>${c.prochaine ? ` · prochaine remise à zéro le ${dateHeureFr(c.prochaine)}` : ""}`
+    : ETAT?.lecture_seule ? "Aucun compteur n'est réglé : un administrateur de Home Assistant peut le faire ici."
+    : "Choisissez la date de départ : l'add-on additionne ensuite les kWh et le coût de chaque appareil, jusqu'à la prochaine remise à zéro.";
+  f.depuis.value = c ? c.prevue || iso(new Date(c.depuis)) : iso(dernierContrat());
+  f.chaque_annee.checked = c ? !!c.annuel : true;
+  f.annuel.value = c?.annuel || CONSO.debut;
+  f.annuel.disabled = !f.chaque_annee.checked;
+  if (!c) $("#ap-reglages").open = true;
+  if (c?.periodes.length) dessinerArchives(c.periodes);
+}
+function dessinerArchives(periodes) {
+  const table = (p) => `<div class="tableau-defile"><table><thead><tr><th>Appareil</th><th>kWh</th>${entetesCout(p.offre)}</tr></thead><tbody>`
+    + p.appareils.map((a) => `<tr><td>${esc(a.nom)}</td><td>${approx(a)}${kwhAp(a.total_kwh)}</td>${cellulesCout(a.couts, p.offre, a.par_tarif)}</tr>`).join("") + "</tbody></table></div>";
+  $("#ap-archives").innerHTML = "<h2>Périodes précédentes</h2>" + periodes.map((p) => `<details class="pli"><summary><span>Du ${dateHeureFr(p.debut)} au ${dateHeureFr(p.fin)}</span><small>${p.auto ? "remise à zéro automatique" : "remise à zéro à la main"}</small><svg class="ic" aria-hidden="true"><use href="#i-bas"/></svg></summary>${p.appareils.length ? table(p) : "<p>Aucune consommation sur cette période.</p>"}</details>`).join("")
+    + (periodes[0].auto ? "" : `<div class="barre-outils admin"><button type="button" class="secondaire" id="ap-annuler">Annuler la dernière remise à zéro</button></div>`)
+    + `<p class="note">Ces bilans sont dans la base de l'add-on, donc dans vos sauvegardes SQL et celles de Home Assistant.</p>`;
+}
+async function reglerCompteur(corps, message) {
+  const msg = $("#ap-compteur-msg");
+  msg.textContent = "Calcul…";
+  try {
+    const r = await api("api/appareils/compteur", postJson(corps));
+    AP.demande++;
+    msg.textContent = message;
+    await afficherAppareils(r);
+  } catch (e) { msg.textContent = `⚠️ ${e.message}`; $("#ap-reglages").open = true; }
+}
 
 async function appareils() {
   if (!$("#ap-fin").value) {
@@ -1585,10 +1630,26 @@ async function appareils() {
     $("#ap-debut").value = iso(new Date(Date.now() - 30 * 864e5));
   }
   let r;
+  const n = ++AP.demande;
   $("#ap-csv").disabled = true;
-  try { r = await api(`api/appareils?debut=${$("#ap-debut").value}&fin=${$("#ap-fin").value}`); } catch (e) {
-    AP.donnees = null; $("#ap-detail").hidden = true;
+  try {
+    if (AP.mode !== "periode") r = await api("api/appareils/compteur");
+    if (n !== AP.demande) return;  // un autre affichage a été demandé entre-temps
+    if (!AP.mode) AP.mode = r.compteur ? "compteur" : "periode";  // première visite : le compteur s'il est réglé
+    if (AP.mode === "periode") { dessinerCompteur(null); r = await api(`api/appareils?debut=${$("#ap-debut").value}&fin=${$("#ap-fin").value}`); }
+    if (n !== AP.demande) return;
+  } catch (e) {
+    if (n !== AP.demande) return;
+    AP.donnees = null; $("#ap-detail").hidden = $("#ap-archives").hidden = true;
     $("#ap-liste").innerHTML = `<p class="note">⚠️ ${esc(e.message)}</p>`;
+    return;
+  }
+  await afficherAppareils(r);
+}
+async function afficherAppareils(r) {
+  dessinerCompteur(r.compteur);
+  if (!r.appareils) {  // compteur pas encore réglé
+    AP.donnees = null; $("#ap-detail").hidden = true; $("#ap-liste").innerHTML = "";
     return;
   }
   AP.donnees = r;
@@ -1607,11 +1668,11 @@ function dessinerAppareils() {
   const ligne = (a) => `<tr class="${a.id === AP.id ? "ap-choisi" : ""}"><td><button type="button" class="ap-lien" data-ap="${esc(a.id)}" aria-pressed="${a.id === AP.id}">${esc(a.nom)}</button>`
     + `${a.compris_dans ? `<br><small class="note">compris dans ${esc(noms[a.compris_dans] || a.compris_dans)}</small>` : ""}</td>`
     + `<td>${approx(a)}${kwhAp(a.total_kwh)}${a.ecarte_kwh ? ` <span title="${esc(noteEcarte(a.ecarte_kwh))}">⚠️</span>` : ""}</td>`
-    + `${hc ? `<td>${a.total_kwh ? `${nf((100 * a.hc_kwh) / a.total_kwh, 0)} %` : "—"}</td>` : ""}${cellulesCout(a.couts, r.offre)}</tr>`;
+    + `${hc ? `<td>${a.total_kwh ? `${nf((100 * a.hc_kwh) / a.total_kwh, 0)} %` : "—"}</td>` : ""}${cellulesCout(a.couts, r.offre, a.par_tarif)}</tr>`;
   const table = (l) => `<div class="tableau-defile"><table><thead><tr><th>Appareil</th><th>kWh</th>${hc ? "<th>Part en HC</th>" : ""}${entetesCout(r.offre)}</tr></thead><tbody>${l.map(ligne).join("")}</tbody></table></div>`;
   const actifs = r.appareils.filter((a) => a.total_kwh >= (a.estime ? 0.001 : 0.005) || a.ecarte_kwh), muets = r.appareils.filter((a) => !actifs.includes(a));
   const perdus = muets.filter((a) => a.joignable === false).length, s = muets.length > 1 ? "s" : "";
-  $("#ap-liste").innerHTML = (actifs.length ? table(actifs) : "<p>Aucune consommation sur cette période.</p>")
+  $("#ap-liste").innerHTML = (actifs.length ? table(actifs) : `<p>${r.compteur ? "Rien de compté pour l'instant : les chiffres arrivent à chaque heure terminée." : "Aucune consommation sur cette période."}</p>`)
     + (muets.length ? `<details class="pli"${muets.length <= 6 ? " open" : ""}><summary><span>Suivi${s}, rien consommé sur la période</span><small>${muets.length} appareil${s}${perdus ? `, dont ${perdus} ne répond${perdus > 1 ? "ent" : ""} pas` : ""}</small><svg class="ic" aria-hidden="true"><use href="#i-bas"/></svg></summary>`
       + `<div class="ap-etats">${muets.map((a) => `<div><span>${esc(a.nom)}</span><span>${etatAppareil(a)}</span></div>`).join("")}</div>`
       + `<p class="note">Un appareil passe dans le tableau du haut dans l'heure qui suit sa première consommation.</p></details>` : "")
@@ -1692,6 +1753,24 @@ $("#ap-charger").onclick = async (ev) => {
   try { await appareils(); } finally { b.disabled = false; b.textContent = "Afficher"; }
 };
 $("#ap-csv").onclick = appareilsCsv;
+document.querySelectorAll("#ap-mode button").forEach((b) => (b.onclick = () => {
+  AP.mode = b.dataset.mode; localStorage.setItem("lt-ap-mode", AP.mode);
+  document.querySelectorAll("#ap-mode button").forEach((x) => x.classList.toggle("actif", x === b));
+  appareils();
+}));
+$("#f-ap-compteur").elements.chaque_annee.onchange = (ev) => { $("#f-ap-compteur").elements.annuel.disabled = !ev.target.checked; };
+$("#f-ap-compteur").onsubmit = (ev) => {
+  ev.preventDefault();
+  const f = ev.target.elements;
+  reglerCompteur({ action: "regler", depuis: f.depuis.value, annuel: f.chaque_annee.checked ? f.annuel.value : "" }, "Enregistré.");
+};
+$("#ap-zero").onclick = async (ev) => {
+  const b = ev.currentTarget;
+  if (!confirm("Remettre à zéro le compteur de tous les appareils ?\n\nLe bilan de la période est gardé dans « Périodes précédentes », et rien n'est effacé dans Home Assistant. Pour garder aussi une copie sur votre PC, annulez et cliquez d'abord sur « Sauvegarde SQL ».")) return;
+  b.disabled = true;
+  try { await reglerCompteur({ action: "zero" }, "Remis à zéro."); } finally { b.disabled = false; }
+};
+$("#ap-archives").onclick = (ev) => { if (ev.target.closest("#ap-annuler") && confirm("Annuler la dernière remise à zéro ? Le compteur reprendra là où il en était.")) reglerCompteur({ action: "annuler" }, "Remise à zéro annulée."); };
 $("#ap-liste").onclick = (ev) => { const b = ev.target.closest("[data-ap]"); if (b) choisirAppareil(b.dataset.ap); };
 $("#ap-jour").onchange = () => journeeAppareil();
 for (const [id, n] of [["#ap-prec", -1], ["#ap-suiv", 1]]) $(id).onclick = () => { if (!$("#ap-jour").value) return; const d = new Date($("#ap-jour").value + "T12:00:00"); d.setDate(d.getDate() + n); $("#ap-jour").value = iso(d); journeeAppareil(); };

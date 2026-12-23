@@ -2,6 +2,12 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 2.2.0-beta19
+
+- **Compteur par appareil** : la page **Consommation › Appareils** peut additionner les kWh et le coût de chaque appareil depuis la date de votre choix. Le compteur se remet à zéro d'un clic, à une date prévue (le 1er janvier, par exemple) ou tous les ans à la date anniversaire de votre contrat. Rien n'est effacé dans Home Assistant, et l'affichage par période libre reste disponible.
+- **Périodes précédentes** : à chaque remise à zéro, le bilan de tous les appareils est gardé dans la base de l'add-on. Une remise à zéro faite à la main peut être annulée. Le bouton **Sauvegarde SQL** télécharge toute la base, avec ces bilans et la période en cours.
+- **Heures creuses et heures pleines par contrat** : pour Tempo et HC/HP, chaque appareil indique ses kWh et son coût en HC et en HP. L'offre Base, à tarif unique, garde un seul montant.
+
 ## 2.2.0-beta18
 
 - **Total de production trop élevé** : si le compteur des panneaux passe un instant par zéro (somme de capteurs indisponibles, par exemple), Home Assistant peut compter tout son total comme une production. L'add-on écarte maintenant ces heures impossibles pour une maison et le signale dans le journal.

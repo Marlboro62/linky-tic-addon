@@ -97,6 +97,7 @@ class Service:
         self._verrou_envoi = asyncio.Lock()
         self.import_en_cours = False
         self._verrou_calcul = asyncio.Lock()
+        self._verrou_compteur = asyncio.Lock()  # compteur de la page Appareils : une seule remise à zéro à la fois
         self._demarrage = maintenant()
         self._aujourdhui_calcule: datetime | None = None  # dernier recalcul à la demande de la journée en cours
         self._grandeur_de = cfg.grandeur_de()
@@ -942,9 +943,11 @@ class Service:
                           self.catalogue.cat, int(self.puissance_kva or 6), maison)
         return suivis, heures, ctx, plages
 
-    async def appareils(self, debut: date, fin: date) -> dict[str, Any]:
-        """Chaque appareil suivi par Home Assistant : kWh et coût par jour, dans trois offres."""
+    async def appareils(self, debut: date, fin: date, depuis: datetime | None = None, jusqua: datetime | None = None) -> dict[str, Any]:
+        """Chaque appareil suivi par Home Assistant : kWh et coût par jour, dans trois offres (bornes à l'heure : compteur)."""
         suivis, heures, ctx, plages = await self._appareils(debut, fin)
+        if depuis or jusqua:
+            heures = {i: [(h, k) for h, k in l if (not depuis or h >= depuis) and (not jusqua or h < jusqua)] for i, l in heures.items()}
         auj = aujourd_hui()
 
         def calculer() -> list[dict[str, Any]]:
@@ -955,6 +958,84 @@ class Service:
 
         lignes = await asyncio.to_thread(calculer)  # un an et 30 appareils : le reste de l'add-on n'attend pas
         return {"debut": debut, "fin": fin, "offre": ctx.offre, "plages_hc": plages, "appareils": lignes}
+
+    async def _periode_appareils(self, debut: datetime, fin: datetime) -> dict[str, Any]:
+        return await self.appareils(jour_local(debut), max(jour_local(debut), jour_local(fin - timedelta(hours=1))), debut, fin)
+
+    async def _clore_periode(self, c: dict[str, Any], fin: datetime, auto: bool) -> dict[str, Any]:
+        """Archive la période en cours et repart de `fin`. Home Assistant injoignable : l'erreur remonte, rien ne change."""
+        debut = datetime.fromisoformat(c["depuis"])
+        bilan = ap.resume(await self._periode_appareils(debut, fin), debut, fin, auto)
+        c = {**c, "depuis": fin.isoformat(), "periodes": [bilan, *c.get("periodes", [])][:ap.PERIODES_MAX]}
+        if c.get("prevue") and bornes_jour(date.fromisoformat(c["prevue"]))[0] <= fin:
+            c["prevue"] = None
+        await self.base.ecrire_etat("appareils_compteur", c)
+        self.noter(f"Appareils : compteur remis à zéro au {fin.astimezone(PARIS):%d/%m/%Y %H:%M}, période précédente archivée")
+        return c
+
+    async def tenir_compteur_appareils(self) -> dict[str, Any]:
+        """Réglages du compteur, après les remises à zéro automatiques arrivées à échéance."""
+        async with self._verrou_compteur:
+            c = await self.base.lire_etat("appareils_compteur") or {}
+            while c.get("depuis"):
+                prevue = date.fromisoformat(c["prevue"]) if c.get("prevue") else None
+                limite = ap.prochaine_remise(datetime.fromisoformat(c["depuis"]), c.get("annuel"), prevue)
+                # Un quart d'heure de marge : Home Assistant doit avoir écrit les statistiques de la dernière heure
+                if not limite or maintenant() < limite + timedelta(minutes=15):
+                    break
+                c = await self._clore_periode(c, limite, auto=True)
+            return c
+
+    async def compteur_appareils(self) -> dict[str, Any]:
+        """Consommation des appareils depuis la dernière remise à zéro, et bilans des périodes précédentes."""
+        c = await self.tenir_compteur_appareils()
+        if not c.get("depuis"):
+            return {"compteur": None}
+        debut = datetime.fromisoformat(c["depuis"])
+        r = await self.appareils(jour_local(debut), aujourd_hui(), debut)
+        # Bilan provisoire en base : une sauvegarde SQL contient ainsi la période en cours
+        await self.base.ecrire_etat("appareils_en_cours", ap.resume(r, debut, maintenant(), False))
+        prevue = date.fromisoformat(c["prevue"]) if c.get("prevue") else None
+        return {**r, "compteur": {"depuis": debut, "annuel": c.get("annuel"), "prevue": c.get("prevue"),
+                                  "prochaine": ap.prochaine_remise(debut, c.get("annuel"), prevue), "periodes": c.get("periodes", [])}}
+
+    async def regler_compteur_appareils(self, d: dict[str, Any]) -> None:
+        """« regler » (départ et remise à zéro annuelle), « zero » (maintenant) ou « annuler » (la dernière remise à zéro)."""
+        action, auj = d.get("action"), aujourd_hui()
+        if action in ("zero", "annuler"):
+            await self.tenir_compteur_appareils()
+        async with self._verrou_compteur:
+            c = await self.base.lire_etat("appareils_compteur") or {}
+            if action == "zero":
+                heure = maintenant().replace(minute=0, second=0, microsecond=0)
+                if not c.get("depuis"):
+                    c = {**c, "depuis": heure.isoformat()}
+                elif datetime.fromisoformat(c["depuis"]) >= heure:
+                    raise ValueError("Le compteur vient déjà d'être remis à zéro : il repart à l'heure pile")
+                else:
+                    await self._clore_periode(c, heure, auto=False)
+                    return
+            elif action == "annuler":
+                if not c.get("periodes") or c["periodes"][0]["auto"]:
+                    raise ValueError("Aucune remise à zéro à annuler")
+                c = {**c, "depuis": c["periodes"][0]["debut"], "periodes": c["periodes"][1:]}
+            elif action == "regler":
+                try:
+                    depart = date.fromisoformat(str(d.get("depuis") or ""))
+                except ValueError:
+                    raise ValueError("Date de départ attendue") from None
+                c = {**c, "annuel": ap.lire_annuel(d.get("annuel")), "prevue": None}
+                if depart > auj:  # remise à zéro prévue ; d'ici là, le compteur continue
+                    if (depart - auj).days > ap.JOURS_MAX:
+                        raise ValueError("Choisissez une date dans l'année qui vient")
+                    c |= {"prevue": depart.isoformat(), "depuis": c.get("depuis") or bornes_jour(auj)[0].isoformat()}
+                elif (auj - depart).days > ap.RECUL_MAX:
+                    raise ValueError("Choisissez une date de moins de trois ans")
+                elif not c.get("depuis") or jour_local(datetime.fromisoformat(c["depuis"])) != depart:
+                    c["depuis"] = bornes_jour(depart)[0].isoformat()
+            else:
+                raise ValueError("Action inconnue")
+            await self.base.ecrire_etat("appareils_compteur", c)
 
     async def journee_appareil(self, id_: str, jour: date, estimer: bool = False) -> dict[str, Any]:
         """Une journée d'un appareil, heure par heure ; estimée seulement si la période affichée l'est aussi."""
@@ -1724,6 +1805,11 @@ class Service:
     async def boucle_sauvegarde(self) -> None:
         """Sauvegardes automatiques, vérifiées toutes les heures selon la fréquence de chaque destination."""
         while True:
+            if self.cfg.page_appareils:  # avant la copie : elle contiendra le bilan des appareils
+                try:
+                    await self.compteur_appareils()
+                except Exception as e:  # noqa: BLE001 : Home Assistant injoignable, nouvel essai dans une heure
+                    log.debug("Compteur des appareils : %s", e)
             try:
                 await self.sauvegarder_vers(await self.sauvegardes_dues())
             except Exception as e:  # noqa: BLE001 : export impossible ou base injoignable, nouvel essai dans une heure

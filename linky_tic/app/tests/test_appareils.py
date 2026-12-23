@@ -149,3 +149,29 @@ def test_compteur_immobile_et_estimation():
     assert ap.compteur_immobile([]) and ap.compteur_immobile([(h(MARDI, 1), 0.0), (h(MARDI, 2), -5.0)])
     assert not ap.compteur_immobile([(h(MARDI, 1), 0.01)])
     assert ap.energie([(h(MARDI, 20), 5.0), (h(MARDI, 21), 0.0)]) == [(h(MARDI, 20), 0.005)]
+
+
+def test_part_hc_hp_de_chaque_contrat():
+    """Tempo compte ses heures creuses de 22 h à 6 h ; le contrat HC/HP, celles du compteur."""
+    ctx = contexte(plages=[(time(12), time(14))])
+    r = ap.par_jour(ctx, [(h(MARDI, 12), 1.0), (h(MARDI, 23), 2.0)], MARDI, MARDI, MERCREDI)
+    assert r["par_tarif"]["TEMPO"] == {"HC": {"kwh": 2.0, "cout": 0.26}, "HP": {"kwh": 1.0, "cout": 0.16}}
+    assert r["par_tarif"]["HC_HP"] == {"HC": {"kwh": 1.0, "cout": 0.15}, "HP": {"kwh": 2.0, "cout": 0.42}}
+    assert "BASE" not in r["par_tarif"] and "par_tarif" not in r["jours"][0]
+    for offre, tarifs in r["par_tarif"].items():
+        assert round(sum(v["cout"] for v in tarifs.values()), 4) == r["couts"][offre]
+
+
+def test_dates_de_remise_a_zero():
+    def minuit(*j):
+        return datetime(*j, tzinfo=PARIS)
+    oct26 = minuit(2026, 10, 13)
+    assert ap.prochaine_remise(oct26, "13/10", None) == minuit(2027, 10, 13)
+    assert ap.prochaine_remise(oct26, "13/10", date(2027, 1, 1)) == minuit(2027, 1, 1)
+    assert ap.prochaine_remise(minuit(2027, 1, 1), "13/10", date(2027, 1, 1)) == minuit(2027, 10, 13)
+    assert ap.prochaine_remise(oct26, None, None) is None
+    assert ap.prochaine_remise(minuit(2027, 1, 1), "29/2", None) == minuit(2027, 2, 28)
+    assert ap.lire_annuel(" 13/10 ") == "13/10" and ap.lire_annuel("") is None
+    for faux in ("31/2", "13", "10-13", "0/1"):
+        with pytest.raises(ValueError):
+            ap.lire_annuel(faux)

@@ -533,6 +533,25 @@ def application(service: Service) -> web.Application:
             raise web.HTTPBadRequest(text="Choisissez une période d'un an au plus, dont le début précède la fin")
         return await _lire_appareils(service.appareils(debut, fin))
 
+    async def appareils_compteur(req: web.Request) -> web.Response:
+        return await _lire_appareils(service.compteur_appareils())
+
+    async def appareils_compteur_regler(req: web.Request) -> web.Response:
+        try:
+            d = await req.json()
+            if not isinstance(d, dict):
+                raise ValueError
+        except ValueError:
+            raise web.HTTPBadRequest(text="Requête invalide") from None
+
+        async def regler() -> dict:
+            try:
+                await service.regler_compteur_appareils(d)
+            except ValueError as e:
+                raise web.HTTPBadRequest(text=str(e)) from None
+            return await service.compteur_appareils()
+        return await _lire_appareils(regler())
+
     async def appareils_journee(req: web.Request) -> web.Response:
         return await _lire_appareils(service.journee_appareil(req.query.get("id", ""), _date(req, "jour", aujourd_hui()),
                                                                  req.query.get("estime") == "1"))
@@ -805,6 +824,8 @@ def application(service: Service) -> web.Application:
     app.router.add_post("/api/logement", logement_enregistrer)
     app.router.add_get("/api/appareils", appareils)
     app.router.add_get("/api/appareils/journee", appareils_journee)
+    app.router.add_get("/api/appareils/compteur", appareils_compteur)
+    app.router.add_post("/api/appareils/compteur", appareils_compteur_regler)
     app.router.add_get("/api/import/edf/controle", import_edf_controle)
     app.router.add_get("/api/comparatif", comparatif)
     app.router.add_get("/api/signaux", signaux)

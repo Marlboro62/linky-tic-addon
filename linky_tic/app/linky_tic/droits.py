@@ -24,7 +24,8 @@ DUREE_ROLES = 60  # secondes
 # Seules routes ouvertes en lecture seule : une nouvelle route est donc refusée tant qu'elle n'est pas ajoutée ici
 CONSULTATION = frozenset({
     "/", "/{nom}", "/api/etat", "/api/sante", "/api/reglages", "/api/jours", "/api/courbe", "/api/capteur", "/api/prix",
-    "/api/mois", "/api/production", "/api/logement", "/api/appareils", "/api/appareils/journee", "/api/comparatif", "/api/signaux", "/api/taxes", "/api/mensualites",
+    "/api/mois", "/api/production", "/api/logement", "/api/appareils", "/api/appareils/journee",
+    "/api/appareils/compteur", "/api/comparatif", "/api/signaux", "/api/taxes", "/api/mensualites",
     "/api/puissance/analyse", "/api/export/jc144", "/api/offres", "/api/offres/resume", "/api/contrat",
     "/api/contrat/apercu", "/api/capteurs/valeurs",
 })

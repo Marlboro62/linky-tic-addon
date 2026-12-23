@@ -10,6 +10,9 @@ coût dans trois offres : Tempo, Heures creuses et Base (hors abonnement).
   consomme plus que la maison entière est donc écartée, et signalée.
 - Un compteur peut rester à 0 alors que l'appareil consomme (petite puissance, module qui ne compte pas) : ses kWh sont
   alors estimés d'après sa puissance moyenne de chaque heure, et signalés comme tels.
+
+Le compteur de la page part d'une date choisie et se remet à zéro à la demande, à une date prévue ou tous les ans. Rien
+n'est effacé dans Home Assistant : seul le point de départ change, et le bilan de la période finie est archivé.
 """
 
 from __future__ import annotations
@@ -21,13 +24,16 @@ from datetime import date, datetime, time, timedelta
 from typing import Any
 
 from . import comparatif as cmp
-from .decoupage import DEMI_HEURE, jour_local
+from .decoupage import DEMI_HEURE, bornes_jour, jour_local
 from .prix import Grille
 from .tarifs import PARIS, est_heure_creuse_tempo, jour_tempo
 
 OFFRES = ("TEMPO", "HC_HP", "BASE")
 OFFRE_COMPTEUR = {"TEMPO": "TEMPO", "HC": "HC_HP", "BASE": "BASE"}
+DEUX_TARIFS = ("TEMPO", "HC_HP")  # offres détaillées en heures creuses et heures pleines
 JOURS_MAX = 366
+RECUL_MAX = 3 * 366  # jours : départ le plus ancien du compteur
+PERIODES_MAX = 24
 HEURE = timedelta(hours=1)
 IMMOBILE_KWH = 0.005  # en dessous, le compteur n'a pas bougé (la plupart comptent par pas de 0,01 kWh)
 
@@ -84,8 +90,8 @@ class Contexte:
         return kwh <= max(maison, *voisines) * 1.15 + 0.15
 
 
-def _moities(ctx: Contexte, heure: datetime) -> list[tuple[str | None, str, dict[str, float | None]]]:
-    """(couleur, tarif du compteur, prix du kWh par offre) des deux demi-heures ; calculé une fois pour tous les appareils."""
+def _moities(ctx: Contexte, heure: datetime) -> list[tuple[str | None, str, dict[str, float | None], dict[str, str]]]:
+    """(couleur, tarif du compteur, prix du kWh par offre, HC ou HP par offre) des deux demi-heures ; calculé une fois pour tous les appareils."""
     if heure in ctx._moities:
         return ctx._moities[heure]
     out = ctx._moities[heure] = []
@@ -103,12 +109,13 @@ def _moities(ctx: Contexte, heure: datetime) -> list[tuple[str | None, str, dict
         out.append((c, tarif, {
             offre: ctx.grille.prix(jour_prix, c, tarif) if offre == ctx.offre
             else cmp.prix(offre, ctx.tarif_bleu(jt if offre == "TEMPO" else local.date()).get(offre, {}), cle)
-            for offre in OFFRES}))
+            for offre in OFFRES}, {"TEMPO": "HC" if cle.hc_tempo else "HP", "HC_HP": "HC" if creuse else "HP"}))
     return out
 
 
 def _vide() -> dict[str, Any]:
-    return {"total_kwh": 0.0, "hc_kwh": 0.0, "hp_kwh": 0.0, "detail": {}, "couts": dict.fromkeys(OFFRES, 0.0), "ecarte_kwh": 0.0}
+    return {"total_kwh": 0.0, "hc_kwh": 0.0, "hp_kwh": 0.0, "detail": {}, "couts": dict.fromkeys(OFFRES, 0.0), "ecarte_kwh": 0.0,
+            "par_tarif": {o: {t: {"kwh": 0.0, "cout": 0.0} for t in ("HC", "HP")} for o in DEUX_TARIFS}}
 
 
 def _ajouter(cumul: dict[str, Any], ctx: Contexte, heure: datetime, kwh: float) -> None:
@@ -116,13 +123,18 @@ def _ajouter(cumul: dict[str, Any], ctx: Contexte, heure: datetime, kwh: float) 
         cumul["ecarte_kwh"] += kwh
         return
     part = kwh / 2
-    for couleur, tarif, prix in _moities(ctx, heure):
+    for couleur, tarif, prix, tarifs in _moities(ctx, heure):
         cumul["total_kwh"] += part
         cumul["hc_kwh" if tarif == "HC" else "hp_kwh"] += part
         if couleur:
             d = cumul["detail"].setdefault(couleur, {})
             d[tarif] = d.get(tarif, 0.0) + part
-        _additionner(cumul["couts"], {o: None if p is None else part * float(p) for o, p in prix.items()})
+        couts = {o: None if p is None else part * float(p) for o, p in prix.items()}
+        _additionner(cumul["couts"], couts)
+        for offre, t in tarifs.items():
+            d = cumul["par_tarif"][offre][t]
+            d["kwh"] += part
+            _additionner(d, {"cout": couts[offre]})
 
 
 def _additionner(couts: dict[str, float | None], autres: Mapping[str, float | None]) -> None:
@@ -154,7 +166,14 @@ def par_jour(ctx: Contexte, heures: Iterable[tuple[datetime, float]], debut: dat
                 t = total["detail"].setdefault(couleur, {})
                 t[tarif] = t.get(tarif, 0.0) + v
         _additionner(total["couts"], c["couts"])
-    return {**_arrondir(total, ctx), "jours": [
+        for offre, tarifs in c["par_tarif"].items():
+            for tarif, v in tarifs.items():
+                d = total["par_tarif"][offre][tarif]
+                d["kwh"] += v["kwh"]
+                _additionner(d, {"cout": v["cout"]})
+    par_tarif = {o: {t: {"kwh": round(v["kwh"], 3), "cout": None if v["cout"] is None else round(v["cout"], 4)} for t, v in d.items()}
+                 for o, d in total["par_tarif"].items()}
+    return {**_arrondir(total, ctx), "par_tarif": par_tarif, "jours": [
         {"jour": j, "couleur": ctx.couleurs.get(j), "complet": j < aujourd_hui, **_arrondir(c, ctx)} for j, c in jours.items()]}
 
 
@@ -165,3 +184,45 @@ def par_heure(ctx: Contexte, heures: Iterable[tuple[datetime, float]]) -> list[d
         _ajouter(c, ctx, heure, max(0.0, kwh))
         out.append({"debut": heure, **_arrondir(c, ctx)})
     return out
+
+
+# ---------------------------------------------------------------------- compteur remis à zéro
+
+def lire_annuel(texte: Any) -> str | None:
+    """« 13/10 » → « 13/10 » ; vide : pas de remise à zéro annuelle."""
+    texte = str(texte or "").strip()
+    if not texte:
+        return None
+    m = re.fullmatch(r"(\d{1,2})/(\d{1,2})", texte)
+    try:
+        if not m:
+            raise ValueError
+        jour, mois = int(m[1]), int(m[2])
+        date(2024, mois, jour)  # année bissextile : le 29/02 est admis
+    except ValueError:
+        raise ValueError("Date annuelle attendue sous la forme jour/mois, par exemple 13/10") from None
+    return f"{jour}/{mois}"
+
+
+def _anniversaire(annee: int, annuel: str) -> date:
+    jour, mois = (int(x) for x in annuel.split("/"))
+    try:
+        return date(annee, mois, jour)
+    except ValueError:  # 29/02 d'une année ordinaire
+        return date(annee, 2, 28)
+
+
+def prochaine_remise(depuis: datetime, annuel: str | None, prevue: date | None) -> datetime | None:
+    """Première remise à zéro automatique après `depuis` : la date prévue ou l'anniversaire, à minuit (heure de Paris)."""
+    annee = jour_local(depuis).year
+    jours = [_anniversaire(annee + k, annuel) for k in (0, 1)] if annuel else []
+    if prevue:
+        jours.append(prevue)
+    return min((d for d in (bornes_jour(j)[0] for j in jours) if d > depuis), default=None)
+
+
+def resume(resultat: Mapping[str, Any], debut: datetime, fin: datetime, auto: bool) -> dict[str, Any]:
+    """Bilan d'une période, gardé en base : les appareils qui ont consommé, sans le détail des jours."""
+    champs = ("id", "nom", "compris_dans", "estime", "total_kwh", "hc_kwh", "hp_kwh", "couts", "par_tarif", "ecarte_kwh")
+    return {"debut": debut.isoformat(), "fin": fin.isoformat(), "auto": auto, "offre": resultat["offre"],
+            "appareils": [{k: a[k] for k in champs} for a in resultat["appareils"] if a["total_kwh"] > 0]}

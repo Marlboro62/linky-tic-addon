@@ -429,7 +429,10 @@ body.lecture-seule .admin { display: none !important; }
 /* Page Appareils */
 .ap-lien, .ap-lien:hover { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 4px 0; color: var(--accent); font: inherit; text-align: left; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .ap-choisi td { background: var(--voile); } .ap-choisi .ap-lien { font-weight: 700; }
-td.ap-min, .tuile.ap-min .v { color: var(--ok); font-weight: 700; }
+.ap-hchp > span { display: block; color: var(--doux); font-size: 12px; white-space: nowrap; }
+#ap-dates { display: contents; } #ap-dates[hidden] { display: none; }
+#ap-archives { margin: 16px 0; }
+span.ap-min, .tuile.ap-min .v { color: var(--ok); font-weight: 700; }
 #ap-detail > .carte + .carte { margin-top: 16px; }
 .ap-etats > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; padding: 9px 0; border-bottom: 1px solid var(--bord); }
 @media (max-width: 600px) { #ap-tuiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

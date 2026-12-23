@@ -2,6 +2,12 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta19
+
+- **Zähler pro Gerät**: Die Seite **Consommation › Appareils** kann kWh und Kosten jedes Geräts ab einem Datum Ihrer Wahl summieren. Der Zähler wird per Klick, an einem geplanten Datum (zum Beispiel am 1. Januar) oder jedes Jahr am Jahrestag Ihres Vertrags auf null gesetzt. In Home Assistant wird nichts gelöscht, und der freie Zeitraum bleibt verfügbar.
+- **Frühere Zeiträume**: Bei jedem Zurücksetzen werden die Summen aller Geräte in der Datenbank des Add-ons aufbewahrt. Ein manuelles Zurücksetzen lässt sich rückgängig machen. Die Schaltfläche **Sauvegarde SQL** lädt die gesamte Datenbank herunter, mit diesen Summen und dem laufenden Zeitraum.
+- **Neben- und Hauptzeit pro Vertrag**: Für Tempo und HC/HP zeigt jedes Gerät kWh und Kosten in der Nebenzeit (HC) und Hauptzeit (HP). Das Angebot Base mit Einheitstarif behält einen einzigen Betrag.
+
 ## 2.2.0-beta18
 
 - **Zu hohe Gesamtproduktion**: Fällt der Zähler der Module kurz auf null (zum Beispiel eine Summe nicht verfügbarer Sensoren), kann Home Assistant seinen ganzen Stand als Produktion zählen. Das Add-on verwirft diese für ein Haus unmöglichen Stunden jetzt und meldet sie im Protokoll.

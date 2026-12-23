@@ -95,3 +95,77 @@ def test_appareils_de_la_demo():
     assert estimes == [0, 0.02]  # la journée n'est estimée que si la période l'est
     assert not repos["estime"] and repos["total_kwh"] == 0 and repos["joignable"] and repos["allume"] is False
     assert not cumulus["estime"]
+
+
+def test_compteur_des_appareils(monkeypatch):
+    """Départ choisi, remise à zéro à la main, annulation, anniversaire et date prévue ; Home Assistant muet : rien ne bouge."""
+    from datetime import UTC, datetime
+
+    from aiohttp.test_utils import TestClient, TestServer
+
+    from linky_tic.ha import ErreurHA
+    from linky_tic.tarifs import PARIS
+    from linky_tic.web import application
+
+    vrai = svc.maintenant()
+    heure = [vrai.astimezone(PARIS).replace(hour=12, minute=20, second=0, microsecond=0) - timedelta(days=1)]
+    monkeypatch.setattr(svc, "maintenant", lambda: heure[0].astimezone(UTC))
+    monkeypatch.setattr(svc, "aujourd_hui", lambda: heure[0].astimezone(PARIS).date())
+
+    async def scenario():
+        ha = demo.HADemo(demo.calendrier_tempo(date(2024, 1, 1), date(2030, 1, 1)))
+        s = svc.Service(demo.config_demo(Config()), FausseBase(), ha)
+        await ha.connecter()
+        await demo.preparer(s, jours=20)
+        url = "/api/appareils/compteur"
+        lire = ha.consommations
+
+        async def jusqu_a_maintenant(ids, a, b):  # la démo suit la vraie horloge, pas celle du test
+            return await lire(ids, a, min(b, heure[0].replace(minute=0)))
+        ha.consommations = jusqu_a_maintenant
+
+        def cumulus(r):
+            return next(a for a in r["appareils"] if a["nom"] == "Cumulus")["total_kwh"]
+        async with TestClient(TestServer(application(s))) as c:
+            async def regler(**d):
+                r = await c.post(url, json=d)
+                return await r.json() if r.status == 200 else r.status
+            assert await (await c.get(url)).json() == {"compteur": None}
+            auj = svc.aujourd_hui()
+            depart = auj - timedelta(days=5)
+            r = await regler(action="regler", depuis=depart.isoformat(), annuel="")
+            total = cumulus(r)
+            assert total > 5 and r["compteur"]["prochaine"] is None and r["debut"] == depart.isoformat()
+            assert s.base.etat["appareils_en_cours"]["appareils"]  # la sauvegarde SQL contient la période en cours
+            r = await regler(action="zero")
+            bilan = r["compteur"]["periodes"][0]
+            assert cumulus(r) == 0 and cumulus(bilan) == total and not bilan["auto"]
+            assert datetime.fromisoformat(r["compteur"]["depuis"]) == heure[0].replace(minute=0)
+            assert await regler(action="zero") == 400  # deux clics de suite
+            r = await regler(action="annuler")
+            assert cumulus(r) == total and r["compteur"]["periodes"] == [] and await regler(action="annuler") == 400
+            for faux in ({"action": "regler", "depuis": ""}, {"action": "regler", "depuis": "2001-01-01"}, {"action": "x"},
+                         {"action": "regler", "depuis": depart.isoformat(), "annuel": "32/1"}):
+                assert await regler(**faux) == 400
+            # Anniversaire demain : la remise à zéro attend minuit et quart, et ne se fait qu'une fois
+            demain = auj + timedelta(days=1)
+            r = await regler(action="regler", depuis=depart.isoformat(), annuel=f"{demain.day}/{demain.month}")
+            assert r["compteur"]["periodes"] == [] and r["compteur"]["prochaine"]
+            heure[0] = datetime(demain.year, demain.month, demain.day, 0, 5, tzinfo=PARIS)
+            assert (await (await c.get(url)).json())["compteur"]["periodes"] == []
+            heure[0] += timedelta(minutes=15)
+            vrais = ha.appareils
+
+            async def muet():
+                raise ErreurHA("Non connecté")
+            ha.appareils = muet
+            assert (await c.get(url)).status == 503 and not s.base.etat["appareils_compteur"].get("periodes")
+            ha.appareils = vrais
+            for _ in range(2):
+                r = await (await c.get(url)).json()
+                assert len(r["compteur"]["periodes"]) == 1 and r["compteur"]["periodes"][0]["auto"] and r["debut"] == demain.isoformat()
+            assert await regler(action="annuler") == 400  # une remise à zéro automatique ne s'annule pas
+            prevue = (demain + timedelta(days=9)).isoformat()
+            r = await regler(action="regler", depuis=prevue, annuel="")
+            assert r["compteur"]["prevue"] == prevue and r["debut"] == demain.isoformat()
+    asyncio.run(scenario())

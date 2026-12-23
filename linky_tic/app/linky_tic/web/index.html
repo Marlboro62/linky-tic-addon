@@ -221,15 +221,33 @@
   </section>
 
   <section id="appareils" class="onglet">
+    <div class="bascule" id="ap-mode">
+      <button type="button" data-mode="compteur">Compteur</button>
+      <button type="button" data-mode="periode">Période libre</button>
+    </div>
     <div class="carte">
+      <div id="ap-compteur" hidden>
+        <p id="ap-depuis"></p>
+        <details class="pli admin" id="ap-reglages"><summary><span>Réglages du compteur</span><small>date de départ, remise à zéro annuelle</small><svg class="ic" aria-hidden="true"><use href="#i-bas"/></svg></summary>
+          <form id="f-ap-compteur" class="barre-outils">
+            <label>Compter depuis le <input type="date" name="depuis" required></label>
+            <label><input type="checkbox" name="chaque_annee"> Remettre à zéro tous les ans le <input name="annuel" placeholder="13/10" size="5" inputmode="numeric" aria-label="Jour et mois de la remise à zéro annuelle"></label>
+            <button>Enregistrer</button> <span class="note" id="ap-compteur-msg" role="status"></span>
+          </form>
+          <p class="note">Une date passée : le compteur reprend l'historique de Home Assistant depuis ce jour. Une date à venir, comme le 1er janvier : il se remettra à zéro ce jour-là. Pour suivre votre contrat, indiquez sa date anniversaire.</p>
+        </details>
+      </div>
       <div class="barre-outils">
-        <label>Du <input type="date" id="ap-debut"></label>
+        <span id="ap-dates"><label>Du <input type="date" id="ap-debut"></label>
         <label>au <input type="date" id="ap-fin"></label>
-        <button id="ap-charger">Afficher</button>
+        <button id="ap-charger">Afficher</button></span>
+        <button id="ap-zero" type="button" class="admin" hidden>Remettre à zéro</button>
         <button id="ap-csv" class="secondaire" disabled>Exporter en CSV</button>
+        <a id="ap-sql" class="admin" href="api/base/export" download hidden><button type="button" class="secondaire">Sauvegarde SQL</button></a>
       </div>
       <div id="ap-liste"><p class="note">Lecture des compteurs de Home Assistant…</p></div>
     </div>
+    <div class="carte" id="ap-archives" hidden></div>
     <div id="ap-detail" hidden>
       <div class="carte">
         <div class="entete-carte"><h2 id="ap-nom"></h2><span class="note" id="ap-periode"></span></div>

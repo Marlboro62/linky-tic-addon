@@ -2,6 +2,12 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta19
+
+- **Counter per appliance**: the **Consommation › Appareils** page can add up the kWh and cost of each appliance from a date of your choice. The counter is reset with one click, on a planned date (1 January, for example) or every year on your contract anniversary. Nothing is erased in Home Assistant, and the free date range is still available.
+- **Previous periods**: at each reset, the totals of all appliances are kept in the add-on database. A manual reset can be undone. The **Sauvegarde SQL** button downloads the whole database, with these totals and the current period.
+- **Off-peak and peak hours per contract**: for Tempo and HC/HP, each appliance shows its kWh and cost in off-peak (HC) and peak (HP) hours. The single-rate Base offer keeps one amount.
+
 ## 2.2.0-beta18
 
 - **Production total too high**: if the panels' meter briefly goes through zero (a sum of unavailable sensors, for example), Home Assistant may count its whole total as production. The add-on now discards these hours, which are impossible for a home, and reports them in the log.
