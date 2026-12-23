@@ -12,6 +12,7 @@ from . import __version__
 from .config import charger
 from .db import Base
 from .ha import ClientHA
+from .masque import Formateur, Masque
 from .service import Service
 from .web import application
 
@@ -20,13 +21,15 @@ log = logging.getLogger("linky_tic")
 
 async def principal() -> None:
     cfg = charger()
-    logging.basicConfig(
-        level=logging.DEBUG if cfg.debug else logging.INFO,
-        format="%(asctime)s %(levelname)s %(name)s : %(message)s",
-    )
+    masque = Masque()
+    masque.ajouter(cfg.prm)
+    sortie = logging.StreamHandler()
+    sortie.setFormatter(Formateur("%(asctime)s %(levelname)s %(name)s : %(message)s", masque))
+    logging.basicConfig(level=logging.DEBUG if cfg.debug else logging.INFO, handlers=[sortie])
     logging.getLogger("aiohttp.access").setLevel(logging.WARNING)
     log.info("Linky TIC %s", __version__)
     base = await Base.ouvrir(cfg.dsn)
+    await masque.charger(base)
     if cfg.mode_demo:
         from . import demo
 
@@ -35,7 +38,7 @@ async def principal() -> None:
         log.warning("MODE DÉMO : données fictives dans la base linky_tic_demo, rien n'est lu ni écrit dans Home Assistant")
     else:
         ha = ClientHA(cfg.ha_ws, cfg.ha_rest, cfg.ha_jeton)
-    service = Service(cfg, base, ha)
+    service = Service(cfg, base, ha, masque)
 
     runner = web.AppRunner(application(service))
     await runner.setup()

@@ -133,6 +133,8 @@ Au premier démarrage, aucune grille n'est définie : choisissez votre offre dan
 | `rte_ecowatt_cle` | Clé de l'API RTE « Ecowatt » (facultatif ; sans clé : monecowatt.fr). |
 | `debug` | Journal détaillé. |
 
+Dans les journaux, le PRM est remplacé par un numéro factice qui commence par `00000`, toujours le même sur votre installation : vous pouvez les partager pour demander de l'aide. Pour voir le vrai numéro, cliquez sur **Afficher le vrai** dans **Réglages › Compteur**. Les capteurs, les topics MQTT et les exports gardent le vrai.
+
 ## Carte Lovelace
 
 ```yaml

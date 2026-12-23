@@ -2,6 +2,10 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 2.2.0-beta15
+
+- **Numéro de compteur caché dans les journaux** : le PRM y est remplacé par un numéro factice, créé au hasard sur votre installation, qui commence par `00000`. Vous pouvez partager vos journaux sans le barrer. Dans **Réglages › Compteur**, le bouton **Afficher le vrai** montre votre numéro au besoin. Les capteurs et les exports gardent le vrai numéro ; les lignes de journal écrites avant cette version aussi.
+
 ## 2.2.0-beta14
 
 - **Version en couleur**, comme dans la version stable 2.1.4 : la version est affichée dans une bulle en haut, après « En ligne », **verte** si l'add-on est à jour, **orange** s'il a une version de retard, **rouge** à partir de deux. La bêta compte les bêtas et les versions stables plus récentes.

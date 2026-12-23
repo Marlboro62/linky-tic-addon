@@ -1397,6 +1397,15 @@ $("#nt-tester").onclick = async () => {
   $("#nt-statut").textContent = r.message;
 };
 
+// Numéro de compteur caché sur cette page (captures d'écran) : le factice des journaux, le vrai à la demande
+let PRM_VISIBLE = false;
+const texteprm = (s) => (!ETAT.prm || !ETAT.prm_factice ? s : PRM_VISIBLE ? s.replaceAll(ETAT.prm_factice, ETAT.prm) : s.replaceAll(ETAT.prm, ETAT.prm_factice));
+const boutonPrm = () => ` <button type="button" class="voir-prm" title="${PRM_VISIBLE ? "Remettre le numéro factice" : "Le numéro affiché est factice, pour partager cette page sans risque"}">${PRM_VISIBLE ? "Cacher" : "Afficher le vrai"}</button>`;
+document.addEventListener("click", (ev) => {
+  if (!ev.target.closest?.(".voir-prm")) return;
+  PRM_VISIBLE = !PRM_VISIBLE;
+  etat().catch((err) => console.error(err));
+});
 async function etat() {
   accesUI().catch((e) => console.error(e));
   notifUI().catch((e) => console.error(e));
@@ -1409,7 +1418,7 @@ async function etat() {
       : "Entités de Home Assistant"),
     ligne("TIC (ZLinky)", e.tic_en_ligne ? "✅ en ligne" : `⚠️ <b>hors ligne</b>${e.tic_derniere ? ` depuis le ${new Date(e.tic_derniere).toLocaleString("fr-FR")}` : ""}`),
     ligne("Dernière valeur reçue", e.tic_derniere ? new Date(e.tic_derniere).toLocaleString("fr-FR") : "—"),
-    ligne("PRM", e.prm), ligne("Option (NGTF)", e.ngtf), ligne("Tarif en cours (LTARF)", e.ltarf),
+    ligne("PRM", e.prm ? esc(texteprm(e.prm)) + boutonPrm() : null), ligne("Option (NGTF)", e.ngtf), ligne("Tarif en cours (LTARF)", e.ltarf),
     ligne("Puissance souscrite", `${nf(e.puissance_souscrite_kva, 0)} kVA`), ligne("Puissance instantanée", `${nf(e.sinsts_va, 0)} VA`),
     ligne("Puissance max du jour", `${nf(e.smaxsn_va, 0)} VA`), ligne("Dernier point de courbe", `${nf(e.ccasn_w, 0)} W`),
     ligne("Index total (EAST)", `${nf(e.east, 3)} kWh`),
@@ -1438,10 +1447,10 @@ async function etat() {
     const m = await api("api/capteur");
     const a = { ...m.attributs };
     delete a.curves;
-    $("#e-capteur").innerHTML = `<p><code>${esc(m.entite)}</code> = <b>${m.etat} kWh</b> (lu par la carte content-card-linky-new)</p><pre>${esc(JSON.stringify(a, null, 1))}</pre>`;
+    $("#e-capteur").innerHTML = `<p><code>${esc(texteprm(m.entite))}</code> = <b>${m.etat} kWh</b> (lu par la carte content-card-linky-new)</p><pre>${esc(texteprm(JSON.stringify(a, null, 1)))}</pre>`;
   } catch (err) { $("#e-capteur").textContent = err.message; }
   sauvegardesUI().catch((err) => console.error(err));
-  $("#e-journal").innerHTML = (e.journal || []).map((l) => `<div class="${l.niveau}">${new Date(l.instant).toLocaleString("fr-FR")} · ${esc(l.message)}</div>`).join("");
+  $("#e-journal").innerHTML = (e.journal || []).map((l) => `<div class="${l.niveau}">${new Date(l.instant).toLocaleString("fr-FR")} · ${esc(texteprm(l.message))}${e.prm_factice && l.message.includes(e.prm_factice) ? boutonPrm() : ""}</div>`).join("");
 }
 $("#edf-importer").onclick = async () => {
   const f = $("#edf-fichiers").files;

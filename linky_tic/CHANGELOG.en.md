@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta15
+
+- **Meter number hidden in the logs**: the PRM is replaced by a dummy number, randomly created on your installation, starting with `00000`. You can share your logs without crossing it out. In **Réglages › Compteur**, the **Afficher le vrai** button shows your real number when needed. Sensors and exports keep the real number, and so do log lines written before this version.
+
 ## 2.2.0-beta14
 
 - **Coloured version**, as in stable version 2.1.4: the version is shown in a bubble at the top, after « En ligne », **green** when the add-on is up to date, **orange** when it is one version behind, **red** from two. The beta counts newer betas and stable versions.

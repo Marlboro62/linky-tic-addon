@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta15
+
+- **Número de contador oculto en los registros**: el PRM se sustituye por un número ficticio, creado al azar en su instalación, que empieza por `00000`. Puede compartir sus registros sin tacharlo. En **Réglages › Compteur**, el botón **Afficher le vrai** muestra su número real si lo necesita. Los sensores y las exportaciones conservan el número real, igual que las líneas de registro anteriores a esta versión.
+
 ## 2.2.0-beta14
 
 - **Versión en color**, como en la versión estable 2.1.4: la versión aparece en una burbuja arriba, después de «En ligne», **verde** si el add-on está al día, **naranja** si lleva una versión de retraso, **roja** a partir de dos. La beta cuenta las betas y las versiones estables más recientes.
