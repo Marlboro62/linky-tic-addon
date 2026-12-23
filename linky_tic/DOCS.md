@@ -47,7 +47,7 @@ Le panneau est visible par tous les utilisateurs de Home Assistant. Un utilisate
 | **Consommation** | **Années** (civiles, et par période de contrat dont la date de début se règle, par exemple 13/10), **Mois** (comparaison entre années, HC/HP sur 12 mois), **Jours** (par couleur et par tarif, export CSV), **Courbe 30 min** |
 | **Budget** | **Bilan mensuel** (coût comparé à la mensualité, statut « Économie », « Normal » ou « Dépassement » à 5 %, solde et régularisation estimée, taxes), **Mon offre** (choix dans le catalogue ou grille saisie à la main), **Comparer**, **Catalogue** (et mode IA pour proposer des offres) |
 | **Tempo et réseau** | **Tempo** (et EJP), **EcoWatt et pointes**, **Carbone**, **Enedis** |
-| **Logement** | **Étiquette énergie**, **Puissance**, **Production** (si le compteur injecte) |
+| **Logement** | **Étiquette énergie**, **Puissance**, **Production** (avec des panneaux solaires) |
 | **Réglages** | **Compteur** (et journal), **Alertes**, **Exports**, **Données et sauvegardes** (imports, corrections, sauvegardes), **Accès** (mot de passe), **Configuration** (hors Home Assistant OS) |
 
 **Deux menus au choix**, avec le bouton placé à gauche de celui du thème, en haut à droite : **en haut**, avec les pages du menu ouvert en onglets (par défaut), ou **à gauche**, avec toutes les pages visibles. Sur téléphone, le menu à gauche se replie derrière un bouton. Le thème suit Home Assistant, ou reste sombre ou clair. Ces deux choix sont gardés par chaque navigateur : votre PC et votre téléphone peuvent être réglés différemment.
@@ -116,7 +116,8 @@ Au premier démarrage, aucune grille n'est définie : choisissez votre offre dan
 | Option | Rôle |
 |---|---|
 | Entités `entite_*` | Entités du ZLinky. Valeurs par défaut : `sensor.lixee_…` (Zigbee2MQTT, appareil nommé `lixee`). |
-| `entite_eait` | Facultatif : index de production. Il est enregistré, mais pas encore exploité. |
+| `entite_eait` | Facultatif : index de l'énergie solaire envoyée sur le réseau (injection), affichée dans la page Production. |
+| `entite_production` | Facultatif : compteur d'énergie (kWh) de vos panneaux dans Home Assistant, pour l'autoconsommation. Vide : les panneaux du tableau de bord Énergie. |
 | `nom_capteur` | Nom du capteur publié. S'il est vide, l'add-on utilise `sensor.tic_linky_<PRM>_consumption`. Gardez `linky_<PRM>_` dans le nom, pour que la carte affiche le PRM. |
 | `nb_jours` | Nombre de jours dans les attributs du capteur. |
 | `prm` | PRM à 14 chiffres (sur la facture), si la TIC ne le donne pas. Remplace celui de `entite_prm`. |

@@ -51,7 +51,7 @@
   <symbol id="i-bas" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
 </svg>
 <header>
-  <div class="marque"><svg class="ic eclair" aria-hidden="true"><use href="#i-eclair"/></svg> Linky TIC</div>
+  <div class="marque"><svg class="ic eclair" aria-hidden="true"><use href="#i-eclair"/></svg> Linky TIC<span class="beta" id="m-beta" hidden>Bêta</span><small id="m-version"></small></div>
   <div class="pastilles">
     <span class="tic" id="p-tic" hidden><i></i><span></span></span>
     <span class="capsule" id="p-tempo" hidden><span id="p-jour"></span><span class="fleche" aria-hidden="true">→</span><span id="p-demain"></span></span>
@@ -279,12 +279,18 @@
 
   <section id="production" class="onglet">
     <div class="tuiles" id="pr-tuiles"></div>
-    <div class="carte"><h2>Production injectée, 30 derniers jours</h2><div id="pr-graphe" class="graphe"></div>
-      <p class="note">Énergie envoyée sur le réseau (index d'injection EAIT du compteur), par jour de minuit à minuit.
+    <div class="carte"><h2 id="pr-titre">Production injectée, 30 derniers jours</h2><div id="pr-graphe" class="graphe"></div>
+      <div class="legende" id="pr-legende" hidden><span><i style="background:var(--soleil)"></i>Production</span><span><i style="background:var(--export)"></i>Export sur le réseau</span></div>
+      <p class="note">L'énergie envoyée sur le réseau est l'index d'injection (EAIT) du compteur, par jour de minuit à minuit.
         Après une coupure de relevés, l'énergie de la coupure est comptée le jour où les relevés reprennent.</p></div>
-    <div class="carte"><h2>Par année de contrat</h2><div id="pr-annees" class="tableau-defile"></div></div>
-    <div class="carte"><h2>Par mois</h2><div id="pr-mois" class="tableau-defile"></div></div>
-    <details class="carte pli admin"><summary><span>Contrat de rachat (EDF OA)</span><small>tarifs et date de mise en service</small><svg class="ic" aria-hidden="true"><use href="#i-bas"/></svg></summary>
+    <div class="carte" id="pr-auto" hidden><h2>Autoconsommation</h2><div id="pr-auto-table" class="tableau-defile"></div>
+      <p class="note"><b>Autoconsommé</b> : production moins export. <b>Part des besoins</b> : ce que le soleil a fourni sur tout ce que vous avez
+        consommé. <b>Économie</b> : ce que ces kWh auraient coûté au prix de votre offre, à l'heure où vous les avez consommés, hors abonnement.</p>
+      <p class="note" id="pr-auto-note" hidden></p></div>
+    <div class="carte" id="pr-carte-annees"><h2>Par année de contrat</h2><div id="pr-annees" class="tableau-defile"></div></div>
+    <div class="carte" id="pr-carte-mois"><h2>Énergie injectée par mois</h2><div id="pr-mois" class="tableau-defile"></div></div>
+    <details id="pr-contrat" class="carte pli admin"><summary><span>Contrat de rachat (EDF OA)</span><small>tarifs et date de mise en service</small><svg class="ic" aria-hidden="true"><use href="#i-bas"/></svg></summary>
+      <p class="note">Sans contrat de vente, il n'y a rien à remplir ici.</p>
       <p class="note">Le tarif de rachat de votre contrat (« obligation d'achat ») est révisé chaque année à la date
         anniversaire du contrat : ajoutez une ligne par tarif, avec sa date d'effet, d'après votre facture de rachat ou
         votre espace EDF OA. Le revenu de chaque jour applique le tarif en vigueur ce jour-là.</p>

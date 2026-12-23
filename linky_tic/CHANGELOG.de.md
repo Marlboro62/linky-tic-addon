@@ -2,6 +2,12 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta13
+
+- **Solarer Eigenverbrauch**, wie in der stabilen Version 2.1.1: Die Seite **Production** zeigt, was Ihre Module erzeugen, was ins Netz geht und was Sie selbst verbrauchen, mit Eigenverbrauchsquote, Anteil am Bedarf und Ersparnis in Euro.
+- **Seite Appareils mit Solaranlage**: Ein mit Sonnenstrom betriebenes Gerät wird nicht mehr verworfen, weil es mehr verbraucht, als der Linky gezählt hat.
+- **Sichtbare Version**: Die Versionsnummer steht neben dem Namen „Linky TIC“, auch auf der Anmeldeseite. Die Beta trägt zusätzlich das Etikett **BÊTA**: keine Verwechslung mehr, wenn beide installiert sind.
+
 ## 2.2.0-beta12
 
 - **Geräteseite optional**: Sie ist jetzt standardmäßig ausgeblendet. Zum Anzeigen aktivieren Sie `page_appareils` in der Konfiguration des Add-ons und starten es neu.
@@ -61,6 +67,12 @@
 
 - **Geschätztes Energielabel** (**Mes données › Étiquette énergie**): eine Note von A bis G aus den letzten 12 Monaten Verbrauch, der Wohnfläche, der Heizung (Strom, Wärmepumpe, Holz, Gas, Öl…) und dem Warmwasser. Offizielle französische DPE-Skala, aber **kein DPE**.
 - **Wohin Ihr Strom geht**: geschätzter Anteil von Heizung, Warmwasser und Rest, im Vergleich zu den Vorjahren.
+
+## 2.1.1
+
+- **Solarer Eigenverbrauch**: Die Seite Production zeigt jetzt, was Ihre Solaranlage erzeugt, was ins Netz geht und was Sie selbst verbrauchen, mit Eigenverbrauchsquote, Anteil am Bedarf und Ersparnis in Euro. Ein Diagramm zeigt pro Tag die Erzeugung über null und die Einspeisung darunter.
+- **Einstellung**: Die Solarmodule des Energie-Dashboards von Home Assistant werden automatisch übernommen; andernfalls geben Sie ihren Energiezähler (kWh) in der neuen Option `entite_production` an. Die Einspeisung bleibt die Option `entite_eait`.
+- **Ohne Einspeisevertrag** fragt die Seite nicht mehr nach einem Vergütungstarif, und kleine Werte im Diagramm werden mit Nachkommastellen angezeigt.
 
 ## 2.1.0
 

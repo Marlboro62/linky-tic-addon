@@ -2,6 +2,12 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta13
+
+- **Solar self-consumption**, as in stable version 2.1.1: the **Production** page shows what your panels produce, what goes to the grid and what you use on site, with the self-consumption rate, the share of your needs and the savings in euros.
+- **Appareils page with solar panels**: a device powered by the sun is no longer discarded because it exceeds what the Linky counted.
+- **Visible version**: the version number is shown next to the « Linky TIC » name, including on the login page. The beta also carries a **BÊTA** label, so the two can no longer be confused when installed side by side.
+
 ## 2.2.0-beta12
 
 - **Optional Devices page**: it is now hidden by default. To show it, turn on **Devices page** in the add-on configuration, then restart the add-on.
@@ -61,6 +67,12 @@
 
 - **Estimated energy label** (**Mes données › Étiquette énergie**): an A to G rating from your last 12 months of consumption, floor area, heating (electric, heat pump, wood, gas, oil…) and hot water. It uses the official French DPE scale, but **it is not a DPE**.
 - **Where your electricity goes**: estimated share of heating, hot water and the rest, compared with previous years.
+
+## 2.1.1
+
+- **Solar self-consumption**: the Production page now shows what your panels produce, what goes to the grid and what you use on site, with the self-consumption rate, the share of your needs covered and the savings in euros. A chart shows each day's production above zero and export below.
+- **Setting**: the panels in Home Assistant's Energy dashboard are used automatically; otherwise enter their energy meter (kWh) in the new `entite_production` option. Export remains the `entite_eait` option.
+- **Without a sale contract**, the page no longer asks for a buy-back tariff, and small values on the chart are shown with their decimals.
 
 ## 2.1.0
 

@@ -228,6 +228,9 @@ class FauxHA:
             "sensor.lixee_ccasn": [{"s": "2400", "lu": t.timestamp()}],
         }
 
+    async def panneaux(self):
+        return []
+
     async def abonner_etats(self, rappel):
         self.rappel = rappel
 

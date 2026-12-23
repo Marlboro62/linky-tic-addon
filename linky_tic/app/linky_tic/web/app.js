@@ -1103,38 +1103,85 @@ async function puissance() {
 
 /* ------------------------------------------------------------ production injectée et rachat */
 const PROD = { donnees: null };
-async function production() {
-  const p = (PROD.donnees = await api("api/production"));
-  montrerPage("production", p.disponible);
-  const r = p.resume || {};
-  const tuile = (l, v, u, s) => `<div class="tuile"><div class="l">${l}</div><div class="v">${v}<small>${u}</small></div><div class="s">${s || ""}</div></div>`;
-  const kwhEur = (x) => [nf(x?.kwh, 2), x?.euros != null ? eur(x.euros) : ""];
-  $("#pr-tuiles").innerHTML = !p.disponible
-    ? "<p class=\"note\">Aucune production relevée : le compteur ne publie pas d'index d'injection (EAIT), ou il n'est pas encore relié (entité <code>entite_eait</code> de la configuration, ou source Zigbee2MQTT).</p>"
-    : [
-      tuile("Aujourd'hui", kwhEur(r.aujourdhui)[0], "kWh", kwhEur(r.aujourdhui)[1]),
-      tuile("Hier", kwhEur(r.hier)[0], "kWh", kwhEur(r.hier)[1]),
-      tuile("Mois en cours", nf(r.mois?.kwh, 1), "kWh", r.mois?.euros != null ? eur(r.mois.euros) : ""),
-      tuile(r.annee?.contrat ? `Année de contrat (depuis le ${dateFr(r.annee.debut)})` : `Année ${new Date().getFullYear()}`, nf(r.annee?.kwh, 0), "kWh",
-        r.annee?.euros != null ? eur(r.annee.euros) + (r.annee.complet_prix ? "" : " (tarif manquant pour certains jours)") : "tarif de rachat à saisir"),
-      tuile("Tarif de rachat", r.prix_actuel != null ? nf(r.prix_actuel, 4) : "—", "€/kWh", r.prix_actuel != null ? "en vigueur aujourd'hui" : "à saisir ci-dessous"),
-    ].join("");
-  // Graphique des 30 derniers jours
-  const el = $("#pr-graphe"), jours = (p.jours || []).slice(-30);
-  const W = el.clientWidth || 800, H = el.clientHeight || 240, g = 34, b = 22;
-  const max = Math.max(1, ...jours.map((j) => j.kwh || 0)) * 1.1;
-  const pas = (W - g) / Math.max(1, jours.length), lb = pas * 0.7, ech = (v) => (v / max) * (H - b - 8);
+function dessinerProduction(el, jours, texte) {
+  const W = el.clientWidth || 800, H = el.clientHeight || 240, g = 38, b = 22, haut = 8;
+  const plus = Math.max(0.1, ...jours.map((j) => j.produit || 0)), moins = Math.max(0, ...jours.map((j) => j.exporte || 0));
+  // Pas rond (1, 2 ou 5 × 10ⁿ), pour des graduations lisibles même sous 1 kWh
+  const brut = (plus + moins) / 5, dix = 10 ** Math.floor(Math.log10(brut)), pasY = [1, 2, 5, 10].find((k) => k * dix >= brut) * dix;
+  const kMax = Math.ceil(plus / pasY - 1e-9), kMin = Math.ceil(moins / pasY - 1e-9), dec = Math.max(0, -Math.floor(Math.log10(pasY) + 1e-9));
+  const y = (v) => haut + ((kMax * pasY - v) / ((kMax + kMin) * pasY)) * (H - b - haut);
+  const pas = (W - g) / Math.max(1, jours.length), lb = pas * 0.7, pasDates = Math.max(1, Math.ceil(38 / pas));
   let s = "";
-  for (let k = 0; k <= 4; k++) { const v = (max * k) / 4, y = H - b - ech(v); s += `<line x1="${g}" x2="${W}" y1="${y}" y2="${y}" stroke="var(--bord)"/><text x="${g - 4}" y="${y + 4}" text-anchor="end">${nf(v, 0)}</text>`; }
+  for (let k = -kMin; k <= kMax; k++) s += `<line x1="${g}" x2="${W}" y1="${y(k * pasY)}" y2="${y(k * pasY)}" stroke="${k || !kMin ? "var(--bord)" : "var(--doux)"}"/><text x="${g - 4}" y="${y(k * pasY) + 4}" text-anchor="end">${nf(Math.abs(k * pasY), dec)}</text>`;
   const textes = {};
   jours.forEach((j, i) => {
-    const h = ech(j.kwh || 0), x = g + i * pas + (pas - lb) / 2;
-    s += `<rect x="${x}" y="${H - b - h}" width="${lb}" height="${h}" rx="1" fill="#f5b800" data-bulle="${i}"/>`;
-    if (jours.length <= 16 || i % 3 === 0) s += `<text x="${x + lb / 2}" y="${H - 6}" text-anchor="middle">${jourFr(j.jour, { day: "2-digit", month: "2-digit" })}</text>`;
-    textes[i] = `<b>${jourFr(j.jour, { weekday: "long", day: "numeric", month: "long" })}</b><br>${nf(j.kwh, 2)} kWh injectés${j.euros != null ? ` · ${eur(j.euros)}` : ""}`;
+    const x = g + i * pas + (pas - lb) / 2, h = y(0) - y(j.produit || 0), e = y(-(j.exporte || 0)) - y(0);
+    if (h > 0) s += `<rect x="${x}" y="${y(0) - h}" width="${lb}" height="${h}" rx="1" fill="var(--soleil)"/>`;
+    if (e > 0) s += `<rect x="${x}" y="${y(0)}" width="${lb}" height="${e}" rx="1" fill="var(--export)"/>`;
+    s += `<rect x="${g + i * pas}" y="${haut}" width="${pas}" height="${H - b - haut}" fill="transparent" data-bulle="${i}"/>`;  // toute la colonne réagit : barres trop fines sinon
+    if ((jours.length - 1 - i) % pasDates === 0) {
+      const bout = i === jours.length - 1 && pas < 38;  // dernière date : calée à droite, sinon coupée sur téléphone
+      s += `<text x="${bout ? W : x + lb / 2}" y="${H - 6}" text-anchor="${bout ? "end" : "middle"}">${jourFr(j.jour, { day: "2-digit", month: "2-digit" })}</text>`;
+    }
+    textes[i] = `<b>${jourFr(j.jour, { weekday: "long", day: "numeric", month: "long" })}</b><br>${texte(j)}`;
   });
   el.innerHTML = jours.length ? `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${s}</svg>` : "";
   brancherBulles(el, textes);
+}
+async function production() {
+  const p = (PROD.donnees = await api("api/production"));
+  montrerPage("production", p.disponible);
+  const r = p.resume, so = p.solaire && !p.solaire.vide ? p.solaire : null, a = so?.resume;
+  const vend = !!(p.contrat?.mise_en_service || p.contrat?.tarifs?.length);  // sans contrat de rachat, pas de revenu à attendre
+  const tuile = (l, v, u, s) => `<div class="tuile"><div class="l">${l}</div><div class="v">${v}<small>${u}</small></div><div class="s">${s || ""}</div></div>`;
+  const fin = (n) => (n == null ? "—" : nf(n, Math.abs(n) < 10 ? 2 : Math.abs(n) < 100 ? 1 : 0));
+  const an = new Date().getFullYear(), pc = (n) => (n == null ? "—" : `${nf(n, 0)} %`);
+  const tuiles = [];
+  if (so) {
+    const exporte = (x) => (x.exporte != null ? `${fin(x.exporte)} kWh exportés` : "");
+    tuiles.push(
+      tuile("Produit aujourd'hui", fin(a.aujourdhui.produit), "kWh", exporte(a.aujourdhui)),
+      tuile("Produit hier", fin(a.hier.produit), "kWh", exporte(a.hier)),
+      tuile("Produit ce mois", fin(a.mois.produit), "kWh", exporte(a.mois)),
+      tuile("Autoconsommé ce mois", a.mois.taux_auto == null ? "—" : nf(a.mois.taux_auto, 0), "%", a.mois.part_besoins != null ? `${pc(a.mois.part_besoins)} de vos besoins` : ""),
+      tuile("Économie ce mois", eur(a.mois.euros), "", a.annee.euros != null ? `${eur(a.annee.euros)} en ${an}` : ""));
+  } else if (r) {
+    const revenu = (x) => (vend && x.euros != null ? eur(x.euros) : "");
+    tuiles.push(
+      tuile("Injecté aujourd'hui", nf(r.aujourdhui.kwh, 2), "kWh", revenu(r.aujourdhui)),
+      tuile("Injecté hier", nf(r.hier.kwh, 2), "kWh", revenu(r.hier)),
+      tuile("Injecté ce mois", nf(r.mois.kwh, 1), "kWh", revenu(r.mois)));
+  }
+  if (r && (vend || !so)) tuiles.push(tuile(r.annee.contrat ? `Injecté, année de contrat (depuis le ${dateFr(r.annee.debut)})` : `Injecté en ${an}`, nf(r.annee.kwh, 0), "kWh",
+    !vend ? "" : r.annee.euros != null ? eur(r.annee.euros) + (r.annee.complet_prix ? "" : " (tarif manquant pour certains jours)") : "tarif de rachat à saisir"));
+  if (r && vend) tuiles.push(tuile("Tarif de rachat", r.prix_actuel != null ? nf(r.prix_actuel, 4) : "—", "€/kWh", r.prix_actuel != null ? "en vigueur aujourd'hui" : "à saisir ci-dessous"));
+  $("#pr-tuiles").innerHTML = !p.disponible
+    ? "<p class=\"note\">Aucune production relevée. Indiquez le compteur de vos panneaux (<code>entite_production</code>) et l'index d'injection du Linky (<code>entite_eait</code>) dans la configuration, ou déclarez vos panneaux dans le tableau de bord Énergie de Home Assistant.</p>"
+    : (p.solaire?.vide ? `<p class="note">⚠️ Home Assistant n'a pas de statistiques pour <code>${esc(p.solaire.compteurs.join(", "))}</code> : il faut un compteur d'énergie (kWh), pas un capteur de puissance (W).</p>` : "") + tuiles.join("");
+  // Graphique des 30 derniers jours : production au-dessus de zéro, export en dessous ; sans panneaux connus, l'export seul
+  $("#pr-titre").textContent = so ? "Production et export, 30 derniers jours" : "Production injectée, 30 derniers jours";
+  $("#pr-legende").hidden = !so;
+  const jours = (so ? so.jours : (p.jours || []).map((j) => ({ ...j, produit: j.kwh, exporte: null }))).slice(-30);
+  dessinerProduction($("#pr-graphe"), jours, (j) => (!so ? `${nf(j.kwh, 2)} kWh injectés${vend && j.euros != null ? ` · ${eur(j.euros)}` : ""}`
+    : `Production : ${nf(j.produit, 2)} kWh<br>Export : ${nf(j.exporte, 2)} kWh<br>Autoconsommé : ${nf(j.auto, 2)} kWh (${pc(j.taux_auto)})${j.euros != null ? `<br>Économie : ${eur(j.euros)}` : ""}`));
+  // Autoconsommation par période
+  $("#pr-auto").hidden = !so;
+  if (so) {
+    const l = (nom, x) => `<tr><td>${nom}</td><td>${fin(x.produit)}</td><td>${fin(x.exporte)}</td><td>${fin(x.auto)}</td><td>${pc(x.taux_auto)}</td><td>${pc(x.part_besoins)}</td><td>${eur(x.euros)}${x.euros != null && x.jours_sans_prix ? " *" : ""}</td></tr>`;
+    const mois = so.mois.slice().reverse();
+    $("#pr-auto-table").innerHTML = "<table><thead><tr><th>Période</th><th>Produit (kWh)</th><th>Exporté (kWh)</th><th>Autoconsommé (kWh)</th><th>Taux d'autoconsommation</th><th>Part des besoins</th><th>Économie</th></tr></thead><tbody>"
+      + l("Aujourd'hui", a.aujourdhui) + l("Hier", a.hier) + l(`Année ${an}`, a.annee)
+      + mois.map((m) => l(jourFr(m.mois + "-01", { month: "long", year: "numeric" }), m)).join("") + "</tbody></table>";
+    const notes = [];
+    if (!so.export_connu) notes.push("⚠️ Export inconnu : indiquez l'index d'injection du Linky dans <code>entite_eait</code> pour calculer l'autoconsommation.");
+    else if (mois.some((m) => m.jours_sans_export)) notes.push("Les jours sans relevé d'export comptent dans la production, pas dans l'autoconsommation.");
+    if (mois.some((m) => m.euros != null && m.jours_sans_prix)) notes.push("* Prix ou couleur inconnus pour certains jours : économie partielle.");
+    $("#pr-auto-note").innerHTML = notes.join("<br>");
+    $("#pr-auto-note").hidden = !notes.length;
+  }
+  $("#pr-carte-annees").hidden = !vend;
+  $("#pr-carte-mois").hidden = !r || (!!so && !vend);  // sans vente, le tableau d'autoconsommation dit déjà l'export
+  $("#pr-contrat").open = vend;
   const ligne = (cells) => `<tr>${cells.map((c) => `<td>${c}</td>`).join("")}</tr>`;
   const moy = (x) => (x.kwh && x.euros != null ? nf(x.euros / x.kwh, 4) : "—");
   $("#pr-annees").innerHTML = (p.annees || []).length
@@ -1625,7 +1672,7 @@ const MENUS = [
   { id: "logement", nom: "Logement", ic: "logement", pages: [
     { id: "etiquette", nom: "Étiquette énergie", ic: "logement", section: "logement", aide: "Une note estimée de A à G. Ce n'est pas un DPE." },
     { id: "puissance", nom: "Puissance", section: "puissance", aussi: "conso", aide: "Votre abonnement est-il à la bonne taille ?" },
-    { id: "production", nom: "Production", ic: "soleil", section: "production", cachee: true, aide: "L'électricité que vous envoyez sur le réseau." }] },
+    { id: "production", nom: "Production", ic: "soleil", section: "production", cachee: true, aide: "Ce que vos panneaux produisent, ce que vous consommez sur place et ce qui part sur le réseau." }] },
   { id: "reglages", nom: "Réglages", ic: "config", admin: true, pages: [
     { id: "compteur", nom: "Compteur", ic: "etat", section: "etat", aide: "Ce que le Linky envoie, et le journal de l'add-on.", voir: ["#e-compteur", "#e-capteur", "#e-journal"] },
     { id: "alertes", nom: "Alertes", ic: "cloche", section: "etat", aide: "Quand et comment être prévenu.", voir: ["#nt-alertes"] },
@@ -1720,6 +1767,13 @@ $("#j-csv").onclick = exporterCsv;
 $("#c-jour").onchange = () => courbe();
 $("#c-prec").onclick = () => decalerJour(-1);
 $("#c-suiv").onclick = () => decalerJour(1);
+// Version à côté du nom, et « Bêta » s'il y a lieu : la stable et la bêta peuvent être installées ensemble.
+fetch("api/sante").then((r) => r.json()).then(({ version }) => {
+  const beta = /[a-z]/i.test(version || "");
+  $("#m-version").textContent = version ? `v${version}` : "";
+  $("#m-beta").hidden = !beta;
+  if (beta) document.title = "Linky TIC (bêta)";
+}).catch(() => {});
 const etatPret = chargerEtat().catch(() => {});
 // Page Production : affichée dès qu'une production est relevée (index EAIT en direct ou historique importé)
 api("api/production").then((p) => { if (p.disponible) montrerPage("production", true); }).catch(() => {});  // l'option du compteur (Tempo, base, HC) règle les écrans

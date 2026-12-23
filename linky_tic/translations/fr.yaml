@@ -6,7 +6,8 @@ configuration:
   entite_easf05: {name: "Index Rouge HC (EASF05)", description: "Index fournisseur 5"}
   entite_easf06: {name: "Index Rouge HP (EASF06)", description: "Index fournisseur 6"}
   entite_east: {name: "Index total (EAST)", description: "Énergie active soutirée totale, en kWh"}
-  entite_eait: {name: "Index de production (EAIT)", description: "Facultatif : énergie injectée, pour les installations qui produisent. Enregistrée seulement."}
+  entite_eait: {name: "Export sur le réseau (EAIT)", description: "Facultatif : index de l'énergie solaire envoyée sur le réseau, en kWh"}
+  entite_production: {name: "Production solaire", description: "Facultatif : compteur de vos panneaux dans Home Assistant, en kWh (plusieurs : séparés par des virgules). Vide : les panneaux du tableau de bord Énergie."}
   entite_ltarf: {name: "Tarif en cours (LTARF)", description: "Libellé du tarif en cours, par exemple « HP ROUGE »"}
   entite_ngtf: {name: "Option tarifaire (NGTF)", description: "Nom du calendrier fournisseur, par exemple « TEMPO »"}
   entite_stge: {name: "Registre de statuts (STGE)", description: "En hexadécimal : couleurs Tempo du jour et du lendemain"}

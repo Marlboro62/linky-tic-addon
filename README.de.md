@@ -109,7 +109,7 @@ Kurz gesagt:
 | **Courbe 30 min** (30-Min-Kurve) | Lastkurve des Linky (CCASN), mit Export für den **Tarifvergleicher von JC144** |
 | **Puissance max** (Höchstleistung) | Höchstleistung jedes Tages mit Uhrzeit, im Vergleich zur Vertragsleistung |
 | **🏠 Étiquette énergie** (Energielabel) | Geschätzte Note von A bis G aus deinem tatsächlichen Verbrauch, der Wohnfläche, der Heizung (Strom, Holz, Gas, Öl…) und dem Warmwasser. **Kein offizieller DPE** |
-| **☀️ Production** (Erzeugung) | Wenn der Zähler einspeist (Solaranlage): Erzeugung pro Tag, Monat und **Vertragsjahr** sowie **Einnahmen aus der EDF-OA-Vergütung** nach deinen datierten Tarifen |
+| **☀️ Production** (Erzeugung) | Mit Solaranlage: **Eigenverbrauch** (Erzeugung, Einspeisung, Quote, Ersparnis); Erzeugung pro Tag, Monat und **Vertragsjahr** sowie **Einnahmen aus der EDF-OA-Vergütung** nach deinen datierten Tarifen |
 | **Contrat** (Vertrag) | Auswahl von Anbieter, Tarif und Leistung aus dem Katalog, mit der gesamten Preis- und Grundpreishistorie, oder manuelle Eingabe der Rechnungspreise (brutto oder netto) |
 | **Comparatif** (Vergleich) | Dein tatsächlicher Verbrauch zum aktuellen Preis **jedes Katalogtarifs** (Base, Neben-/Hauptzeit, Tempo, EJP, Wochenende, saisonal, Flex), Grundpreis inklusive, vom günstigsten zum teuersten sortiert. **Dein Tarif wird in der Rangliste eingeordnet**, mit der Differenz über den Zeitraum und **pro Abschlag** |
 | **Offres** (Tarife) | Gemeinsamer Tarifkatalog und **KI-Modus**, um neue vorzuschlagen |
@@ -192,7 +192,7 @@ Um Linky TIC ohne ZLinky auszuprobieren oder vorzuführen, mit **einem Jahr fikt
 ```yaml
 services:
   linky-tic:
-    image: ghcr.io/marlboro62/amd64-linky-tic:2.1.0  # Raspberry Pi 64 Bit: aarch64-linky-tic
+    image: ghcr.io/marlboro62/amd64-linky-tic:2.1.1  # Raspberry Pi 64 Bit: aarch64-linky-tic
     container_name: linky-tic
     restart: unless-stopped  # erforderlich: Linky TIC startet nach geänderten Einstellungen neu
     ports:
@@ -213,6 +213,7 @@ services:
 | Option | Standard | Rolle |
 |---|---|---|
 | `entite_*` | `sensor.lixee_…` | ZLinky-Entitäten (siehe Voraussetzungen). `entite_eait` (Erzeugung) ist optional. |
+| `entite_production` | leer | Energiezähler (kWh) deiner Solaranlage in Home Assistant. Leer: die Solarmodule des Energie-Dashboards. |
 | `nom_capteur` | leer | Name des veröffentlichten Sensors. Wenn leer: `sensor.tic_linky_<PRM>_consumption`. `linky_<PRM>_` im Namen behalten, damit die Karte die PRM anzeigt. |
 | `nb_jours` | 31 | Anzahl der Tage in den Sensorattributen (7 bis 365). |
 | `prm` | leer | 14-stellige PRM, falls die TIC sie nicht liefert (Eco-Devices…). Ersetzt die aus `entite_prm`. |
@@ -339,6 +340,12 @@ Auf der Enedis-Website („Mon compte“ › Mes données) deine **täglichen** 
 Veröffentlicht dein Zähler das **Einspeisezählwerk** (EAIT, Überschussverkauf), erscheint der Reiter **☀️ Production**: eingespeiste Energie pro Tag (Mitternacht bis Mitternacht), pro Monat und pro **Vertragsjahr** (von einem Jahrestag zum nächsten), mit den **Einnahmen** aus dem Abnahmevertrag. Der Tarif eines OA-Vertrags wird jährlich angepasst: Inbetriebnahmedatum und eine Zeile pro Tarif mit Gültigkeitsdatum eingeben; jeder Tag wird zum an diesem Tag geltenden Tarif vergütet.
 
 Bei der Quelle `ha` die Entität des Einspeisezählwerks in der Option `entite_eait` angeben; mit Zigbee2MQTT wird sie automatisch gelesen. Der MQTT-Export ergänzt dann die Erzeugung (heute, gestern, Monat, Vertragsjahr), die Einnahmen und den **Vergütungstarif**, nutzbar als Rückspeisepreis im Energie-Dashboard von Home Assistant.
+
+### Eigenverbrauch
+
+Der Linky sieht die Solarenergie nicht, die du direkt verbrauchst. Dafür liest Linky TIC die Erzeugung deiner Anlage in Home Assistant: Die Module des **Energie**-Dashboards werden automatisch übernommen, andernfalls gib ihren Energiezähler (kWh) in der Option `entite_production` an (mehrere Zähler: durch Kommas getrennt). Die Einspeisung bleibt das Einspeisezählwerk des Linky, `entite_eait`.
+
+Die Seite Production zeigt dann pro Tag, pro Monat und für das Jahr: Erzeugung, Einspeisung, **Eigenverbrauch**, **Eigenverbrauchsquote**, **Anteil am Bedarf** und **Ersparnis** zum Preis deines Tarifs zur Stunde des Verbrauchs. Der Verlauf stammt aus den Statistiken von Home Assistant, höchstens zwei Jahre. Eine Verbindung zu Home Assistant ist nötig. Mit einer Batterie zählt gespeicherte Energie als Eigenverbrauch.
 
 ---
 

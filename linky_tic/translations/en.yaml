@@ -6,7 +6,8 @@ configuration:
   entite_easf05: {name: "Index Red off-peak (EASF05)", description: "Supplier index 5"}
   entite_easf06: {name: "Index Red peak (EASF06)", description: "Supplier index 6"}
   entite_east: {name: "Total index (EAST)", description: "Total active energy drawn, in kWh"}
-  entite_eait: {name: "Production index (EAIT)", description: "Optional: injected energy, for installations that produce. Recorded only."}
+  entite_eait: {name: "Export to the grid (EAIT)", description: "Optional: index of the solar energy sent to the grid, in kWh"}
+  entite_production: {name: "Solar production", description: "Optional: energy meter of your panels in Home Assistant, in kWh (several: comma-separated). Empty: the panels of the Energy dashboard."}
   entite_ltarf: {name: "Current rate (LTARF)", description: "Label of the current rate, for example \"HP ROUGE\""}
   entite_ngtf: {name: "Tariff option (NGTF)", description: "Name of the supplier calendar, for example \"TEMPO\""}
   entite_stge: {name: "Status register (STGE)", description: "In hexadecimal: Tempo colours of today and tomorrow"}

@@ -109,6 +109,7 @@ def stge_demo(couleur_jour: str | None, couleur_demain: str | None) -> str:
     return f"{v:08X}"
 
 
+PANNEAUX_DEMO = "sensor.demo_panneaux_energy"
 APPAREILS_DEMO = {"cumulus": "Cumulus", "lave_linge": "Lave-linge", "seche_linge": "Sèche-linge",
                   "refrigerateur": "Réfrigérateur", "box": "Box Internet", "television": "Télévision",
                   "eclairage": "Éclairage miroir", "ventilateur": "Ventilateur"}
@@ -178,9 +179,18 @@ class HADemo:
                    "refrigerateur": 0.03 + (h + n) % 4 / 100, "box": 0.012,
                    "television": 0.11 if 18 <= h < 23 else 0.001, "eclairage": 0.0, "ventilateur": 0.0}
             for i in ids:
+                if i == PANNEAUX_DEMO:
+                    out[i].append((a, soleil_demo(a)))
+                    continue
                 out[i].append((a, kwh[i.removeprefix("sensor.demo_").removesuffix("_energy")]))
             a += timedelta(hours=1)
         return out
+
+    async def panneaux(self) -> list[str]:
+        return [PANNEAUX_DEMO] if os.environ.get("LINKY_TIC_DEMO_SOLAIRE") else []
+
+    async def heure_entamee(self, ids, maintenant) -> dict:
+        return {}
 
     async def historique(self, ids, a, b) -> dict:
         return {}
@@ -236,26 +246,26 @@ async def preparer(service, jours: int = 400) -> None:
     service.noter("Mode démo prêt : toutes les données sont fictives")
 
 
-async def preparer_solaire(service, premier: date, fin: datetime, graine: int = 62) -> None:
-    """Panneaux solaires fictifs (3 kWc, vente du surplus) : index d'injection EAIT heure par heure, contrat OA."""
-    import math
+def soleil_demo(t: datetime, graine: int = 62) -> float:
+    """kWh produits pendant l'heure `t` par des panneaux fictifs de 3 kWc, les mêmes à chaque appel."""
+    local = t.astimezone(PARIS)
+    nuages = random.Random(graine * 1_000_000 + local.date().toordinal()).uniform(0.15, 1.0)
+    duree = 12 + 4 * math.sin(2 * math.pi * (local.timetuple().tm_yday - 80) / 365)  # 8 h l'hiver, 16 h l'été
+    x = (local.hour + 0.5 - (13.5 - duree / 2)) / duree
+    return 3.0 * 0.7 * math.sin(math.pi * x) * nuages if 0 < x < 1 else 0.0
 
-    rng = random.Random(graine)
+
+async def preparer_solaire(service, premier: date, fin: datetime) -> None:
+    """Export fictif : index d'injection EAIT heure par heure. Contrat OA, sauf LINKY_TIC_DEMO_SOLAIRE=autoconso."""
     t = datetime.combine(premier, time(0), PARIS).astimezone(UTC)
-    index, points, nuages = 1000.0, [], 1.0
-    while t <= fin:
-        local = t.astimezone(PARIS)
-        if local.hour == 0:
-            nuages = rng.uniform(0.15, 1.0)
-        jour_an = local.timetuple().tm_yday
-        duree = 12 + 4 * math.sin(2 * math.pi * (jour_an - 80) / 365)  # 8 h l'hiver, 16 h l'été
-        midi = 13.5
-        x = (local.hour + 0.5 - (midi - duree / 2)) / duree
-        if 0 < x < 1:
-            index += 3.0 * 0.55 * math.sin(math.pi * x) * nuages  # kWh injectés dans l'heure (surplus)
-        points.append((t, round(index, 3)))
+    index, points = 1000.0, [(t, 1000.0)]
+    while t + timedelta(hours=1) <= fin:
+        index += max(0.0, soleil_demo(t) - 0.6)  # la maison prend les 600 premiers watts, le reste part sur le réseau
         t += timedelta(hours=1)
+        points.append((t, round(index, 3)))
     await service.base.ajouter_releves("eait", points, "demo")
+    if os.environ.get("LINKY_TIC_DEMO_SOLAIRE") == "autoconso":
+        return
     debut = date(premier.year, 7, 15) if premier >= date(premier.year, 7, 15) else date(premier.year - 1, 7, 15)
     await service.enregistrer_contrat_rachat({"mise_en_service": debut.isoformat(), "tarifs": [
         {"debut": debut.isoformat(), "prix": 0.1300}, {"debut": date(debut.year + 1, 7, 15).isoformat(), "prix": 0.1269},

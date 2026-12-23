@@ -2,6 +2,12 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta13
+
+- **Autoconsumo solar**, como en la versión estable 2.1.1: la página **Production** muestra lo que producen sus paneles, lo que va a la red y lo que consume en casa, con la tasa de autoconsumo, la parte de sus necesidades y el ahorro en euros.
+- **Página Appareils con paneles**: un aparato alimentado por el sol ya no se descarta por superar lo que ha contado el Linky.
+- **Versión visible**: el número de versión aparece junto al nombre «Linky TIC», también en la página de inicio de sesión. La beta lleva además la etiqueta **BÊTA**: ya no se pueden confundir cuando están instaladas las dos.
+
 ## 2.2.0-beta12
 
 - **Página de aparatos opcional**: ahora está oculta por defecto. Para mostrarla, activa `page_appareils` en la configuración del complemento y reinícialo.
@@ -61,6 +67,12 @@
 
 - **Etiqueta energética estimada** (**Mes données › Étiquette énergie**): una nota de A a G según tus últimos 12 meses de consumo, la superficie, la calefacción (eléctrica, bomba de calor, leña, gas, gasóleo…) y el agua caliente. Usa la escala oficial del DPE francés, pero **no es un DPE**.
 - **Adónde va tu electricidad**: parte estimada de la calefacción, el agua caliente y el resto, comparada con años anteriores.
+
+## 2.1.1
+
+- **Autoconsumo solar**: la página Production muestra ahora lo que producen tus paneles, lo que va a la red y lo que consumes en casa, con la tasa de autoconsumo, la parte de tus necesidades cubierta y el ahorro en euros. Un gráfico muestra cada día la producción por encima de cero y la exportación por debajo.
+- **Ajuste**: los paneles del panel de Energía de Home Assistant se usan automáticamente; si no, indica su contador (kWh) en la nueva opción `entite_production`. La exportación sigue siendo la opción `entite_eait`.
+- **Sin contrato de venta**, la página ya no pide una tarifa de compra, y los valores pequeños del gráfico se muestran con decimales.
 
 ## 2.1.0
 
