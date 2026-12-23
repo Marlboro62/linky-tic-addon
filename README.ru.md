@@ -34,7 +34,7 @@
 
 # Linky TIC
 
-[![Версия](https://img.shields.io/badge/%D0%B2%D0%B5%D1%80%D1%81%D0%B8%D1%8F-0.9.10-41BDF5.svg)](linky_tic/CHANGELOG.ru.md)
+[![Версия](https://img.shields.io/github/v/release/Marlboro62/linky-tic-addon?label=%D0%B2%D0%B5%D1%80%D1%81%D0%B8%D1%8F&color=41BDF5)](linky_tic/CHANGELOG.ru.md)
 [![Лицензия](https://img.shields.io/badge/%D0%BB%D0%B8%D1%86%D0%B5%D0%BD%D0%B7%D0%B8%D1%8F-%D0%BB%D0%B8%D1%87%D0%BD%D0%BE%D0%B5%20%D0%B8%D1%81%D0%BF%D0%BE%D0%BB%D1%8C%D0%B7%D0%BE%D0%B2%D0%B0%D0%BD%D0%B8%D0%B5-lightgrey.svg)](LICENSE)
 [![CI](https://img.shields.io/github/actions/workflow/status/Marlboro62/linky-tic-addon/build.yml?branch=main&label=CI)](https://github.com/Marlboro62/linky-tic-addon/actions/workflows/build.yml)
 [![Home Assistant OS](https://img.shields.io/badge/Home%20Assistant-add--on-41BDF5.svg)](https://www.home-assistant.io/addons/)
@@ -202,7 +202,7 @@ services:
 
 - Выполните `docker compose up -d` и откройте `http://АДРЕС:8099`: вкладка **Configuration** спросит, откуда читать ZLinky. Для Home Assistant укажите его адрес и долгосрочный токен доступа (создаётся в вашем профиле).
 - Остальные опции из таблицы ниже записываются в `linky-tic/options.json`, например `{"entite_easf01": "sensor.my_index"}`, если ваши сущности называются иначе; затем выполните `docker compose restart`.
-- Обновление: укажите номер [последней стабильной версии](https://github.com/Marlboro62/linky-tic-addon/releases/latest) в `image` и снова выполните `docker compose up -d`. Тег `latest` может указывать на бета-версию.
+- Обновление: укажите номер [последней стабильной версии](https://github.com/Marlboro62/linky-tic-addon/releases/latest) в `image` и снова выполните `docker compose up -d`. Тег `latest` всегда указывает на последнюю стабильную версию.
 - Интерфейс открывается без пароля, пока вы не зададите его в разделе **Système › État › Accès à l'interface**. В любом случае держите порт 8099 в локальной сети.
 
 ---
@@ -544,7 +544,7 @@ cd ..\..
 
 ### Версии
 
-Текущая стабильная версия: **0.9.10**. Номер совпадает в `config.yaml`, `__init__.py`, `pyproject.toml` (в форме PEP 440) и `CHANGELOG.md`. Подробности о каждой версии, включая беты, — в [linky_tic/CHANGELOG.md](linky_tic/CHANGELOG.ru.md).
+Текущая стабильная версия: [последняя опубликованная](https://github.com/Marlboro62/linky-tic-addon/releases/latest). Номер совпадает в `config.yaml`, `__init__.py`, `pyproject.toml` (в форме PEP 440) и `CHANGELOG.md`. Подробности о каждой версии, включая беты, — в [linky_tic/CHANGELOG.md](linky_tic/CHANGELOG.ru.md).
 
 ---
 
