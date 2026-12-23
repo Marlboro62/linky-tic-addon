@@ -532,6 +532,9 @@ def application(service: Service) -> web.Application:
                                                                  req.query.get("estime") == "1"))
 
     async def _lire_appareils(lecture) -> web.Response:
+        if not service.cfg.page_appareils:
+            lecture.close()
+            raise web.HTTPNotFound(text="La page Appareils est désactivée (option page_appareils)")
         try:
             return repondre(await lecture)
         except ValueError as e:

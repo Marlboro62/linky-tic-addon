@@ -78,9 +78,12 @@ def test_appareils_de_la_demo():
                 raise ErreurHA("Non connecté à Home Assistant")
             ha.appareils = muet
             refus.append((await c.get("/api/appareils")).status)
+            s.cfg.page_appareils = False  # option coupée : page masquée, plus aucune lecture
+            refus.append((await c.get("/api/appareils")).status)
+            assert (await (await c.get("/api/etat")).json())["page_appareils"] is False
             return r, j, refus, estimes
     r, j, refus, estimes = asyncio.run(scenario())
-    assert refus == [400, 404, 503]
+    assert refus == [400, 404, 503, 404]
     cumulus = next(a for a in r["appareils"] if a["nom"] == "Cumulus")
     assert len(cumulus["jours"]) == 7 and cumulus["hp_kwh"] == 0 and cumulus["total_kwh"] > 10 and r["offre"] == "TEMPO"
     assert all(v > 0 for v in cumulus["couts"].values()) and cumulus["cout"] == cumulus["couts"]["TEMPO"]

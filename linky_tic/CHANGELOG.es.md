@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta12
+
+- **Página de aparatos opcional**: ahora está oculta por defecto. Para mostrarla, activa `page_appareils` en la configuración del complemento y reinícialo.
+
 ## 2.2.0-beta11
 
 - **Página Appareils: se acabó el «sin consumo» para un aparato que funciona.** Si su contador se queda en 0, sus kWh y su coste se estiman a partir de la potencia medida y se marcan con **≈**. En cuanto el contador avanza, se vuelve a usar su valor real.

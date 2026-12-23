@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta12
+
+- **Geräteseite optional**: Sie ist jetzt standardmäßig ausgeblendet. Zum Anzeigen aktivieren Sie `page_appareils` in der Konfiguration des Add-ons und starten es neu.
+
 ## 2.2.0-beta11
 
 - **Seite Appareils: kein „ohne Verbrauch“ mehr bei einem funktionierenden Gerät.** Bleibt sein Zähler auf 0, werden kWh und Kosten aus der gemessenen Leistung geschätzt und mit **≈** gekennzeichnet. Sobald der Zähler weiterläuft, gilt wieder sein echter Wert.

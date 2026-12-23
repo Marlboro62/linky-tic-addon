@@ -23,6 +23,7 @@ configuration:
   publier_capteur: {name: "Publish the content-card-linky-new sensor", description: "Sensor read by the content-card-linky-new card"}
   publier_statistiques: {name: "Publish Energy statistics", description: "Statistics linky_tic:conso_* and linky_tic:cout_* for the Energy dashboard"}
   url_catalogue: {name: "Offer catalogue", description: "Address of the shared catalogue (public repository linky-tic-offres), downloaded once a day. Empty: only the catalogue shipped with the add-on."}
+  page_appareils: {name: "Devices page", description: "Shows, under Consommation, the devices tracked by Home Assistant's Energy dashboard: kWh and cost of each. Off by default."}
   rte_tempo: {name: "Tomorrow's colour published by RTE", description: "Queries RTE's public open data (services-rte.com, no account) to show tomorrow's Tempo colour as soon as it is announced, around 10:40. The meter only receives it at 20:00: its own colour takes priority once it arrives."}
   signaux: {name: "Grid signals", description: "Grid tab: Tempo (days left), EJP (EDF calendar), EcoWatt, carbon intensity (RTE éCO2mix) and Enedis service status, read directly at the source, no account. Actual EJP days are also used by the comparison."}
   rte_ecowatt_cle: {name: "RTE EcoWatt API key (optional)", description: "For the EcoWatt forecast of the next 4 days: create a free account on data.rte-france.com, subscribe to the \"Ecowatt\" API and paste the Base64 key here (or \"client_id:client_secret\"). Without a key: the forecast from RTE's monecowatt.fr site."}

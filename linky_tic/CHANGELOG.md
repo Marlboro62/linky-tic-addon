@@ -2,6 +2,10 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 2.2.0-beta12
+
+- **Page Appareils facultative** : elle est maintenant masquée par défaut. Pour l'afficher, activez **Page Appareils** dans la configuration de l'add-on, puis redémarrez-le.
+
 ## 2.2.0-beta11
 
 - **Page Appareils : fini « Sans consommation » pour un appareil qui marche.** Si son compteur reste à 0, ses kWh et son coût sont estimés d'après la puissance mesurée, et marqués **≈**. Dès que le compteur avance, sa vraie valeur est reprise.

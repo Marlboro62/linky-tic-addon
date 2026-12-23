@@ -1,7 +1,7 @@
 # Branche beta : nom, titre du menu, publier_capteur et publier_statistiques diffèrent de main (installée à côté de la
 # version stable, la bêta ne doit pas écrire dans le même capteur ni les mêmes statistiques). À ne pas reporter sur main.
 name: "Linky TIC (bêta)"
-version: "2.2.0-beta11"
+version: "2.2.0-beta12"
 slug: "linky_tic"
 description: "Consommation Tempo par jour, HC/HP, coûts, puissance max, courbe 30 min et facture, à partir de la seule TIC du Linky, lue par un LiXee ZLinky"
 url: "https://github.com/Marlboro62/linky-tic-addon"
@@ -64,6 +64,7 @@ options:
   publier_capteur: false
   publier_statistiques: false
   url_catalogue: https://raw.githubusercontent.com/Marlboro62/linky-tic-offres/main/catalogue.json
+  page_appareils: false
   rte_tempo: true
   signaux: true
   rte_ecowatt_cle: ""
@@ -104,6 +105,7 @@ schema:
   publier_capteur: bool
   publier_statistiques: bool
   url_catalogue: str?
+  page_appareils: bool
   rte_tempo: bool
   signaux: bool
   rte_ecowatt_cle: password?

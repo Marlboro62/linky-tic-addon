@@ -97,6 +97,7 @@ async function chargerEtat() {
   document.body.classList.toggle("lecture-seule", !!ETAT.lecture_seule);  // masque les éléments « admin »
   $("#p-lecture").hidden = !ETAT.lecture_seule;
   montrerPage("configuration", ETAT.autonome && !ETAT.mode_demo);
+  montrerPage("appareils", !!ETAT.page_appareils);
   if (ETAT.eait != null) montrerPage("production", true);
   if (ETAT.autonome && ETAT.configure === false && !ETAT.mode_demo && !document.getElementById("config").classList.contains("actif")) ouvrir("config");
   // Légendes des graphiques et titres : sans couleur hors Tempo
@@ -1610,7 +1611,7 @@ const MENUS = [
     { id: "par-mois", nom: "Mois", ic: "mois", section: "conso", grille: true, aide: "Vos mois comparés d'une année à l'autre.", voir: ["#a-unite", "#a-mois-barres", "#a-mois-courbe", "#a-glissant"] },
     { id: "jours", nom: "Jours", section: "jours", aide: "Chaque jour avec sa couleur, ses heures creuses et son coût." },
     { id: "courbe", nom: "Courbe 30 min", section: "courbe", aide: "Le détail d'une journée, demi-heure par demi-heure." },
-    { id: "appareils", nom: "Appareils", section: "appareils", aide: "Ce que chaque appareil suivi par Home Assistant consomme et coûte, en Tempo, en HC/HP et en Base." }] },
+    { id: "appareils", nom: "Appareils", section: "appareils", cachee: true, aide: "Ce que chaque appareil suivi par Home Assistant consomme et coûte, en Tempo, en HC/HP et en Base." }] },
   { id: "budget", nom: "Budget", ic: "prix", pages: [
     { id: "bilan", nom: "Bilan mensuel", ic: "mois", section: "mois", aide: "Ce que vous payez, comparé à ce que vous consommez." },
     { id: "offre", nom: "Mon offre", ic: "prix", section: "prix", aide: "Votre contrat et les prix appliqués." },
@@ -1672,7 +1673,7 @@ function montrerPage(id, oui) {
 const pageDe = (nom) => PAGES.find((p) => p.id === nom) || PAGES.find((p) => p.section === nom);
 function ouvrir(nom, { garder = false } = {}) {
   let p = pageDe(nom) || PAGES[0];
-  if (ETAT?.lecture_seule && p.menu.admin) p = PAGES[0];
+  if ((ETAT?.lecture_seule && p.menu.admin) || (p.id === "appareils" && p.cachee)) p = PAGES[0];  // lien direct vers une page masquée
   PAGE = DERNIERE[p.menu.id] = p;
   const s = document.getElementById(p.section), grille = s.querySelector(".grille-reseau");
   document.querySelectorAll(".onglet").forEach((x) => x.classList.toggle("actif", x === s));

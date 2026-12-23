@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta12
+
+- **Optional Devices page**: it is now hidden by default. To show it, turn on **Devices page** in the add-on configuration, then restart the add-on.
+
 ## 2.2.0-beta11
 
 - **Appareils page: no more “no consumption” for a device that works.** If its meter stays at 0, its kWh and cost are estimated from the measured power and marked **≈**. As soon as the meter moves, its real value is used again.

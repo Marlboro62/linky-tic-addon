@@ -206,6 +206,7 @@ def config_demo(cfg: Config | None = None) -> Config:
     cfg.puissance_souscrite_kva = PUISSANCE_DEMO
     cfg.rte_tempo = False  # le calendrier est fictif : pas de couleur réelle de RTE
     cfg.mode_demo = True
+    cfg.page_appareils = True
     return cfg
 
 

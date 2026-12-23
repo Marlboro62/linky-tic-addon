@@ -58,6 +58,7 @@ class Config:
     dossier_sauvegardes: str = "/data/sauvegardes"
     # Couleur de demain publiée par RTE (open data), affichée avant que le compteur la reçoive à 20 h
     rte_tempo: bool = True
+    page_appareils: bool = False  # page Consommation › Appareils (tableau Énergie de Home Assistant)
     # Signaux publics (Tempo, EJP, EcoWatt, carbone, état Enedis) ; clé RTE facultative pour la prévision EcoWatt
     signaux: bool = True
     rte_ecowatt_cle: str = ""
@@ -122,6 +123,7 @@ def charger(chemin: str = "/data/options.json") -> Config:
     c.debug = bool(opts.get("debug", False))
     c.url_catalogue = (opts.get("url_catalogue") or c.url_catalogue).strip()
     c.rte_tempo = bool(opts.get("rte_tempo", True))
+    c.page_appareils = bool(opts.get("page_appareils", False))
     c.signaux = bool(opts.get("signaux", True))
     c.rte_ecowatt_cle = (opts.get("rte_ecowatt_cle") or "").strip()
     c.mode_demo = bool(opts.get("mode_demo", False))

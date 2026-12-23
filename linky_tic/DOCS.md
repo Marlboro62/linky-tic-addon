@@ -123,6 +123,7 @@ Au premier démarrage, aucune grille n'est définie : choisissez votre offre dan
 | `puissance_souscrite_kva` | Remplace la valeur lue dans PREF. |
 | `publier_capteur`, `publier_statistiques` | Désactivez-les pour un essai sans rien écrire dans Home Assistant. |
 | `url_catalogue` | Catalogue collectif des offres, téléchargé une fois par jour. Vide : seulement le catalogue livré avec l'add-on. |
+| `page_appareils` | Affiche la page **Consommation › Appareils** : kWh et coût de chaque appareil du tableau de bord Énergie. Désactivée par défaut. |
 | `rte_tempo` | Lit la couleur de demain dans l'open data public de RTE (sans compte). |
 | `grafana_password` | Active l'accès PostgreSQL en lecture seule pour Grafana (voir plus bas). |
 | `admin_password` | Active l'accès PostgreSQL en lecture-écriture (`linky_admin`) pour pgAdmin ou DBeaver. |

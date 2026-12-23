@@ -1894,6 +1894,7 @@ class Service:
             "option": self.option,
             "option_forcee": self.cfg.option_tarifaire != "auto",
             "autonome": self.cfg.autonome,
+            "page_appareils": self.cfg.page_appareils,
             "configure": self.cfg.configure,
             "source_etat": self.source_etat,
             "tic_en_ligne": self.tic_en_ligne(),
