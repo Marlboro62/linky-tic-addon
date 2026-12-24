@@ -2,6 +2,11 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta30
+
+- **Startseite**: Französische Feiertage und ihr Vortag werden unter der Begrüßung angezeigt (« Veille de Noël », « Joyeux Noël ! »).
+- **Kopfzeile auf dem Handy**: Sie bleibt dreizeilig, solange die Farbe des nächsten Tages noch nicht bekannt ist (« à venir »).
+
 ## 2.2.0-beta29
 
 - **Kopfzeile auf dem Handy**: drei an der Bildschirmbreite ausgerichtete Zeilen statt vier.

@@ -130,7 +130,7 @@ function entete() {
   tic.classList.toggle("ko", !ETAT.tic_en_ligne);
   tic.lastElementChild.textContent = ETAT.tic_en_ligne ? "En ligne" : "Hors ligne";
   tic.title = "TIC du compteur. " + (ETAT.tic_derniere ? `Dernière valeur reçue le ${new Date(ETAT.tic_derniere).toLocaleString("fr-FR")}.` : "");
-  const c = (lib, x) => `<i class="puce ${x || "AUCUNE"}"></i>${lib} <b>${x ? LIB[x] : "non annoncé"}</b>`;
+  const c = (lib, x) => `<i class="puce ${x || "AUCUNE"}"></i>${lib} <b>${x ? LIB[x] : '<span class="long">non annoncé</span><span class="court">à venir</span>'}</b>`;
   $("#p-tempo").hidden = !T;
   $("#p-tempo").className = `capsule ${jour || ""}`;
   $("#p-jour").innerHTML = c(nuitTempo() ? "Jusqu'à 6 h" : "Aujourd'hui", jour);
@@ -196,6 +196,8 @@ function bandeauAccueil() {
   if (ra) t.push(`${ra.dans === 1 ? "Demain" : cap(jourFr(ra.jour, { weekday: "long", day: "numeric", month: "long" }))} : jour rouge annoncé par RTE.`);
   if (demain === "ROUGE" || ra?.dans === 1) t.push("Gardez les gros appareils pour les heures creuses.");
   $("#ba-texte").textContent = t.join(" ") || "Voici votre consommation en direct.";
+  $("#ba-fete").textContent = ETAT.fete || "";
+  $("#ba-fete").hidden = !ETAT.fete;
   const va = ETAT.sinsts_va, kva = ETAT.puissance_souscrite_kva, part = va != null && kva ? (va / (kva * 1000)) * 100 : null;
   $("#an-val").textContent = nf(va, 0);
   $("#an-txt").textContent = part === null ? "—" : `${nf(part, 0)} % de vos ${nf(kva, Number.isInteger(kva) ? 0 : 1)} kVA`;

@@ -70,11 +70,37 @@ def paques(annee: int) -> date:
     return date(annee, mois, (h + l - 7 * m + 114) % 31 + 1)
 
 
+def fetes(annee: int) -> dict[date, tuple[str, str, str]]:
+    """Jours fériés nationaux en France métropolitaine : (symbole, texte du jour, texte de la veille)."""
+    p = paques(annee)
+    return {
+        p + timedelta(days=1): ("🐣", "Lundi de Pâques", "Veille du lundi de Pâques"),
+        p + timedelta(days=39): ("🕊️", "Jeudi de l'Ascension", "Veille de l'Ascension"),
+        p + timedelta(days=50): ("🕊️", "Lundi de Pentecôte", "Veille du lundi de Pentecôte"),
+        date(annee, 1, 1): ("🎉", f"Bonne année {annee} !", "Veille du jour de l'An"),
+        date(annee, 5, 1): ("🌼", "Fête du Travail", "Veille de la fête du Travail"),
+        date(annee, 5, 8): ("🇫🇷", "Victoire de 1945", "Veille du 8 mai, victoire de 1945"),
+        date(annee, 7, 14): ("🎆", "Fête nationale", "Veille de la fête nationale"),
+        date(annee, 8, 15): ("☀️", "Assomption", "Veille de l'Assomption"),
+        date(annee, 11, 1): ("🍂", "Toussaint", "Veille de la Toussaint"),
+        date(annee, 11, 11): ("🇫🇷", "Armistice de 1918", "Veille du 11 novembre, armistice de 1918"),
+        date(annee, 12, 25): ("🎄", "Joyeux Noël !", "Veille de Noël"),
+    }
+
+
 def jours_feries(annee: int) -> set[date]:
     """Jours fériés nationaux en France métropolitaine."""
-    p = paques(annee)
-    fixes = [(1, 1), (5, 1), (5, 8), (7, 14), (8, 15), (11, 1), (11, 11), (12, 25)]
-    return {date(annee, m, j) for m, j in fixes} | {p + timedelta(days=1), p + timedelta(days=39), p + timedelta(days=50)}
+    return set(fetes(annee))
+
+
+def texte_fete(jour: date) -> str | None:
+    """Phrase d'accueil si le jour ou le lendemain est férié (« 🎄 Veille de Noël : demain est férié. »)."""
+    demain, t = jour + timedelta(days=1), []
+    if f := fetes(jour.year).get(jour):
+        t.append(f"{f[0]} {f[1]} Aujourd'hui est férié." if f[1].endswith("!") else f"{f[0]} {f[1]} : aujourd'hui est férié.")
+    if f := fetes(demain.year).get(demain):
+        t.append(f"{f[0]} {f[2]} : demain est férié.")
+    return " ".join(t) or None
 
 
 def rouge_possible(j: date) -> bool:

@@ -2,6 +2,11 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 2.2.0-beta30
+
+- **Accueil** : les jours fériés français et leur veille sont annoncés sous le message d'accueil (« Veille de Noël », « Joyeux Noël ! »).
+- **En-tête sur téléphone** : il reste sur trois lignes quand la couleur du lendemain n'est pas encore annoncée (« à venir »).
+
 ## 2.2.0-beta29
 
 - **En-tête sur téléphone** : trois lignes alignées sur la largeur de l'écran au lieu de quatre.

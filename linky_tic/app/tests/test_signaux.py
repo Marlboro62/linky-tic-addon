@@ -70,6 +70,22 @@ def test_ecowatt_monecowatt():
         sg.lire_monecowatt("261208|n'importe quoi|", date(2026, 12, 8))
 
 
+def test_texte_des_jours_feries():
+    assert sg.texte_fete(date(2026, 12, 23)) is None
+    assert sg.texte_fete(date(2026, 12, 24)) == "🎄 Veille de Noël : demain est férié."
+    assert sg.texte_fete(date(2026, 12, 25)) == "🎄 Joyeux Noël ! Aujourd'hui est férié."
+    # La veille du jour de l'An regarde l'année suivante ; les fêtes mobiles suivent Pâques
+    assert sg.texte_fete(date(2026, 12, 31)) == "🎉 Veille du jour de l'An : demain est férié."
+    assert sg.texte_fete(date(2027, 1, 1)) == "🎉 Bonne année 2027 ! Aujourd'hui est férié."
+    assert sg.texte_fete(date(2027, 3, 29)) == "🐣 Lundi de Pâques : aujourd'hui est férié."
+    assert sg.texte_fete(date(2027, 5, 5)) == "🕊️ Veille de l'Ascension : demain est férié."
+    # Ascension le 7 mai 2043, veille du 8 mai : les deux phrases
+    assert sg.texte_fete(date(2043, 5, 7)) == ("🕊️ Jeudi de l'Ascension : aujourd'hui est férié. "
+                                               "🇫🇷 Veille du 8 mai, victoire de 1945 : demain est férié.")
+    # Deux fêtes le même jour (Ascension le 1er mai 2008) : un seul jour férié
+    assert len(sg.jours_feries(2027)) == 11 and len(sg.jours_feries(2008)) == 10
+
+
 def test_fin_de_saison_tempo():
     assert sg.paques(2027) == date(2027, 3, 28) and sg.paques(2026) == date(2026, 4, 5)
     f = sg.jours_feries(2027)

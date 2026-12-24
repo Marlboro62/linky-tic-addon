@@ -2,6 +2,11 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta30
+
+- **Inicio**: los festivos franceses y su víspera se anuncian debajo del saludo (« Veille de Noël », « Joyeux Noël ! »).
+- **Encabezado en el móvil**: se mantiene en tres líneas cuando el color del día siguiente aún no se ha anunciado (« à venir »).
+
 ## 2.2.0-beta29
 
 - **Encabezado en el móvil**: tres líneas alineadas al ancho de la pantalla en lugar de cuatro.

@@ -191,6 +191,7 @@ def application(service: Service) -> web.Application:
             "statistiques_jusqua": await service.base.lire_etat("statistiques_jusqua"),
             "journal": service.journal[-60:][::-1],
             "aujourd_hui": aujourd_hui(),
+            "fete": sg.texte_fete(aujourd_hui()),
             "lecture_seule": not req[ADMIN],
         }
         if not req[ADMIN]:  # journal et source (adresse du broker) : pour l'administrateur

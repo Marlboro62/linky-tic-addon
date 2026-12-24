@@ -2,6 +2,11 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta30
+
+- **Home page**: French public holidays and the day before them are announced under the greeting (« Veille de Noël », « Joyeux Noël ! »).
+- **Header on a phone**: it stays on three lines when tomorrow's colour has not been announced yet (« à venir »).
+
 ## 2.2.0-beta29
 
 - **Header on a phone**: three lines aligned to the screen width instead of four.
