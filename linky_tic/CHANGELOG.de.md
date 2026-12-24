@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta23
+
+- **Seite Appareils, freier Zeitraum**: Mit der Schaltfläche **Remettre à zéro** (Zurücksetzen) zählt er ab jetzt neu, ohne „Mon contrat“ oder „Année civile“ zu ändern. Nichts wird gelöscht: Sie können weiterhin Daten wählen oder es rückgängig machen.
+
 ## 2.2.0-beta22
 
 - **Seite Appareils**: Über eine Auswahlliste oberhalb der Diagramme wechseln Sie von einem Gerät zum anderen, ohne zur Tabelle zurückzukehren.

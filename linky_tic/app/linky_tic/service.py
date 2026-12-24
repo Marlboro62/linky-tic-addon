@@ -970,7 +970,7 @@ class Service:
         if c.get("prevue") and bornes_jour(date.fromisoformat(c["prevue"]))[0] <= fin:
             c["prevue"] = None
         await self.base.ecrire_etat(ap.COMPTEURS[quel], c)
-        self.noter(f"Appareils : compteur {'de l’année' if quel == 'annee' else 'du contrat'} remis à zéro au {fin.astimezone(PARIS):%d/%m/%Y %H:%M}, période précédente archivée")
+        self.noter(f"Appareils : compteur {({'annee': 'de l’année', 'libre': 'libre'}).get(quel, 'du contrat')} remis à zéro au {fin.astimezone(PARIS):%d/%m/%Y %H:%M}, période précédente archivée")
         return c
 
     async def tenir_compteur_appareils(self, quel: str = "contrat") -> dict[str, Any]:
@@ -1003,12 +1003,15 @@ class Service:
                                   "prochaine": ap.prochaine_remise(debut, c.get("annuel"), prevue), "periodes": c.get("periodes", [])}}
 
     async def regler_compteur_appareils(self, d: dict[str, Any]) -> None:
-        """Compteur du contrat : « regler » (départ et remise à zéro annuelle), « zero » (maintenant) ou « annuler » (la dernière remise à zéro)."""
-        action, auj = d.get("action"), aujourd_hui()
+        """Compteur du contrat : « regler » (départ et remise à zéro annuelle), « zero » (maintenant) ou « annuler » (la dernière remise à zéro).
+        Compteur libre (quel : « libre ») : « zero » et « annuler » seulement ; annuler la première remise à zéro le supprime."""
+        action, auj, quel = d.get("action"), aujourd_hui(), d.get("quel", "contrat")
+        if quel not in ("contrat", "libre") or (quel == "libre" and action == "regler"):
+            raise ValueError("Action inconnue pour ce compteur")
         if action in ("zero", "annuler"):
-            await self.tenir_compteur_appareils()
+            await self.tenir_compteur_appareils(quel)
         async with self._verrou_compteur:
-            c = await self.base.lire_etat("appareils_compteur") or {}
+            c = await self.base.lire_etat(ap.COMPTEURS[quel]) or {}
             if action == "zero":
                 heure = maintenant().replace(minute=0, second=0, microsecond=0)
                 if not c.get("depuis"):
@@ -1016,12 +1019,15 @@ class Service:
                 elif datetime.fromisoformat(c["depuis"]) >= heure:
                     raise ValueError("Le compteur vient déjà d'être remis à zéro : il repart à l'heure pile")
                 else:
-                    await self._clore_periode("contrat", c, heure, auto=False)
+                    await self._clore_periode(quel, c, heure, auto=False)
                     return
             elif action == "annuler":
-                if not c.get("periodes") or c["periodes"][0]["auto"]:
+                if quel == "libre" and c.get("depuis") and not c.get("periodes"):
+                    c = {}
+                elif not c.get("periodes") or c["periodes"][0]["auto"]:
                     raise ValueError("Aucune remise à zéro à annuler")
-                c = {**c, "depuis": c["periodes"][0]["debut"], "periodes": c["periodes"][1:]}
+                else:
+                    c = {**c, "depuis": c["periodes"][0]["debut"], "periodes": c["periodes"][1:]}
             elif action == "regler":
                 try:
                     depart = date.fromisoformat(str(d.get("depuis") or ""))
@@ -1038,7 +1044,7 @@ class Service:
                     c["depuis"] = bornes_jour(depart)[0].isoformat()
             else:
                 raise ValueError("Action inconnue")
-            await self.base.ecrire_etat("appareils_compteur", c)
+            await self.base.ecrire_etat(ap.COMPTEURS[quel], c)
 
     async def journee_appareil(self, id_: str, jour: date, estimer: bool = False) -> dict[str, Any]:
         """Une journée d'un appareil, heure par heure ; estimée seulement si la période affichée l'est aussi."""

@@ -1561,7 +1561,8 @@ $("#e-import").onclick = async () => {
 };
 
 /* ------------------------------------------------------------ appareils suivis par Home Assistant */
-const AP = { donnees: null, principal: null, annee: null, id: null, mode: localStorage.getItem("lt-ap-mode"), demande: 0 };
+const AP = { donnees: null, principal: null, annee: null, id: null, mode: localStorage.getItem("lt-ap-mode"), demande: 0,
+  libre: null, dates: false };  // période libre : son compteur, et l'affichage entre deux dates demandé à sa place
 const OFFRES_AP = { TEMPO: "Tempo", HC_HP: "HC/HP", BASE: "Base" };  // seule celle du compteur est chiffrée
 const kwhAp = (v) => nf(v, v > 0 && v < 0.1 ? 3 : 2);  // une petite lampe ne s'affiche pas à zéro
 const eurAp = (v) => (v > 0 && v < 0.005 ? "< 0,01 €" : eur(v));
@@ -1590,9 +1591,22 @@ function dessinerCompteur(c) {
   const on = AP.mode === "compteur", f = $("#f-ap-compteur").elements;
   document.querySelectorAll("#ap-mode button").forEach((b) => { b.classList.toggle("actif", b.dataset.mode === AP.mode); b.setAttribute("aria-pressed", String(b.dataset.mode === AP.mode)); });
   $("#ap-compteur").hidden = !on; $("#ap-dates").hidden = on;
-  $("#ap-zero").hidden = $("#ap-sql").hidden = !on || !c;
-  $("#ap-archives").hidden = !on || !c?.periodes.length;
-  if (!on) return;
+  $("#ap-zero").hidden = on && !c;
+  $("#ap-sql").hidden = !c;
+  $("#ap-archives").hidden = !c?.periodes.length;
+  if (c?.periodes.length) dessinerArchives($("#ap-archives"), c.periodes);
+  dessinerLibre(on ? null : c);
+  if (on) dessinerReglages(c, f);
+}
+/* Période libre : entre deux dates, ou depuis sa propre remise à zéro */
+function dessinerLibre(c) {
+  const el = $("#ap-libre"), lien = (id, texte, admin) => `<button type="button" class="ap-lien${admin ? " admin" : ""}" id="${id}">${texte}</button>`;
+  el.hidden = AP.mode !== "periode" || !AP.libre;
+  if (el.hidden) return;
+  el.innerHTML = c ? `<b>Compté depuis le ${dateHeureFr(c.depuis)}</b> · choisissez des dates pour revoir l'historique${c.periodes.length ? "" : ` · ${lien("ap-annuler", "Annuler la remise à zéro", true)}`}`
+    : `Entre deux dates · ${lien("ap-reprendre", `Revenir au compteur du ${dateHeureFr(AP.libre.depuis)}`)}`;
+}
+function dessinerReglages(c, f) {
   $("#ap-depuis").innerHTML = c
     ? `<b>Compté depuis le ${dateHeureFr(c.depuis)}</b>${c.prochaine ? ` · prochaine remise à zéro le ${dateHeureFr(c.prochaine)}` : ""}`
     : ETAT?.lecture_seule ? "Aucun compteur n'est réglé : un administrateur de Home Assistant peut le faire ici."
@@ -1602,7 +1616,6 @@ function dessinerCompteur(c) {
   f.annuel.value = c?.annuel || CONSO.debut;
   f.annuel.disabled = !f.chaque_annee.checked;
   if (!c) $("#ap-reglages").open = true;
-  if (c?.periodes.length) dessinerArchives($("#ap-archives"), c.periodes);
 }
 function dessinerArchives(el, periodes) {
   const table = (p) => `<div class="tableau-defile"><table><thead><tr><th>Appareil</th><th>kWh</th>${entetesTarifs(p.offre)}</tr></thead><tbody>`
@@ -1610,6 +1623,14 @@ function dessinerArchives(el, periodes) {
   el.innerHTML = "<h2>Périodes précédentes</h2>" + periodes.map((p) => `<details class="pli"><summary><span>Du ${dateHeureFr(p.debut)} au ${dateHeureFr(p.fin)}</span><small>${p.auto ? "remise à zéro automatique" : "remise à zéro à la main"}</small><svg class="ic" aria-hidden="true"><use href="#i-bas"/></svg></summary>${p.appareils.length ? table(p) : "<p>Aucune consommation sur cette période.</p>"}</details>`).join("")
     + (periodes[0].auto ? "" : `<div class="barre-outils admin"><button type="button" class="secondaire" id="ap-annuler">Annuler la dernière remise à zéro</button></div>`)
     + `<p class="note">Ces bilans sont dans la base de l'add-on, donc dans vos sauvegardes SQL et celles de Home Assistant.</p>`;
+}
+async function reglerLibre(action) {
+  try {
+    const r = await api("api/appareils/compteur", postJson({ quel: "libre", action }));
+    AP.demande++;
+    AP.libre = r.compteur; AP.dates = false;
+    await (r.compteur ? afficherAppareils(r) : appareils());
+  } catch (e) { alert(e.message); }
 }
 async function reglerCompteur(corps, message) {
   const msg = $("#ap-compteur-msg");
@@ -1657,7 +1678,10 @@ async function appareils() {
     if (AP.mode !== "periode") r = await api("api/appareils/compteur");
     if (n !== AP.demande) return;  // un autre affichage a été demandé entre-temps
     if (!AP.mode) AP.mode = r.compteur ? "compteur" : "periode";  // première visite : le compteur s'il est réglé
-    if (AP.mode === "periode") { dessinerCompteur(null); r = await api(`api/appareils?debut=${$("#ap-debut").value}&fin=${$("#ap-fin").value}`); }
+    if (AP.mode === "periode") {
+      if (!AP.dates) { r = await api("api/appareils/compteur?quel=libre"); if (n !== AP.demande) return; AP.libre = r.compteur; }
+      if (AP.dates || !AP.libre) { dessinerCompteur(null); r = await api(`api/appareils?debut=${$("#ap-debut").value}&fin=${$("#ap-fin").value}`); }
+    }
     if (n !== AP.demande) return;
   } catch (e) {
     if (n !== AP.demande) return;
@@ -1669,7 +1693,7 @@ async function appareils() {
   if (AP.mode === "compteur" && n === AP.demande) await compteurAnnee(n);
 }
 async function afficherAppareils(r) {
-  dessinerCompteur(r.compteur);
+  dessinerCompteur(r.compteur || null);
   if (!r.appareils) {  // compteur pas encore réglé
     AP.principal = null; AP.donnees = AP.annee; $("#ap-detail").hidden = true; $("#ap-liste").innerHTML = "";
     return;
@@ -1783,13 +1807,13 @@ function appareilsCsv(r) {
 }
 $("#ap-charger").onclick = async (ev) => {
   const b = ev.currentTarget;
-  b.disabled = true; b.textContent = "Lecture…";
+  b.disabled = true; b.textContent = "Lecture…"; AP.dates = true;
   try { await appareils(); } finally { b.disabled = false; b.textContent = "Afficher"; }
 };
 $("#ap-csv").onclick = () => appareilsCsv(AP.principal);
 $("#ap-annee-csv").onclick = () => appareilsCsv(AP.annee);
 document.querySelectorAll("#ap-mode button").forEach((b) => (b.onclick = () => {
-  AP.mode = b.dataset.mode; localStorage.setItem("lt-ap-mode", AP.mode);
+  AP.mode = b.dataset.mode; localStorage.setItem("lt-ap-mode", AP.mode); AP.dates = false;
   document.querySelectorAll("#ap-mode button").forEach((x) => x.classList.toggle("actif", x === b));
   appareils();
 }));
@@ -1801,11 +1825,21 @@ $("#f-ap-compteur").onsubmit = (ev) => {
 };
 $("#ap-zero").onclick = async (ev) => {
   const b = ev.currentTarget;
+  if (AP.mode === "periode") {
+    if (!confirm("Remettre à zéro la période libre ?\n\nElle comptera à partir de maintenant. Rien n'est effacé : vous pourrez toujours choisir des dates, et « Mon contrat » et « Année civile » ne changent pas.")) return;
+    b.disabled = true;
+    try { await reglerLibre("zero"); } finally { b.disabled = false; }
+    return;
+  }
   if (!confirm("Remettre à zéro le compteur de tous les appareils ?\n\nLe bilan de la période est gardé dans « Périodes précédentes », et rien n'est effacé dans Home Assistant. Pour garder aussi une copie sur votre PC, annulez et cliquez d'abord sur « Sauvegarde SQL ».")) return;
   b.disabled = true;
   try { await reglerCompteur({ action: "zero" }, "Remis à zéro."); } finally { b.disabled = false; }
 };
-$("#ap-archives").onclick = (ev) => { if (ev.target.closest("#ap-annuler") && confirm("Annuler la dernière remise à zéro ? Le compteur reprendra là où il en était.")) reglerCompteur({ action: "annuler" }, "Remise à zéro annulée."); };
+for (const el of ["#ap-archives", "#ap-libre"]) $(el).onclick = (ev) => {
+  if (ev.target.closest("#ap-reprendre")) { AP.dates = false; appareils(); return; }
+  if (!ev.target.closest("#ap-annuler") || !confirm("Annuler la dernière remise à zéro ? Le compteur reprendra là où il en était.")) return;
+  if (AP.mode === "periode") reglerLibre("annuler"); else reglerCompteur({ action: "annuler" }, "Remise à zéro annulée.");
+};
 for (const [el, cle] of [["#ap-liste", "principal"], ["#ap-annee-liste", "annee"]]) $(el).onclick = (ev) => {
   const b = ev.target.closest("[data-ap]");
   if (!b) return;

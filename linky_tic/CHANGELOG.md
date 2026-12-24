@@ -2,6 +2,10 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 2.2.0-beta23
+
+- **Page Appareils, période libre** : un bouton **Remettre à zéro** la fait repartir de maintenant, sans toucher à « Mon contrat » ni à « Année civile ». Rien n'est effacé : vous pouvez toujours choisir des dates, ou annuler.
+
 ## 2.2.0-beta22
 
 - **Page Appareils** : une liste déroulante, au-dessus des graphiques, permet de passer d'un appareil à l'autre sans remonter au tableau.

@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta23
+
+- **Appareils page, free period**: a **Remettre à zéro** (reset) button makes it start again from now, without touching “Mon contrat” or “Année civile”. Nothing is deleted: you can still pick dates, or undo.
+
 ## 2.2.0-beta22
 
 - **Appareils page**: a drop-down list above the charts lets you switch from one appliance to another without going back up to the table.

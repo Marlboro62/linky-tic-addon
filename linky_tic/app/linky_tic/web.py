@@ -534,7 +534,7 @@ def application(service: Service) -> web.Application:
         return await _lire_appareils(service.appareils(debut, fin))
 
     async def appareils_compteur(req: web.Request) -> web.Response:
-        """Compteur du contrat, ou de l'année civile (?quel=annee)."""
+        """Compteur du contrat, de l'année civile (?quel=annee) ou de la période libre (?quel=libre)."""
         quel = req.query.get("quel", "contrat")
         if quel not in COMPTEURS:
             raise web.HTTPBadRequest(text="Compteur inconnu")
@@ -553,7 +553,7 @@ def application(service: Service) -> web.Application:
                 await service.regler_compteur_appareils(d)
             except ValueError as e:
                 raise web.HTTPBadRequest(text=str(e)) from None
-            return await service.compteur_appareils()
+            return await service.compteur_appareils(d.get("quel", "contrat"))
         return await _lire_appareils(regler())
 
     async def appareils_journee(req: web.Request) -> web.Response:

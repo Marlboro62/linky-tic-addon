@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta23
+
+- **Página Appareils, período libre**: un botón **Remettre à zéro** (poner a cero) lo reinicia desde ahora, sin tocar «Mon contrat» ni «Année civile». No se borra nada: puedes seguir eligiendo fechas o deshacerlo.
+
 ## 2.2.0-beta22
 
 - **Página Appareils**: una lista desplegable encima de los gráficos permite pasar de un aparato a otro sin volver a la tabla.

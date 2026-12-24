@@ -146,6 +146,22 @@ def test_compteur_des_appareils(monkeypatch):
             for faux in ({"action": "regler", "depuis": ""}, {"action": "regler", "depuis": "2001-01-01"}, {"action": "x"},
                          {"action": "regler", "depuis": depart.isoformat(), "annuel": "32/1"}):
                 assert await regler(**faux) == 400
+            # Période libre : sa propre remise à zéro, sans toucher aux deux autres
+            avant, vraie = s.base.etat["appareils_compteur"], heure[0]
+            heure[0] -= timedelta(days=1)  # la démo n'a pas de données après maintenant
+            assert await (await c.get(url + "?quel=libre")).json() == {"compteur": None}
+            assert await regler(quel="libre", action="annuler") == 400 and await regler(quel="annee", action="zero") == 400
+            assert await regler(quel="libre", action="regler", depuis=depart.isoformat()) == 400
+            r = await regler(quel="libre", action="zero")
+            debut = heure[0].replace(minute=0)
+            assert datetime.fromisoformat(r["compteur"]["depuis"]) == debut and cumulus(r) == 0 and r["compteur"]["periodes"] == []
+            heure[0] = vraie
+            r = await regler(quel="libre", action="zero")
+            assert len(r["compteur"]["periodes"]) == 1 and cumulus(r["compteur"]["periodes"][0]) > 0
+            r = await regler(quel="libre", action="annuler")
+            assert datetime.fromisoformat(r["compteur"]["depuis"]) == debut and cumulus(r) > 0
+            assert await regler(quel="libre", action="annuler") == {"compteur": None}  # retour aux dates
+            assert s.base.etat["appareils_compteur"] == avant and not s.base.etat.get("appareils_annee")
             # Anniversaire demain : la remise à zéro attend minuit et quart, et ne se fait qu'une fois
             demain = auj + timedelta(days=1)
             r = await regler(action="regler", depuis=depart.isoformat(), annuel=f"{demain.day}/{demain.month}")
