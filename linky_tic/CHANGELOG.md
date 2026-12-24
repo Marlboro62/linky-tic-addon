@@ -2,6 +2,11 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 2.2.0-beta27
+
+- **Page Appareils réorganisée** : trois onglets (Mon contrat, Année civile, Période libre), la liste des appareils à côté du graphique, et le tableau complet à déplier.
+- **Graphique des appareils** : par mois sur une longue période, puis les jours d'un mois, puis les heures d'un jour ; en kWh ou en euros.
+
 ## 2.2.0-beta26
 
 - **Page Appareils sur téléphone** : les tableaux tiennent dans l'écran, avec une couleur Tempo par ligne.

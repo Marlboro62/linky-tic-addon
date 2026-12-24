@@ -2,6 +2,11 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta27
+
+- **Página Appareils reorganizada**: tres pestañas (contrato, año natural, período libre), la lista de aparatos junto al gráfico y la tabla completa desplegable.
+- **Gráfico de los aparatos**: por mes en un período largo, luego los días de un mes y después las horas de un día; en kWh o en euros.
+
 ## 2.2.0-beta26
 
 - **Página Appareils en el móvil**: las tablas caben en la pantalla, con un color Tempo por línea.

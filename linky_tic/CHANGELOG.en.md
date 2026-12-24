@@ -2,6 +2,11 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta27
+
+- **Appareils page reorganised**: three tabs (contract, calendar year, free period), the appliance list next to the chart, and the full table in a foldable section.
+- **Appliance chart**: by month over a long period, then the days of a month, then the hours of a day; in kWh or in euros.
+
 ## 2.2.0-beta26
 
 - **Appareils page on a phone**: the tables fit the screen, with one Tempo colour per line.

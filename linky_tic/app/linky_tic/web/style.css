@@ -436,10 +436,23 @@ body.lecture-seule .admin { display: none !important; }
 @media (max-width: 700px) {  /* tout le tableau tient dans un téléphone : une couleur par ligne, noms sur deux lignes */
   .ap-couleurs > span { display: block; margin: 0; } .ap-part { display: none; }
   #appareils .tableau-defile :is(th, td) { padding: 6px 4px; font-size: 13px; } #appareils .tableau-defile th { font-size: 11px; white-space: normal; }
-  #appareils .tableau-defile .ap-lien, #ap-jours td:first-child, #ap-archives td:first-child, #ap-annee-archives td:first-child { white-space: normal; overflow-wrap: anywhere; }
+  #appareils .tableau-defile .ap-lien, #ap-jours td:first-child, #ap-archives td:first-child { white-space: normal; overflow-wrap: anywhere; }
 }
 #ap-dates { display: contents; } #ap-dates[hidden] { display: none; }
-#ap-archives, #ap-annee, #ap-annee-archives { margin: 16px 0; }
+#ap-archives, #ap-complet { margin: 16px 0; }
+#ap-vue { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: 16px; align-items: start; margin-top: 16px; } #ap-vue[hidden] { display: none; }
+#ap-vue > * { min-width: 0; margin: 0; } #ap-vue:has(> #ap-detail[hidden]) { grid-template-columns: minmax(0, 1fr); }
+.ap-classement { max-height: 860px; overflow-y: auto; margin: 0 -8px; } #ap-voir-tout, #ap-retour { display: none; }
+.ap-item, .ap-item:hover { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 10px; width: 100%; padding: 9px 8px; background: none; border: 0; border-radius: 10px; box-shadow: none; color: var(--texte); font: inherit; text-align: left; cursor: pointer; }
+.ap-item:hover { background: var(--voile); } .ap-item[aria-pressed="true"] { background: var(--accent-doux); } .ap-item[aria-pressed="true"] .ap-nom { font-weight: 700; color: var(--accent); }
+.ap-nom { overflow-wrap: anywhere; } .ap-item small { grid-column: 1 / -1; color: var(--doux); }
+.ap-jauge { grid-column: 1 / -1; display: flex; height: 7px; border-radius: 4px; overflow: hidden; background: var(--voile); }
+.ap-choix-2 { display: inline-flex; border: 1px solid var(--bord); border-radius: 10px; overflow: hidden; } .ap-choix-2[hidden] { display: none; }
+.ap-choix-2 button { border: 0; border-radius: 0; box-shadow: none; background: none; color: var(--doux); } .ap-choix-2 button[aria-pressed="true"] { background: var(--accent-doux); color: var(--accent); font-weight: 700; }
+@media (max-width: 1100px) {  /* une colonne : les huit premiers appareils, puis le détail */
+  #ap-vue { grid-template-columns: minmax(0, 1fr); } #ap-retour { display: inline-block; } .ap-classement { max-height: none; }
+  #ap-liste:not(.tout) .ap-item:nth-child(n+9) { display: none; } #ap-liste:not(.tout) #ap-voir-tout { display: block; width: 100%; margin-top: 8px; }
+}
 #ap-detail > .carte + .carte { margin-top: 16px; }
 .ap-etats > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; padding: 9px 0; border-bottom: 1px solid var(--bord); }
 @media (max-width: 600px) { #ap-tuiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

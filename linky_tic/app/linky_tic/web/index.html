@@ -222,12 +222,12 @@
 
   <section id="appareils" class="onglet">
     <div class="bascule" id="ap-mode">
-      <button type="button" data-mode="compteur">Compteur</button>
+      <button type="button" data-mode="compteur">Mon contrat</button>
+      <button type="button" data-mode="annee">Année civile</button>
       <button type="button" data-mode="periode">Période libre</button>
     </div>
     <div class="carte">
       <div id="ap-compteur" hidden>
-        <h2>Mon contrat</h2>
         <p id="ap-depuis"></p>
         <details class="pli admin" id="ap-reglages"><summary><span>Réglages du compteur</span><small>date de départ, remise à zéro annuelle</small><svg class="ic" aria-hidden="true"><use href="#i-bas"/></svg></summary>
           <form id="f-ap-compteur" class="barre-outils">
@@ -238,6 +238,7 @@
           <p class="note">Une date passée : le compteur reprend l'historique de Home Assistant depuis ce jour. Une date à venir, comme le 1er janvier : il se remettra à zéro ce jour-là. Pour suivre votre contrat, indiquez sa date anniversaire.</p>
         </details>
       </div>
+      <p id="ap-annee" hidden></p>
       <p id="ap-libre" hidden></p>
       <div class="barre-outils">
         <span id="ap-dates"><label>Du <input type="date" id="ap-debut"></label>
@@ -248,37 +249,38 @@
         <button id="ap-sql" type="button" class="secondaire admin" aria-expanded="false" aria-controls="ap-sauver" hidden>Sauvegarde SQL</button>
       </div>
       <div id="ap-sauver" class="admin" hidden></div>
-      <div id="ap-liste"><p class="note">Lecture des compteurs de Home Assistant…</p></div>
     </div>
-    <div class="carte" id="ap-archives" hidden></div>
-    <div id="ap-annee" hidden>
-      <div class="carte">
-        <h2>Année civile</h2>
-        <p id="ap-annee-depuis"></p>
-        <div class="barre-outils"><button id="ap-annee-csv" class="secondaire" disabled>Exporter en CSV</button></div>
-        <div id="ap-annee-liste"></div>
-      </div>
-      <div class="carte" id="ap-annee-archives" hidden></div>
-    </div>
-    <div id="ap-detail" hidden>
-      <div class="carte">
-        <div class="entete-carte"><h2><select id="ap-choix" aria-label="Appareil affiché"></select></h2><span class="note" id="ap-periode"></span></div>
-        <div id="ap-tuiles" class="tuiles"></div>
-        <div id="ap-couleurs" class="tableau-defile"></div>
-        <div id="ap-graphe" class="graphe"></div>
-        <p class="note">Cliquez sur un jour pour le voir heure par heure.</p>
-        <details class="pli"><summary><span>Tableau détaillé</span><small>un jour par ligne</small><svg class="ic" aria-hidden="true"><use href="#i-bas"/></svg></summary><div class="tableau-defile"><table id="ap-jours"></table></div></details>
-      </div>
-      <div class="carte">
-        <div class="barre-outils">
-          <button id="ap-prec" class="secondaire" aria-label="Jour précédent">‹</button>
-          <input type="date" id="ap-jour" aria-label="Jour affiché">
-          <button id="ap-suiv" class="secondaire" aria-label="Jour suivant">›</button>
-          <span id="ap-jour-resume"></span>
+    <div id="ap-vue">
+      <div class="carte" id="ap-liste"><p class="note">Lecture des compteurs de Home Assistant…</p></div>
+      <div id="ap-detail" hidden>
+        <div class="carte">
+          <button type="button" class="ap-lien" id="ap-retour">‹ Retour à la liste</button>
+          <div class="entete-carte"><h2><select id="ap-choix" aria-label="Appareil affiché"></select></h2><span class="note" id="ap-periode"></span></div>
+          <div id="ap-tuiles" class="tuiles"></div>
+          <div class="barre-outils" id="ap-reglage-graphe">
+            <button type="button" class="secondaire" id="ap-tout" hidden>‹ Toute la période</button>
+            <span class="ap-choix-2" data-reglage="unite"><button type="button" data-val="kwh">kWh</button><button type="button" data-val="eur">€</button></span>
+            <span class="ap-choix-2" data-reglage="pas"><button type="button" data-val="jour">Par jour</button><button type="button" data-val="mois">Par mois</button></span>
+            <b id="ap-graphe-titre"></b>
+          </div>
+          <div id="ap-graphe" class="graphe"></div>
+          <p class="note" id="ap-legende"></p>
+          <div id="ap-couleurs" class="tableau-defile"></div>
+          <details class="pli"><summary><span>Tableau détaillé</span><small>un jour par ligne</small><svg class="ic" aria-hidden="true"><use href="#i-bas"/></svg></summary><div class="tableau-defile"><table id="ap-jours"></table></div></details>
         </div>
-        <div id="ap-heures" class="graphe"></div>
+        <div class="carte">
+          <div class="barre-outils">
+            <button id="ap-prec" class="secondaire" aria-label="Jour précédent">‹</button>
+            <input type="date" id="ap-jour" aria-label="Jour affiché">
+            <button id="ap-suiv" class="secondaire" aria-label="Jour suivant">›</button>
+            <span id="ap-jour-resume"></span>
+          </div>
+          <div id="ap-heures" class="graphe"></div>
+        </div>
       </div>
     </div>
+    <details class="carte pli" id="ap-complet" hidden><summary><span>Tous les appareils en tableau</span><small>kWh et coût en heures creuses et pleines</small><svg class="ic" aria-hidden="true"><use href="#i-bas"/></svg></summary><div id="ap-table"></div></details>
+    <div class="carte" id="ap-archives" hidden></div>
   </section>
 
   <section id="logement" class="onglet">

@@ -31,6 +31,7 @@ def test_nuit_avant_un_jour_rouge_facturee_en_bleu():
     assert mardi["detail"] == {"BLEU": {"HC": 2.0}} and mardi["complet"]
     assert mercredi["detail"] == {"BLEU": {"HC": 1.0}, "ROUGE": {"HP": 1.0}} and not mercredi["complet"]
     assert (mercredi["hc_cout"], mercredi["hp_cout"], mercredi["cout"]) == (0.13, 0.73, 0.86)
+    assert mercredi["detail_cout"] == {"BLEU": {"HC": 0.13}, "ROUGE": {"HP": 0.73}}
     assert (r["total_kwh"], r["hc_kwh"], r["hp_kwh"]) == (4.0, 3.0, 1.0)
     assert (r["hc_cout"], r["hp_cout"], r["cout"]) == (0.39, 0.73, 1.12)
     assert r["couleurs"] == {"BLEU": {"hc_kwh": 3.0, "hc_cout": 0.39, "hp_kwh": 0.0, "hp_cout": 0.0},

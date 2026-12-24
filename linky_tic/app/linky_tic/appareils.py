@@ -135,6 +135,11 @@ def _par_couleur(c: dict[str, Any]) -> dict[str, dict[str, float | None]]:
             for couleur, couts in c["couts_couleur"].items()}
 
 
+def _detail_cout(c: dict[str, Any]) -> dict[str, dict[str, float | None]]:
+    """Même forme que « detail », en euros : le graphique s'affiche en kWh ou en coût."""
+    return {k: {t: None if (v := c["couts_couleur"][k][t]) is None else round(v, 4) for t in d} for k, d in c["detail"].items()}
+
+
 def par_jour(ctx: Contexte, heures: Iterable[tuple[datetime, float]], debut: date, fin: date, aujourd_hui: date) -> dict[str, Any]:
     """Total de la période, et une ligne par jour (minuit à minuit, comme la page « Jours »)."""
     total, jours = _vide(), {debut + timedelta(days=i): _vide() for i in range((fin - debut).days + 1)}
@@ -153,7 +158,7 @@ def par_jour(ctx: Contexte, heures: Iterable[tuple[datetime, float]], debut: dat
         for couleur, couts in c["couts_couleur"].items():
             _additionner(total["couts_couleur"].setdefault(couleur, {"HC": 0.0, "HP": 0.0}), couts)
     return {**_arrondir(total), "couleurs": _par_couleur(total), "jours": [
-        {"jour": j, "couleur": ctx.couleurs.get(j), "complet": j < aujourd_hui, **_arrondir(c)} for j, c in jours.items()]}
+        {"jour": j, "couleur": ctx.couleurs.get(j), "complet": j < aujourd_hui, **_arrondir(c), "detail_cout": _detail_cout(c)} for j, c in jours.items()]}
 
 
 def par_heure(ctx: Contexte, heures: Iterable[tuple[datetime, float]]) -> list[dict[str, Any]]:

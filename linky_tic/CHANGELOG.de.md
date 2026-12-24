@@ -2,6 +2,11 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta27
+
+- **Seite Appareils neu geordnet**: drei Reiter (Vertrag, Kalenderjahr, freier Zeitraum), die Geräteliste neben dem Diagramm und die vollständige Tabelle zum Aufklappen.
+- **Gerätediagramm**: über einen langen Zeitraum nach Monaten, dann die Tage eines Monats, dann die Stunden eines Tages; in kWh oder in Euro.
+
 ## 2.2.0-beta26
 
 - **Seite Appareils auf dem Handy**: Die Tabellen passen auf den Bildschirm, mit einer Tempo-Farbe pro Zeile.
