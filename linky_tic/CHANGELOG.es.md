@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta31
+
+- **Página Appareils**: la lista desplegable muestra los aparatos por orden alfabético.
+
 ## 2.2.0-beta30
 
 - **Inicio**: los festivos franceses y su víspera se anuncian debajo del saludo (« Veille de Noël », « Joyeux Noël ! »).

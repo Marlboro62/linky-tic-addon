@@ -1740,7 +1740,7 @@ async function choisirAppareil(id) {
   });
   $("#ap-detail").hidden = false;
   // Tous les appareils du tableau affiché, ceux qui n'ont rien consommé à la fin
-  const options = (l) => l.map((x) => `<option value="${esc(x.id)}">${esc(x.nom)}</option>`).join("");
+  const options = (l) => [...l].sort((a, b) => a.nom.localeCompare(b.nom, "fr", { numeric: true })).map((x) => `<option value="${esc(x.id)}">${esc(x.nom)}</option>`).join("");
   const muets = r.appareils.filter((x) => !aConsomme(x));
   $("#ap-choix").innerHTML = options(r.appareils.filter(aConsomme)) + (muets.length ? `<optgroup label="Rien consommé sur la période">${options(muets)}</optgroup>` : "");
   $("#ap-choix").value = id;

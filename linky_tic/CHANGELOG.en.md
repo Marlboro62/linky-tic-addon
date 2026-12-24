@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta31
+
+- **Appareils page**: the drop-down list shows the appliances in alphabetical order.
+
 ## 2.2.0-beta30
 
 - **Home page**: French public holidays and the day before them are announced under the greeting (« Veille de Noël », « Joyeux Noël ! »).

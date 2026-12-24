@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta31
+
+- **Seite Appareils**: Die Auswahlliste zeigt die Geräte in alphabetischer Reihenfolge.
+
 ## 2.2.0-beta30
 
 - **Startseite**: Französische Feiertage und ihr Vortag werden unter der Begrüßung angezeigt (« Veille de Noël », « Joyeux Noël ! »).

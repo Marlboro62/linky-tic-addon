@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 **Русский** · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta31
+
+- **Страница Appareils**: в раскрывающемся списке приборы идут по алфавиту.
+
 ## 2.2.0-beta30
 
 - **Главная страница**: под приветствием сообщается о праздничных днях Франции и о дне накануне (« Veille de Noël », « Joyeux Noël ! »).
