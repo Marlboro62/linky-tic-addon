@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta28
+
+- **Gráfico de los aparatos**: las fechas también se muestran a partir de 40 días.
+
 ## 2.2.0-beta27
 
 - **Página Appareils reorganizada**: tres pestañas (contrato, año natural, período libre), la lista de aparatos junto al gráfico y la tabla completa desplegable.

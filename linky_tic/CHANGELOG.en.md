@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta28
+
+- **Appliance chart**: dates are now shown beyond 40 days too.
+
 ## 2.2.0-beta27
 
 - **Appareils page reorganised**: three tabs (contract, calendar year, free period), the appliance list next to the chart, and the full table in a foldable section.

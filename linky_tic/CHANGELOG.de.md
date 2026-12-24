@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta28
+
+- **Gerätediagramm**: Das Datum wird jetzt auch bei mehr als 40 Tagen angezeigt.
+
 ## 2.2.0-beta27
 
 - **Seite Appareils neu geordnet**: drei Reiter (Vertrag, Kalenderjahr, freier Zeitraum), die Geräteliste neben dem Diagramm und die vollständige Tabelle zum Aufklappen.

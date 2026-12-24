@@ -435,7 +435,7 @@ body.lecture-seule .admin { display: none !important; }
 #ap-couleurs { margin: 14px 0; }
 @media (max-width: 700px) {  /* tout le tableau tient dans un téléphone : une couleur par ligne, noms sur deux lignes */
   .ap-couleurs > span { display: block; margin: 0; } .ap-part { display: none; }
-  #appareils .tableau-defile :is(th, td) { padding: 6px 4px; font-size: 13px; } #appareils .tableau-defile th { font-size: 11px; white-space: normal; }
+  #appareils .tableau-defile :is(th, td) { padding: 6px 4px; font-size: 13px; } #appareils .tableau-defile th { font-size: 11px; white-space: normal; } #appareils #ap-jours :is(th, td) { padding: 6px 2px; } #appareils #ap-jours td:first-child { overflow-wrap: normal; }
   #appareils .tableau-defile .ap-lien, #ap-jours td:first-child, #ap-archives td:first-child { white-space: normal; overflow-wrap: anywhere; }
 }
 #ap-dates { display: contents; } #ap-dates[hidden] { display: none; }

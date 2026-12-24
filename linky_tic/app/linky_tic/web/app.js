@@ -63,7 +63,8 @@ function barresEmpilees(el, jours, { hauteur, fin = false, bulle: suite, texte, 
     // Jour en cours entouré ; liseré de la couleur Tempo du jour sous la barre
     if (auj && j.total_kwh) s += `<rect x="${x - 2}" y="${y - 2}" width="${lb + 4}" height="${H - b - y + 4}" rx="3" fill="none" stroke="var(--accent)" stroke-width="2" pointer-events="none"/>`;
     if (j.couleur && !horsTempo()) s += `<rect x="${x}" y="${H - b + 4}" width="${lb}" height="4" rx="2" fill="${VAR(j.couleur, "HP")}"/>`;
-    if (jours.length <= 40 && (jours.length - 1 - i) % pasDates === 0) s += `<text x="${x + lb / 2 + 17 > W ? W : x + lb / 2}" y="${H - 5}" text-anchor="${x + lb / 2 + 17 > W ? "end" : "middle"}"${auj ? ' style="fill:var(--accent);font-weight:700"' : ""}>${etiquette ? etiquette(j) : jourFr(j.jour, { day: "2-digit", month: "2-digit" })}</text>`;
+    const colle = fin && i < jours.length - 1 && x + lb / 2 > W - 58;  // chevaucherait la dernière date, calée à droite
+    if ((fin || jours.length <= 40) && (jours.length - 1 - i) % pasDates === 0 && !colle) s += `<text x="${x + lb / 2 + 17 > W ? W : x + lb / 2}" y="${H - 5}" text-anchor="${x + lb / 2 + 17 > W ? "end" : "middle"}"${auj ? ' style="fill:var(--accent);font-weight:700"' : ""}>${etiquette ? etiquette(j) : jourFr(j.jour, { day: "2-digit", month: "2-digit" })}</text>`;
     textes[i] = texte ? texte(i) : `<b>${jourFr(j.jour, { weekday: "long", day: "numeric", month: "long" })}</b>${j.couleur ? ` · <span class="t-${j.couleur.toLowerCase()}">${LIB[j.couleur]}</span>` : ""}<br>`
       + `Total ${nf(j.total_kwh, 2)} kWh${ETAT?.option === "BASE" ? "" : ` · HC ${nf(j.hc_kwh, 2)} · HP ${nf(j.hp_kwh, 2)}`}${suite ? suite(j) : `<br>Coût ${eur(j.cout)}`}`
       + (j.complet ? "" : "<br><i>journée incomplète</i>");
@@ -1755,7 +1756,7 @@ async function choisirAppareil(id) {
   }).join("") + "</tbody></table>" : "";
   dessinerGraphe(a, r);
   const T = !horsTempo();
-  $("#ap-jours").innerHTML = `<thead><tr><th>Jour</th>${T ? "<th>Couleur</th>" : ""}<th>kWh</th>${entetesTarifs(r.offre)}</tr></thead><tbody>`
+  $("#ap-jours").innerHTML = `<thead><tr><th>Jour</th>${T ? "<th><span class=\"ap-part\">Couleur</span></th>" : ""}<th>kWh</th>${entetesTarifs(r.offre)}</tr></thead><tbody>`
     + a.jours.slice().reverse().map((j) => `<tr><td>${jourFr(j.jour)}${j.complet ? "" : " *"}</td>${T ? `<td>${j.couleur ? `<i class="puce ${j.couleur}" title="${LIB[j.couleur]}"></i><span class="ap-part">${LIB[j.couleur]}</span>` : "—"}</td>` : ""}<td>${kwhAp(j.total_kwh)}${j.ecarte_kwh ? ` <span title="${noteEcarte(j.ecarte_kwh)}">⚠️</span>` : ""}</td>`
       + `${cellulesTarifs(j, r.offre)}</tr>`).join("") + "</tbody>";
   const jour = $("#ap-jour").value;
