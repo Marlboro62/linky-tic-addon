@@ -431,6 +431,8 @@ body.lecture-seule .admin { display: none !important; }
 .ap-choisi td { background: var(--voile); } .ap-choisi .ap-lien { font-weight: 700; }
 #ap-choix { max-width: 100%; font-weight: 700; }
 .ap-cout { display: block; color: var(--doux); font-size: 12px; white-space: nowrap; }
+.ap-couleurs > span { margin-left: 8px; } .ap-couleurs .puce { width: 8px; height: 8px; margin-right: 4px; box-shadow: 0 0 0 1px var(--bord); }
+#ap-couleurs { margin: 14px 0; }
 #ap-dates { display: contents; } #ap-dates[hidden] { display: none; }
 #ap-archives, #ap-annee, #ap-annee-archives { margin: 16px 0; }
 #ap-detail > .carte + .carte { margin-top: 16px; }

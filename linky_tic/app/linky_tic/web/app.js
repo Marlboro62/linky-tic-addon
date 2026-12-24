@@ -1573,7 +1573,15 @@ const etatAppareil = (a) => (a.joignable === false ? "⚠️ Ne répond pas"
 // kWh et coût en heures creuses puis pleines (rien en Base, à tarif unique), et coût total
 const aConsomme = (a) => a.total_kwh >= (a.estime ? 0.001 : 0.005) || a.ecarte_kwh > 0;
 const deuxTarifs = (offre) => offre !== "BASE";
-const cellulesTarifs = (a, offre) => (deuxTarifs(offre) ? [["hc_kwh", "hc_cout"], ["hp_kwh", "hp_cout"]].map(([k, c]) => `<td>${kwhAp(a[k])} kWh<span class="ap-cout">${eurAp(a[c])}</span></td>`).join("") : "") + `<td><b>${eurAp(a.cout)}</b></td>`;
+// Tempo : coût de chaque couleur sous le total ; absent des bilans archivés avant la bêta 25
+const COULEURS_AP = ["BLEU", "BLANC", "ROUGE"];
+const couleursAp = (a, k) => COULEURS_AP.filter((c) => a.couleurs?.[c]?.[k] > 0);
+const coutsCouleur = (a, k, c, offre) => {
+  const l = offre === "TEMPO" ? couleursAp(a, k) : [];
+  const detail = l.map((x) => `<span title="${LIB[x]} : ${kwhAp(a.couleurs[x][k])} kWh"><i class="puce ${x}"></i>${eurAp(a.couleurs[x][c])}</span>`).join("");
+  return (l.length === 1 ? "" : `<span class="ap-cout">${eurAp(a[c])}</span>`) + (detail ? `<span class="ap-cout ap-couleurs">${detail}</span>` : "");
+};
+const cellulesTarifs = (a, offre) => (deuxTarifs(offre) ? [["hc_kwh", "hc_cout"], ["hp_kwh", "hp_cout"]].map(([k, c]) => `<td>${kwhAp(a[k])} kWh${coutsCouleur(a, k, c, offre)}</td>`).join("") : "") + `<td><b>${eurAp(a.cout)}</b></td>`;
 const entetesTarifs = (offre) => (deuxTarifs(offre) ? "<th>Heures creuses</th><th>Heures pleines</th>" : "") + `<th>Coût<br><small>${OFFRES_AP[offre]}</small></th>`;
 const bulleCout = (a, offre) => `${eurAp(a.cout)}${deuxTarifs(offre) && a.hc_kwh && a.hp_kwh ? ` (HC ${eurAp(a.hc_cout)} · HP ${eurAp(a.hp_cout)})` : ""}`;
 // Bilans archivés par les bêtas 19 et 20 : trois offres, dont on garde celle du compteur
@@ -1729,7 +1737,7 @@ function dessinerAppareils(el, r) {
     + (actifs.some((a) => a.estime) ? `<p class="note">≈ Estimé d'après la puissance mesurée : le compteur de l'appareil est resté à 0 (consommation trop petite, ou module qui ne compte pas).</p>` : "")
     + (actifs.some((a) => a.ecarte_kwh) ? `<p class="note">⚠️ Des heures ont été écartées : l'appareil y affichait plus que la maison entière. Après une coupure, un compteur peut renvoyer tout son total d'un coup.</p>` : "")
     + (actifs.length && actifs.every((a) => a.cout === null) ? `<p class="note">⚠️ Coût inconnu sur cette période : vérifiez vos prix dans <b>Budget › Mon offre</b>.</p>` : "")
-    + `<p class="note">Coûts de l'énergie avec les prix de votre contrat (<b>Budget › Mon offre</b>), sans l'abonnement.${hc ? ` Heures creuses : ${esc(r.offre === "TEMPO" ? "22:00-06:00" : r.plages_hc)}.` : ""} `
+    + `<p class="note">Coûts de l'énergie avec les prix de votre contrat (<b>Budget › Mon offre</b>), sans l'abonnement.${r.offre === "TEMPO" ? " Pastilles : couleur du jour Tempo, qui change à 6 h." : ""}${hc ? ` Heures creuses : ${esc(r.offre === "TEMPO" ? "22:00-06:00" : r.plages_hc)}.` : ""} `
     + "N'additionnez pas les lignes : un disjoncteur compte aussi les prises branchées derrière lui.</p>";
 }
 async function choisirAppareil(id) {
@@ -1752,6 +1760,12 @@ async function choisirAppareil(id) {
   $("#ap-tuiles").innerHTML = tuile(a.estime ? "Consommation estimée" : "Consommation", `${approx(a)}${kwhAp(a.total_kwh)}<small>kWh</small>`, "")
     + tuile("Coût", eurAp(a.cout), OFFRES_AP[r.offre])
     + (hc ? tuile("Heures creuses", eurAp(a.hc_cout), `${kwhAp(a.hc_kwh)} kWh · ${part("hc_kwh")}`) + tuile("Heures pleines", eurAp(a.hp_cout), `${kwhAp(a.hp_kwh)} kWh · ${part("hp_kwh")}`) : "");
+  const cs = r.offre === "TEMPO" ? COULEURS_AP.filter((c) => a.couleurs?.[c] && a.couleurs[c].hc_kwh + a.couleurs[c].hp_kwh > 0) : [];
+  const somme = (x, y) => (x === null || y === null ? null : x + y);
+  $("#ap-couleurs").innerHTML = cs.length ? `<table><thead><tr><th>Jour Tempo</th><th>kWh</th>${entetesTarifs(r.offre)}</tr></thead><tbody>` + cs.map((c) => {
+    const d = a.couleurs[c];
+    return `<tr><td><i class="puce ${c}"></i>${LIB[c]}</td><td>${kwhAp(d.hc_kwh + d.hp_kwh)}</td>${cellulesTarifs({ ...d, cout: somme(d.hc_cout, d.hp_cout) }, r.offre)}</tr>`;
+  }).join("") + "</tbody></table>" : "";
   barresEmpilees($("#ap-graphe"), a.jours, { fin: true, bulle: (j) => `<br>${bulleCout(j, r.offre)}${j.ecarte_kwh ? `<br><i>${noteEcarte(j.ecarte_kwh)}</i>` : ""}` });
   $("#ap-graphe").querySelectorAll("[data-bulle]").forEach((n) => { n.style.cursor = "pointer"; n.addEventListener("click", () => { $("#ap-jour").value = a.jours[n.dataset.bulle].jour; journeeAppareil(); }); });
   const T = !horsTempo();

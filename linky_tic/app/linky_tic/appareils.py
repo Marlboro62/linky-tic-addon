@@ -93,7 +93,7 @@ def _moities(ctx: Contexte, heure: datetime) -> list[tuple[str | None, str, floa
 
 
 def _vide() -> dict[str, Any]:
-    return {"total_kwh": 0.0, "hc_kwh": 0.0, "hp_kwh": 0.0, "detail": {}, "couts": {"HC": 0.0, "HP": 0.0}, "ecarte_kwh": 0.0}
+    return {"total_kwh": 0.0, "hc_kwh": 0.0, "hp_kwh": 0.0, "detail": {}, "couts": {"HC": 0.0, "HP": 0.0}, "couts_couleur": {}, "ecarte_kwh": 0.0}
 
 
 def _ajouter(cumul: dict[str, Any], ctx: Contexte, heure: datetime, kwh: float) -> None:
@@ -107,7 +107,10 @@ def _ajouter(cumul: dict[str, Any], ctx: Contexte, heure: datetime, kwh: float) 
         if couleur:
             d = cumul["detail"].setdefault(couleur, {})
             d[tarif] = d.get(tarif, 0.0) + part
-        _additionner(cumul["couts"], {tarif: None if prix is None else part * prix})
+        cout = {tarif: None if prix is None else part * prix}
+        _additionner(cumul["couts"], cout)
+        if couleur:
+            _additionner(cumul["couts_couleur"].setdefault(couleur, {"HC": 0.0, "HP": 0.0}), cout)
 
 
 def _additionner(couts: dict[str, float | None], autres: Mapping[str, float | None]) -> None:
@@ -125,6 +128,13 @@ def _arrondir(c: dict[str, Any]) -> dict[str, Any]:
             "ecarte_kwh": r(c["ecarte_kwh"], 1)}
 
 
+def _par_couleur(c: dict[str, Any]) -> dict[str, dict[str, float | None]]:
+    """kWh et coût de chaque couleur Tempo, en heures creuses et en heures pleines."""
+    return {couleur: {f"{t.lower()}_{k}": None if v is None else round(v, n) for t in ("HC", "HP")
+                      for k, v, n in (("kwh", c["detail"][couleur].get(t, 0.0), 3), ("cout", couts[t], 4))}
+            for couleur, couts in c["couts_couleur"].items()}
+
+
 def par_jour(ctx: Contexte, heures: Iterable[tuple[datetime, float]], debut: date, fin: date, aujourd_hui: date) -> dict[str, Any]:
     """Total de la période, et une ligne par jour (minuit à minuit, comme la page « Jours »)."""
     total, jours = _vide(), {debut + timedelta(days=i): _vide() for i in range((fin - debut).days + 1)}
@@ -140,7 +150,9 @@ def par_jour(ctx: Contexte, heures: Iterable[tuple[datetime, float]], debut: dat
                 t = total["detail"].setdefault(couleur, {})
                 t[tarif] = t.get(tarif, 0.0) + v
         _additionner(total["couts"], c["couts"])
-    return {**_arrondir(total), "jours": [
+        for couleur, couts in c["couts_couleur"].items():
+            _additionner(total["couts_couleur"].setdefault(couleur, {"HC": 0.0, "HP": 0.0}), couts)
+    return {**_arrondir(total), "couleurs": _par_couleur(total), "jours": [
         {"jour": j, "couleur": ctx.couleurs.get(j), "complet": j < aujourd_hui, **_arrondir(c)} for j, c in jours.items()]}
 
 
@@ -190,6 +202,6 @@ def prochaine_remise(depuis: datetime, annuel: str | None, prevue: date | None) 
 
 def resume(resultat: Mapping[str, Any], debut: datetime, fin: datetime, auto: bool) -> dict[str, Any]:
     """Bilan d'une période, gardé en base : les appareils qui ont consommé, sans le détail des jours."""
-    champs = ("id", "nom", "compris_dans", "estime", "total_kwh", "hc_kwh", "hp_kwh", "cout", "hc_cout", "hp_cout", "ecarte_kwh")
+    champs = ("id", "nom", "compris_dans", "estime", "total_kwh", "hc_kwh", "hp_kwh", "cout", "hc_cout", "hp_cout", "couleurs", "ecarte_kwh")
     return {"debut": debut.isoformat(), "fin": fin.isoformat(), "auto": auto, "offre": resultat["offre"],
             "appareils": [{k: a[k] for k in champs} for a in resultat["appareils"] if a["total_kwh"] > 0]}

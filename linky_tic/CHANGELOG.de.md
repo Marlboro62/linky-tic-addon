@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta25
+
+- **Seite Appareils, Tempo-Vertrag**: Die Kosten jeder Farbe (Blau, Weiß, Rot) stehen unter der Neben- und Hauptzeit jedes Geräts, und eine Tabelle zeigt kWh und Kosten der sechs Tarife für das gewählte Gerät.
+
 ## 2.2.0-beta24
 
 - **Seite Appareils, SQL-Sicherung**: Neben dem Herunterladen können Sie sie jetzt an Ihre Ziele senden (NAS, WebDAV, Festplatte…). Sie heißt nun `linky_tic_appareils_…`, und diese Kopien werden getrennt gezählt: Sie ersetzen Ihre automatischen Sicherungen nicht.

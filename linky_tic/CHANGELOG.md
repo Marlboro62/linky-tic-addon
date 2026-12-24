@@ -2,6 +2,10 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 2.2.0-beta25
+
+- **Page Appareils, contrat Tempo** : le coût de chaque couleur (bleu, blanc, rouge) s'affiche sous les heures creuses et les heures pleines de chaque appareil, et un tableau donne les kWh et le coût des six tarifs pour l'appareil choisi.
+
 ## 2.2.0-beta24
 
 - **Page Appareils, sauvegarde SQL** : en plus du téléchargement, vous pouvez l'envoyer vers vos destinations (NAS, WebDAV, disque…). Elle s'appelle maintenant `linky_tic_appareils_…`, et ces copies sont comptées à part : elles ne remplacent pas vos sauvegardes automatiques.

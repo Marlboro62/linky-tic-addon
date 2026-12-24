@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta25
+
+- **Appareils page, Tempo contract**: the cost of each colour (blue, white, red) is shown under the off-peak and peak hours of every appliance, and a table gives the kWh and cost of the six rates for the selected appliance.
+
 ## 2.2.0-beta24
 
 - **Appareils page, SQL backup**: besides downloading it, you can now send it to your destinations (NAS, WebDAV, disk…). It is now named `linky_tic_appareils_…`, and these copies are counted separately: they do not replace your automatic backups.

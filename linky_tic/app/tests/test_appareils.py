@@ -33,6 +33,8 @@ def test_nuit_avant_un_jour_rouge_facturee_en_bleu():
     assert (mercredi["hc_cout"], mercredi["hp_cout"], mercredi["cout"]) == (0.13, 0.73, 0.86)
     assert (r["total_kwh"], r["hc_kwh"], r["hp_kwh"]) == (4.0, 3.0, 1.0)
     assert (r["hc_cout"], r["hp_cout"], r["cout"]) == (0.39, 0.73, 1.12)
+    assert r["couleurs"] == {"BLEU": {"hc_kwh": 3.0, "hc_cout": 0.39, "hp_kwh": 0.0, "hp_cout": 0.0},
+                             "ROUGE": {"hc_kwh": 0.0, "hc_cout": 0.0, "hp_kwh": 1.0, "hp_cout": 0.73}}
 
 
 def test_plage_a_la_demie_partage_l_heure():
@@ -48,6 +50,7 @@ def test_option_base_un_seul_tarif():
 def test_prix_ou_couleur_inconnus_pas_de_total_partiel():
     r = ap.par_jour(contexte(), [(h(MARDI, 12), 1.0), (h(date(2026, 12, 10), 12), 1.0)], MARDI, date(2026, 12, 10), date(2026, 12, 11))
     assert r["total_kwh"] == 2.0 and r["cout"] is None and r["hc_cout"] == 0
+    assert list(r["couleurs"]) == ["BLEU"] and r["couleurs"]["BLEU"]["hp_cout"] == 0.16  # l'heure sans couleur n'y est pas
 
 
 def test_faux_saut_ecarte():
