@@ -2,6 +2,11 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta29
+
+- **Header on a phone**: three lines aligned to the screen width instead of four.
+- **Appareils page on a phone**: names are no longer cut in the middle of a word in the previous periods.
+
 ## 2.2.0-beta28
 
 - **Appliance chart**: dates are now shown beyond 40 days too.

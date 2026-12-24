@@ -1742,7 +1742,7 @@ async function choisirAppareil(id) {
   const muets = r.appareils.filter((x) => !aConsomme(x));
   $("#ap-choix").innerHTML = options(r.appareils.filter(aConsomme)) + (muets.length ? `<optgroup label="Rien consommé sur la période">${options(muets)}</optgroup>` : "");
   $("#ap-choix").value = id;
-  $("#ap-periode").textContent = `du ${jourFr(r.debut, { day: "numeric", month: "long" })} au ${jourFr(r.fin, { day: "numeric", month: "long", year: "numeric" })}`;
+  $("#ap-periode").textContent = r.debut === r.fin ? `le ${jourFr(r.fin, { day: "numeric", month: "long", year: "numeric" })}` : `du ${jourFr(r.debut, { day: "numeric", month: "long" })} au ${jourFr(r.fin, { day: "numeric", month: "long", year: "numeric" })}`;
   const tuile = (l, v, s, c = "") => `<div class="tuile ${c}"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
   const hc = deuxTarifs(r.offre), part = (k) => (a.total_kwh ? `${nf((100 * a[k]) / a.total_kwh, 0)} % des kWh` : "");
   $("#ap-tuiles").innerHTML = tuile(a.estime ? "Consommation estimée" : "Consommation", `${approx(a)}${kwhAp(a.total_kwh)}<small>kWh</small>`, "")

@@ -2,6 +2,11 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta29
+
+- **Encabezado en el móvil**: tres líneas alineadas al ancho de la pantalla en lugar de cuatro.
+- **Página Appareils en el móvil**: los nombres ya no se cortan en mitad de una palabra en los períodos anteriores.
+
 ## 2.2.0-beta28
 
 - **Gráfico de los aparatos**: las fechas también se muestran a partir de 40 días.

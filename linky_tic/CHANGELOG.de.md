@@ -2,6 +2,11 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta29
+
+- **Kopfzeile auf dem Handy**: drei an der Bildschirmbreite ausgerichtete Zeilen statt vier.
+- **Seite Appareils auf dem Handy**: Namen werden in den früheren Zeiträumen nicht mehr mitten im Wort getrennt.
+
 ## 2.2.0-beta28
 
 - **Gerätediagramm**: Das Datum wird jetzt auch bei mehr als 40 Tagen angezeigt.

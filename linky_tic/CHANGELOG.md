@@ -2,6 +2,11 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 2.2.0-beta29
+
+- **En-tête sur téléphone** : trois lignes alignées sur la largeur de l'écran au lieu de quatre.
+- **Page Appareils sur téléphone** : les noms ne sont plus coupés au milieu d'un mot dans les périodes précédentes.
+
 ## 2.2.0-beta28
 
 - **Graphique des appareils** : les dates s'affichent aussi au-delà de 40 jours.
