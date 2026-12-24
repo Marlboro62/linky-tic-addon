@@ -87,6 +87,8 @@ def test_copie_et_rotation(partage, type_):
         sup = asyncio.run(sv.deposer(cfg, (), f"linky_tic_2026010{j}-0300.sql.gz", b"x"))
     assert sup == ["linky_tic_20260102-0300.sql.gz"]
     assert sorted(partage.fichiers) == ["autre.txt", "linky_tic_20260103-0300.sql.gz", "linky_tic_20260104-0300.sql.gz"]
+    assert asyncio.run(sv.deposer(cfg, (), "linky_tic_appareils_20260104-0300.sql.gz", b"x")) == []  # autre série, comptée à part
+    del partage.fichiers["linky_tic_appareils_20260104-0300.sql.gz"]
     partage.plein = True  # ni fichier partiel, ni ancienne copie supprimée
     with pytest.raises(RuntimeError, match="Plus de place"):
         asyncio.run(sv.deposer(cfg, (), "linky_tic_20260105-0300.sql.gz", b"x"))

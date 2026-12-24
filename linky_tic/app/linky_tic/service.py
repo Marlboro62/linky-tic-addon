@@ -1777,7 +1777,8 @@ class Service:
             self.noter(f"Sauvegarde vers {d['nom']} en échec : {message}", "warning")
             return {"id": d["id"], "nom": d["nom"], "ok": False, "message": message}
         dernier = {"le": maintenant().isoformat(), "fichier": nom, "taille": len(contenu), "supprimes": supprimes}
-        await self._noter_destination(d["id"], dernier=dernier, erreur=None)
+        # Une copie de la page Appareils ne retarde pas la sauvegarde automatique suivante
+        await self._noter_destination(d["id"], erreur=None, **({} if nom.startswith(sv.PREFIXE_APPAREILS) else {"dernier": dernier}))
         support = sv.support(cfg.chemin, self.racines_dossier) if isinstance(cfg, sv.ConfigDossier) else "reseau"
         self.noter(f"Sauvegarde envoyée vers {d['nom']} : {nom} ({len(contenu) // 1024} Ko)"
                    + (f", {len(supprimes)} ancienne(s) supprimée(s)" if supprimes else "")
@@ -1785,23 +1786,23 @@ class Service:
                    "warning" if support == "local" else "info")
         return {"id": d["id"], "nom": d["nom"], "ok": True, "support": support}
 
-    async def sauvegarder_vers(self, destinations: list[dict]) -> list[dict]:
+    async def sauvegarder_vers(self, destinations: list[dict], appareils: bool = False) -> list[dict]:
         """Un seul export de la base, envoyé à toutes les destinations en même temps."""
         if not destinations:
             return []
         async with self._verrou_envoi:
-            nom = sv.nom_fichier(maintenant().astimezone(PARIS))
+            nom = sv.nom_fichier(maintenant().astimezone(PARIS), appareils)
             contenu = await self.exporter_base()
             return list(await asyncio.gather(*(self._deposer(d, nom, contenu) for d in destinations)))
 
-    async def sauvegarder(self, ident: str | None = None) -> list[dict]:
+    async def sauvegarder(self, ident: str | None = None, appareils: bool = False) -> list[dict]:
         """Sauvegarde demandée à la main : une destination, ou toutes celles qui sont actives."""
         if ident:
-            return await self.sauvegarder_vers([await self._destination(ident)])
+            return await self.sauvegarder_vers([await self._destination(ident)], appareils)
         actives = [d for d in await self.destinations() if d.get("actif")]
         if not actives:
             raise ValueError("Aucune destination active")
-        return await self.sauvegarder_vers(actives)
+        return await self.sauvegarder_vers(actives, appareils)
 
     async def sauvegardes_dues(self) -> list[dict]:
         def due(d: dict) -> bool:

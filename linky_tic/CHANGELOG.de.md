@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta24
+
+- **Seite Appareils, SQL-Sicherung**: Neben dem Herunterladen können Sie sie jetzt an Ihre Ziele senden (NAS, WebDAV, Festplatte…). Sie heißt nun `linky_tic_appareils_…`, und diese Kopien werden getrennt gezählt: Sie ersetzen Ihre automatischen Sicherungen nicht.
+
 ## 2.2.0-beta23
 
 - **Seite Appareils, freier Zeitraum**: Mit der Schaltfläche **Remettre à zéro** (Zurücksetzen) zählt er ab jetzt neu, ohne „Mon contrat“ oder „Année civile“ zu ändern. Nichts wird gelöscht: Sie können weiterhin Daten wählen oder es rückgängig machen.

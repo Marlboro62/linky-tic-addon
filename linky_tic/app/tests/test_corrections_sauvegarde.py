@@ -123,6 +123,12 @@ def test_envoi_webdav_avec_rotation():
             for k in range(4):
                 await sv.envoyer(cfg, sv.nom_fichier(datetime(2026, 12, 1 + k, 3, 0)), b"contenu")
             assert sorted(fichiers) == ["autre.txt", "linky_tic_20261203-0300.sql.gz", "linky_tic_20261204-0300.sql.gz"]
+            # Copies de la page Appareils : leur propre rotation, sans chasser les sauvegardes ordinaires
+            for k in range(3):
+                await sv.envoyer(cfg, sv.nom_fichier(datetime(2026, 12, 5 + k, 3, 0), True), b"contenu")
+            assert sorted(fichiers) == ["autre.txt", "linky_tic_20261203-0300.sql.gz", "linky_tic_20261204-0300.sql.gz",
+                                        "linky_tic_appareils_20261206-0300.sql.gz", "linky_tic_appareils_20261207-0300.sql.gz"]
+            assert await sv.envoyer(cfg, sv.nom_fichier(datetime(2026, 12, 8, 3, 0)), b"contenu") == ["linky_tic_20261203-0300.sql.gz"]
             assert cfg.public()["mot_de_passe"] is True
         finally:
             await serveur.close()

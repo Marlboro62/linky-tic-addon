@@ -727,7 +727,7 @@ def application(service: Service) -> web.Application:
             contenu = await service.exporter_base()
         except Exception as e:  # noqa: BLE001
             raise web.HTTPInternalServerError(text=f"Export impossible : {e}") from None
-        nom = sv.nom_fichier(datetime.now(PARIS))
+        nom = sv.nom_fichier(datetime.now(PARIS), req.query.get("appareils") == "1")
         return web.Response(body=contenu, content_type="application/gzip",
                             headers={"Content-Disposition": f'attachment; filename="{nom}"'})
 
@@ -777,7 +777,7 @@ def application(service: Service) -> web.Application:
     async def destinations_envoyer(req: web.Request) -> web.Response:
         """Une destination (/api/sauvegardes/{id}/envoyer) ou toutes celles qui sont actives (/api/sauvegardes/envoyer)."""
         try:
-            return repondre({"resultats": await service.sauvegarder(req.match_info.get("id"))})
+            return repondre({"resultats": await service.sauvegarder(req.match_info.get("id"), req.query.get("appareils") == "1")})
         except ValueError as e:
             raise web.HTTPBadRequest(text=str(e)) from None
         except Exception as e:  # noqa: BLE001

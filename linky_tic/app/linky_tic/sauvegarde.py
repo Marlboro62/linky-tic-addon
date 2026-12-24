@@ -20,7 +20,7 @@ import shutil
 import subprocess
 import threading
 import xml.etree.ElementTree as ET
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import asdict, dataclass
 from datetime import datetime
 from pathlib import Path, PurePosixPath
@@ -32,6 +32,7 @@ import aiohttp
 from . import partages as pt
 
 PREFIXE = "linky_tic_"
+PREFIXE_APPAREILS = "linky_tic_appareils_"  # même export, demandé depuis la page Appareils
 SUFFIXE = ".sql.gz"
 
 
@@ -83,8 +84,18 @@ async def restaurer(dsn: str, contenu: bytes) -> None:
     await _executer([binaire("psql"), "-q", "-v", "ON_ERROR_STOP=1", "--single-transaction", "-d", dsn], entree=sql)
 
 
-def nom_fichier(instant: datetime) -> str:
-    return f"{PREFIXE}{instant:%Y%m%d-%H%M}{SUFFIXE}"
+def nom_fichier(instant: datetime, appareils: bool = False) -> str:
+    return f"{PREFIXE_APPAREILS if appareils else PREFIXE}{instant:%Y%m%d-%H%M}{SUFFIXE}"
+
+
+def est_export(nom: str) -> bool:
+    return nom.startswith(PREFIXE) and nom.endswith(SUFFIXE)
+
+
+def meme_serie(nom: str) -> Callable[[str], bool]:
+    """Exports de la même série que `nom`. Celles de la page Appareils et les sauvegardes ordinaires ne se chassent pas."""
+    appareils = nom.startswith(PREFIXE_APPAREILS)
+    return lambda autre: est_export(autre) and autre.startswith(PREFIXE_APPAREILS) == appareils
 
 
 # ---------------------------------------------------------------------- envoi WebDAV
@@ -147,7 +158,7 @@ async def lister(cfg: ConfigWebdav) -> list[str]:
     noms = []
     for href in ET.fromstring(texte).iter("{DAV:}href"):
         nom = unquote((href.text or "").rstrip("/").rsplit("/", 1)[-1])
-        if nom.startswith(PREFIXE) and nom.endswith(SUFFIXE):
+        if est_export(nom):
             noms.append(nom)
     return sorted(set(noms))
 
@@ -158,7 +169,7 @@ async def envoyer(cfg: ConfigWebdav, nom: str, contenu: bytes) -> list[str]:
         async with s.put(urljoin(cfg.url, nom), data=contenu, headers={"Content-Type": "application/gzip"}) as r:
             await _verifier(r, "Envoi")
     supprimes = []
-    noms = await lister(cfg)
+    noms = list(filter(meme_serie(nom), await lister(cfg)))
     for ancien in noms[: max(0, len(noms) - cfg.garder)]:
         async with _session(cfg) as s, s.delete(urljoin(cfg.url, ancien)) as r:
             await _verifier(r, f"Suppression de {ancien}")
@@ -288,7 +299,7 @@ def _preparer_dossier(cfg: ConfigDossier, racines: tuple[str, ...]) -> Path:
 
 
 def _exports(dossier: Path) -> list[Path]:
-    return sorted((f for f in dossier.iterdir() if f.name.startswith(PREFIXE) and f.name.endswith(SUFFIXE)), key=lambda f: f.name)
+    return sorted((f for f in dossier.iterdir() if est_export(f.name)), key=lambda f: f.name)
 
 
 def _ecrire(dossier: Path, nom: str, contenu: bytes) -> None:
@@ -311,7 +322,8 @@ def _copier(cfg: ConfigDossier, racines: tuple[str, ...], nom: str, contenu: byt
     dossier = _preparer_dossier(cfg, racines)
     _ecrire(dossier, nom, contenu)
     supprimes = []
-    for ancien in _exports(dossier)[: -cfg.garder]:
+    serie = meme_serie(nom)
+    for ancien in [f for f in _exports(dossier) if serie(f.name)][: -cfg.garder]:
         ancien.unlink()
         supprimes.append(ancien.name)
     return supprimes
@@ -401,10 +413,6 @@ def valider_destination(cfg: ConfigDestination, racines: tuple[str, ...]) -> Non
         raise ValueError("Adresse WebDAV attendue, par exemple https://nas.local:5006/sauvegardes/")
 
 
-def est_export(nom: str) -> bool:
-    return nom.startswith(PREFIXE) and nom.endswith(SUFFIXE)
-
-
 async def _sur_partage(fonction, *args):
     try:
         return await _dans_un_fil(fonction, *args)
@@ -414,7 +422,7 @@ async def _sur_partage(fonction, *args):
 
 async def deposer(cfg: ConfigDestination, racines: tuple[str, ...], nom: str, contenu: bytes) -> list[str]:
     if isinstance(cfg, pt.ConfigPartage):
-        return await _sur_partage(pt.copier, cfg, nom, contenu, est_export)
+        return await _sur_partage(pt.copier, cfg, nom, contenu, meme_serie(nom))
     if isinstance(cfg, ConfigDossier):
         return await copier_dossier(cfg, racines, nom, contenu)
     return await envoyer(cfg, nom, contenu)

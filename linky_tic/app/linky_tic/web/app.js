@@ -1593,6 +1593,7 @@ function dessinerCompteur(c) {
   $("#ap-compteur").hidden = !on; $("#ap-dates").hidden = on;
   $("#ap-zero").hidden = on && !c;
   $("#ap-sql").hidden = !c;
+  if (!c) fermerSauvegarde();
   $("#ap-archives").hidden = !c?.periodes.length;
   if (c?.periodes.length) dessinerArchives($("#ap-archives"), c.periodes);
   dessinerLibre(on ? null : c);
@@ -1811,6 +1812,33 @@ $("#ap-charger").onclick = async (ev) => {
   try { await appareils(); } finally { b.disabled = false; b.textContent = "Afficher"; }
 };
 $("#ap-csv").onclick = () => appareilsCsv(AP.principal);
+/* Sauvegarde SQL : sur ce PC, ou vers les destinations de Réglages › Données et sauvegardes */
+function fermerSauvegarde() { $("#ap-sauver").hidden = true; $("#ap-sql").setAttribute("aria-expanded", "false"); }
+$("#ap-sql").onclick = async () => {
+  const el = $("#ap-sauver");
+  if (!el.hidden) { fermerSauvegarde(); return; }
+  el.hidden = false; $("#ap-sql").setAttribute("aria-expanded", "true");
+  el.innerHTML = "<p class=\"note\">Lecture des destinations…</p>";
+  let D = [], erreur = "";
+  try { D = (await api("api/sauvegardes")).destinations; } catch (e) { erreur = e.message; }
+  const actives = D.filter((d) => d.actif).length;
+  el.innerHTML = `<div class="barre-outils"><a href="api/base/export?appareils=1" download><button type="button">Télécharger sur cet appareil</button></a>`
+    + D.map((d) => `<button type="button" class="secondaire" data-vers="${esc(d.id)}">Envoyer vers ${esc(d.nom)}</button>`).join("")
+    + (actives > 1 ? `<button type="button" class="secondaire" data-vers="">Envoyer partout</button>` : "") + `</div><p id="ap-sauver-etat" role="status" hidden></p>`
+    + `<p class="note">${erreur ? `⚠️ ${esc(erreur)}<br>` : D.length ? "" : `Pour l'envoyer aussi vers un NAS, un cloud ou un disque, ajoutez une destination dans <a href="#/donnees">Réglages › Données et sauvegardes</a>.<br>`}`
+    + "Le fichier <code>linky_tic_appareils_…</code> contient toute la base : vos relevés, vos prix et ces compteurs. Chaque destination garde ces copies à part, sans toucher à vos sauvegardes automatiques.</p>";
+};
+$("#ap-sauver").onclick = async (ev) => {
+  const b = ev.target.closest("[data-vers]");
+  if (!b) return;
+  const etat = $("#ap-sauver-etat"), boutons = $("#ap-sauver").querySelectorAll("[data-vers]");
+  etat.hidden = false; etat.textContent = "Export et envoi…"; boutons.forEach((x) => (x.disabled = true));
+  try {
+    const { resultats } = await api(`api/sauvegardes/${b.dataset.vers ? `${b.dataset.vers}/` : ""}envoyer?appareils=1`, { method: "POST" });
+    etat.innerHTML = resultatsEnvoi(resultats);
+  } catch (e) { etat.textContent = `⚠️ ${e.message}`; }
+  boutons.forEach((x) => (x.disabled = false));
+};
 $("#ap-annee-csv").onclick = () => appareilsCsv(AP.annee);
 document.querySelectorAll("#ap-mode button").forEach((b) => (b.onclick = () => {
   AP.mode = b.dataset.mode; localStorage.setItem("lt-ap-mode", AP.mode); AP.dates = false;
@@ -2207,12 +2235,13 @@ const nouvelleSauvegarde = (type) => () => {
   el.querySelector("[name=nom]").focus();
 };
 document.querySelectorAll("[data-sauv]").forEach((b) => (b.onclick = nouvelleSauvegarde(b.dataset.sauv)));
+const resultatsEnvoi = (l) => l.map((r) => `${r.ok && r.support !== "local" ? "✅" : "⚠️"} <b>${esc(r.nom)}</b>${!r.ok ? ` : ${esc(r.message)}` : r.support === "local" ? " : copié sur le disque local, pas sur un NAS" : " : envoyé"}`).join("<br>");
 $("#sauv-tout").onclick = async () => {
   const e = $("#sauv-etat"), b = $("#sauv-tout");
   e.hidden = false; e.textContent = "Export et envoi vers toutes les destinations actives…"; b.disabled = true;
   try {
     const { resultats } = await api("api/sauvegardes/envoyer", { method: "POST" });
-    e.innerHTML = resultats.map((r) => `${r.ok && r.support !== "local" ? "✅" : "⚠️"} <b>${esc(r.nom)}</b>${!r.ok ? ` : ${esc(r.message)}` : r.support === "local" ? " : copié sur le disque local, pas sur un NAS" : ""}`).join("<br>");
+    e.innerHTML = resultatsEnvoi(resultats);
     await sauvegardesUI();
   } catch (err) { e.textContent = err.message; }
   b.disabled = false;

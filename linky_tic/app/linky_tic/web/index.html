@@ -245,8 +245,9 @@
         <button id="ap-charger">Afficher</button></span>
         <button id="ap-zero" type="button" class="admin" hidden>Remettre à zéro</button>
         <button id="ap-csv" class="secondaire" disabled>Exporter en CSV</button>
-        <a id="ap-sql" class="admin" href="api/base/export" download hidden><button type="button" class="secondaire">Sauvegarde SQL</button></a>
+        <button id="ap-sql" type="button" class="secondaire admin" aria-expanded="false" aria-controls="ap-sauver" hidden>Sauvegarde SQL</button>
       </div>
+      <div id="ap-sauver" class="admin" hidden></div>
       <div id="ap-liste"><p class="note">Lecture des compteurs de Home Assistant…</p></div>
     </div>
     <div class="carte" id="ap-archives" hidden></div>

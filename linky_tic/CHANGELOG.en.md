@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta24
+
+- **Appareils page, SQL backup**: besides downloading it, you can now send it to your destinations (NAS, WebDAV, disk…). It is now named `linky_tic_appareils_…`, and these copies are counted separately: they do not replace your automatic backups.
+
 ## 2.2.0-beta23
 
 - **Appareils page, free period**: a **Remettre à zéro** (reset) button makes it start again from now, without touching “Mon contrat” or “Année civile”. Nothing is deleted: you can still pick dates, or undo.

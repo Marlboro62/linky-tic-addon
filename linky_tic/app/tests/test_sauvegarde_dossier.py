@@ -81,6 +81,8 @@ def test_copie_et_rotation(dossier):
         sup = asyncio.run(sv.copier_dossier(cfg, sv.RACINES_ADDON, sv.nom_fichier(datetime(2026, 12, 1 + k, 3)), b"contenu"))
     assert sup == ["linky_tic_20261202-0300.sql.gz"]
     assert sorted(f.name for f in dossier.iterdir()) == ["autre.txt", "linky_tic_20261203-0300.sql.gz", "linky_tic_20261204-0300.sql.gz"]
+    assert asyncio.run(sv.copier_dossier(cfg, sv.RACINES_ADDON, sv.nom_fichier(datetime(2026, 12, 5, 3), True), b"contenu")) == []
+    assert len(list(dossier.iterdir())) == 4  # la copie de la page Appareils ne chasse pas les autres
 
 
 def test_copie_interrompue(dossier, monkeypatch):
@@ -195,6 +197,14 @@ def test_api_sans_mot_de_passe(service):
             texte = await (await c.get("/api/sauvegardes")).text()
             assert "secret" not in texte and ident in texte
             assert (await (await c.post("/api/sauvegardes/envoyer")).json())["resultats"][0]["ok"] is True
+            # Depuis la page Appareils : autre nom, et la sauvegarde automatique suivante n'est pas retardée
+            avant = (await service.destinations())[0]["dernier"]
+            service.heure += timedelta(hours=1)
+            r = await (await c.post(f"/api/sauvegardes/{ident}/envoyer?appareils=1")).json()
+            assert r["resultats"][0]["ok"] and (await service.destinations())[0]["dernier"] == avant
+            for suite, debut in (("?appareils=1", "linky_tic_appareils_20"), ("", "linky_tic_20")):
+                r = await c.get("/api/base/export" + suite)
+                assert f'filename="{debut}' in r.headers["Content-Disposition"]
             assert (await c.delete(f"/api/sauvegardes/{ident}")).status == 200
             assert (await c.post("/api/sauvegardes/envoyer")).status == 400  # plus aucune destination active
 
