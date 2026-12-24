@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta26
+
+- **Página Appareils en el móvil**: las tablas caben en la pantalla, con un color Tempo por línea.
+
 ## 2.2.0-beta25
 
 - **Página Appareils, contrato Tempo**: el coste de cada color (azul, blanco, rojo) aparece bajo las horas valle y punta de cada aparato, y una tabla muestra los kWh y el coste de las seis tarifas para el aparato elegido.

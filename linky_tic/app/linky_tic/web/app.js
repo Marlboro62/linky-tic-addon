@@ -1726,8 +1726,8 @@ function dessinerAppareils(el, r) {
   const ligne = (a) => `<tr><td><button type="button" class="ap-lien" data-ap="${esc(a.id)}" aria-pressed="false">${esc(a.nom)}</button>`
     + `${a.compris_dans ? `<br><small class="note">compris dans ${esc(noms[a.compris_dans] || a.compris_dans)}</small>` : ""}</td>`
     + `<td>${approx(a)}${kwhAp(a.total_kwh)}${a.ecarte_kwh ? ` <span title="${esc(noteEcarte(a.ecarte_kwh))}">⚠️</span>` : ""}</td>`
-    + `${hc ? `<td>${a.total_kwh ? `${nf((100 * a.hc_kwh) / a.total_kwh, 0)} %` : "—"}</td>` : ""}${cellulesTarifs(a, r.offre)}</tr>`;
-  const table = (l) => `<div class="tableau-defile"><table><thead><tr><th>Appareil</th><th>kWh</th>${hc ? "<th>Part en HC</th>" : ""}${entetesTarifs(r.offre)}</tr></thead><tbody>${l.map(ligne).join("")}</tbody></table></div>`;
+    + `${hc ? `<td class="ap-part">${a.total_kwh ? `${nf((100 * a.hc_kwh) / a.total_kwh, 0)} %` : "—"}</td>` : ""}${cellulesTarifs(a, r.offre)}</tr>`;
+  const table = (l) => `<div class="tableau-defile"><table><thead><tr><th>Appareil</th><th>kWh</th>${hc ? "<th class=\"ap-part\">Part en HC</th>" : ""}${entetesTarifs(r.offre)}</tr></thead><tbody>${l.map(ligne).join("")}</tbody></table></div>`;
   const actifs = r.appareils.filter(aConsomme), muets = r.appareils.filter((a) => !actifs.includes(a));
   const perdus = muets.filter((a) => a.joignable === false).length, s = muets.length > 1 ? "s" : "";
   el.innerHTML = (actifs.length ? table(actifs) : `<p>${r.compteur ? "Rien de compté pour l'instant : les chiffres arrivent à chaque heure terminée." : "Aucune consommation sur cette période."}</p>`)

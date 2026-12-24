@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta26
+
+- **Appareils page on a phone**: the tables fit the screen, with one Tempo colour per line.
+
 ## 2.2.0-beta25
 
 - **Appareils page, Tempo contract**: the cost of each colour (blue, white, red) is shown under the off-peak and peak hours of every appliance, and a table gives the kWh and cost of the six rates for the selected appliance.
