@@ -2,7 +2,7 @@ name: Tests et construction
 
 on:
   push:
-    branches: [main, beta]  # beta : versions d'essai, proposées seulement à ceux qui ajoutent le dépôt « …#beta »
+    branches: [main, beta, version-3]  # version-3 : 3.0.0 en préparation ; beta : versions d'essai, proposées seulement à ceux qui ajoutent le dépôt « …#beta »
   pull_request:
   workflow_dispatch:
 
@@ -79,7 +79,9 @@ jobs:
   # une version déjà publiée n'est jamais écrasée, il faut changer la version de config.yaml pour en publier une autre.
   publication:
     needs: construction
-    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/beta')
+    if: >-  # version-3 : images publiées seulement si on lance ce workflow à la main sur cette branche
+      (github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/beta'))
+      || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/version-3')
     runs-on: ubuntu-latest
     permissions:
       contents: read
