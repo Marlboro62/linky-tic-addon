@@ -65,14 +65,16 @@ Screenshots of the **demo mode** (fictitious data, PRM `00000000000000`). You ca
 | ![Monthly](docs/captures/mois.png) | ![Comparison](docs/captures/comparatif.png) |
 | **Grid: Tempo, EJP, PP, EcoWatt, carbon** | **Subscribed power** |
 | ![Grid](docs/captures/reseau.png) | ![Power](docs/captures/puissance.png) |
-| **30-minute curve** | **Status, notifications, backups** |
-| ![30-minute curve](docs/captures/courbe.png) | ![Status](docs/captures/etat.png) |
+| **30-minute curve** | **Imports, corrections, backups** |
+| ![30-minute curve](docs/captures/courbe.png) | ![Imports, corrections, backups](docs/captures/etat.png) |
 | **Days** | **Solar production and buy-back** |
 | ![Days](docs/captures/jours.png) | ![Solar production and buy-back](docs/captures/production.png) |
 | **Contract and price grids** | **Offer catalogue** |
 | ![Contract and price grids](docs/captures/prix.png) | ![Offer catalogue](docs/captures/offres.png) |
-| **Exports: InfluxDB, VictoriaMetrics, MQTT** | |
-| ![Exports: InfluxDB, VictoriaMetrics, MQTT](docs/captures/exports.png) | |
+| **Exports: InfluxDB, VictoriaMetrics, MQTT** | **Consumption per appliance** |
+| ![Exports: InfluxDB, VictoriaMetrics, MQTT](docs/captures/exports.png) | ![Consumption per appliance](docs/captures/appareils.png) |
+| **Estimated energy label** | |
+| ![Estimated energy label](docs/captures/etiquette.png) | |
 
 ---
 
@@ -102,29 +104,30 @@ In short:
 
 | Tab | Content |
 |---|---|
-| **Tableau de bord** (dashboard) | Yesterday, the week, the month and the year, yesterday's max power and the last 30 days per colour and rate |
-| **Consommation** (consumption) | Totals **per calendar year** and, below, **per contract period** (restarting each year on the contract date, e.g. 13/10), in kWh or €, with: change vs. previous year, off-peak/peak and colour split, monthly comparisons, 12-month off-peak/peak and power peaks |
-| **Par mois** (monthly) | Each month compared with the **instalment paid** (Saving, Normal or Overrun status, running balance, estimated adjustment) and **estimated bill breakdown** (energy excl. VAT, excise duty, subscription, VAT) |
-| **Jours** (days) | Day-by-day detail, per colour and rate, exportable to CSV |
-| **Courbe 30 min** (30-min curve) | Linky load curve (CCASN), with an export for **JC144's offer comparator** |
-| **Puissance max** (max power) | Max power of each day and its time, compared with the subscribed power |
-| **🏠 Étiquette énergie** (energy label) | Estimated A to G rating from your actual consumption, floor area, heating (electric, wood, gas, oil…) and hot water. **Not an official DPE** |
+| **Accueil** (dashboard) | Yesterday, the week, the month and the year, yesterday's max power and the last 30 days per colour and rate |
+| **Consommation › Années, Mois** (consumption) | Totals **per calendar year** and, below, **per contract period** (restarting each year on the contract date, e.g. 13/10), in kWh or €, with: change vs. previous year, off-peak/peak and colour split, monthly comparisons, 12-month off-peak/peak and power peaks |
+| **Consommation › Jours** (days) | Day-by-day detail, per colour and rate, exportable to CSV |
+| **Consommation › Courbe 30 min** (30-min curve) | Linky load curve (CCASN), with an export for **JC144's offer comparator** |
+| **Consommation › Appareils** (appliances) | kWh and cost of **each device** of Home Assistant's Energy dashboard, per contract, per calendar year or over any period, with off-peak/peak and Tempo colour detail. Optional: `page_appareils` option |
 | **☀️ Production** | With solar panels: **self-consumption** (production, export, rate, savings); production per day, month and **contract year**, and **EDF OA buy-back income** from your dated tariffs |
-| **Contrat** (contract) | Choice of supplier, offer and power from the catalogue, with the full price and subscription history, or manual entry of bill prices (incl. or excl. VAT) |
-| **Comparatif** (comparison) | Your real consumption priced at the current rate of **every offer in the catalogue** (Base, off-peak/peak, Tempo, EJP, weekend, seasonal, Flex), subscription included, ranked from cheapest to most expensive. **Your offer is placed in the ranking**, with the difference over the period and **per instalment** |
-| **Offres** (offers) | Shared offer catalogue, and **AI mode** to suggest new ones |
-| **Réseau** (grid) | **Tempo** (today, tomorrow, days left in the season), **EJP** (EDF calendar, days called and left), **PP days** (RTE peak periods), hourly **EcoWatt**, grid **carbon intensity** (éCO2mix, fossil share, 24-h low and high, household CO₂) and **Enedis service status** |
-| **Exports** | Sending to **InfluxDB** (1.8 and 2.x), **VictoriaMetrics** and an **MQTT broker** (all data as JSON), with a viewer for published messages |
-| **État** (status) | Meter, database, **EDF or Enedis history import**, database **corrections**, **export, restore and automatic upload** of the database, published sensor, log |
+| **Budget › Bilan mensuel** (monthly) | Each month compared with the **instalment paid** (Saving, Normal or Overrun status, running balance, estimated adjustment) and **estimated bill breakdown** (energy excl. VAT, excise duty, subscription, VAT) |
+| **Budget › Mon offre** (contract) | Choice of supplier, offer and power from the catalogue, with the full price and subscription history, or manual entry of bill prices (incl. or excl. VAT) |
+| **Budget › Comparer** (comparison) | Your real consumption priced at the current rate of **every offer in the catalogue** (Base, off-peak/peak, Tempo, EJP, weekend, seasonal, Flex), subscription included, ranked from cheapest to most expensive. **Your offer is placed in the ranking**, with the difference over the period and **per instalment** |
+| **Budget › Catalogue** (offers) | Shared offer catalogue, and **AI mode** to suggest new ones |
+| **Tempo et réseau** (grid) | **Tempo** (today, tomorrow, days left in the season), **EJP** (EDF calendar, days called and left), **PP days** (RTE peak periods), hourly **EcoWatt**, grid **carbon intensity** (éCO2mix, fossil share, 24-h low and high, household CO₂) and **Enedis service status** |
+| **Logement › Étiquette énergie** (energy label) | Estimated A to G rating from your actual consumption, floor area, heating (electric, wood, gas, oil…) and hot water. **Not an official DPE** |
+| **Logement › Puissance** (max power) | Max power of each day and its time, compared with the subscribed power |
+| **Réglages › Exports** | Sending to **InfluxDB** (1.8 and 2.x), **VictoriaMetrics** and an **MQTT broker** (all data as JSON), with a viewer for published messages |
+| **Réglages › Compteur, Données et sauvegardes** (status) | Meter, database, **EDF or Enedis history import**, database **corrections**, **export, restore and automatic upload** of the database, published sensor, log |
 
-The header shows today's and tomorrow's colour, any red day already announced, the TIC status, the current rate and the load against the subscribed power. Tabs are grouped into five menus. One button at the top right sets the theme: automatic (follows Home Assistant), dark or light.
+The header shows today's and tomorrow's colour, any red day already announced, the TIC status, the current rate and the load against the subscribed power. Pages are grouped into menus, **at the top or on the left** as you prefer. One button at the top right sets the theme: automatic (follows Home Assistant), dark or light.
 
 ### In Home Assistant
 
 - **Sensor** `sensor.tic_linky_<PRM>_consumption`, in the format expected by the `content-card-linky-new` card: daily consumption, off-peak/peak, costs, max power, 30-min curve and Tempo colours.
-- **Notifications** (**État** tab): red or white Tempo day tomorrow, PP or EJP day tomorrow, orange or red EcoWatt, instalment exceeded, power close to the limit (daily max above an adjustable threshold), silent ZLinky. Each alert is sent only once, as a persistent notification or to the mobile app (`notify.mobile_app_…`).
-- **End of Tempo season** (**Réseau** tab): share of upcoming working days that will be red until 31 March (and of possible white days), based on the days left.
-- **Subscribed power** (**Puissance** tab): one-year maximum, days above 90 % and 100 %, advice (keep, lower or raise one step) and the yearly subscription difference for your offer.
+- **Notifications** (**Réglages › Alertes** tab): red or white Tempo day tomorrow, PP or EJP day tomorrow, orange or red EcoWatt, instalment exceeded, power close to the limit (daily max above an adjustable threshold), silent ZLinky. Each alert is sent only once, as a persistent notification or to the mobile app (`notify.mobile_app_…`).
+- **End of Tempo season** (**Tempo et réseau** tab): share of upcoming working days that will be red until 31 March (and of possible white days), based on the days left.
+- **Subscribed power** (**Logement › Puissance**): one-year maximum, days above 90 % and 100 %, advice (keep, lower or raise one step) and the yearly subscription difference for your offer.
 - **Energy dashboard**: external statistics `linky_tic:conso_<colour>_<hc|hp>` (kWh) and `linky_tic:cout_<colour>_<hc|hp>` (€). They give six consumption sources, each with its cost.
 
 ---
@@ -192,7 +195,7 @@ To try or show Linky TIC without a ZLinky, on **one year of fictitious data**: a
 ```yaml
 services:
   linky-tic:
-    image: ghcr.io/marlboro62/amd64-linky-tic:2.1.1  # 64-bit Raspberry Pi: aarch64-linky-tic
+    image: ghcr.io/marlboro62/amd64-linky-tic:3.0.0  # 64-bit Raspberry Pi: aarch64-linky-tic
     container_name: linky-tic
     restart: unless-stopped  # required: Linky TIC restarts after a settings change
     ports:
@@ -204,7 +207,7 @@ services:
 - Run `docker compose up -d`, then open `http://ADDRESS:8099`: the **Configuration** tab asks where to read the ZLinky. For Home Assistant, enter its address and a long-lived access token (created in your profile).
 - The other options in the table below go in `linky-tic/options.json`, for example `{"entite_easf01": "sensor.my_index"}` if your entities have other names; then run `docker compose restart`.
 - Update: put the number of the [latest stable version](https://github.com/Marlboro62/linky-tic-addon/releases/latest) in `image`, then run `docker compose up -d` again. The `latest` tag always follows the latest stable version.
-- The interface opens without a password until you set one under **Système › État › Accès à l'interface**. In any case, keep port 8099 on your local network.
+- The interface opens without a password until you set one under **Réglages › Accès**. In any case, keep port 8099 on your local network.
 
 ---
 
@@ -222,7 +225,7 @@ services:
 | `publier_statistiques` | yes | Publishes the Energy dashboard statistics. |
 | `url_catalogue` | public repository | Shared offer catalogue, downloaded once a day. Empty: only the catalogue shipped with the add-on. |
 | `rte_tempo` | yes | Reads tomorrow's colour from RTE's public open data (no account). |
-| `signaux` | yes | **Réseau** tab: Tempo, EJP, EcoWatt, carbon intensity and Enedis status, read at the source with no account. |
+| `signaux` | yes | **Tempo et réseau** tab: Tempo, EJP, EcoWatt, carbon intensity and Enedis status, read at the source with no account. |
 | `rte_ecowatt_cle` | empty | RTE "Ecowatt" API key (free), optional: without it, the forecast comes from monecowatt.fr. |
 | `grafana_password` | empty | Enables read-only PostgreSQL access for Grafana. |
 | `admin_password` | empty | Enables **read-write** PostgreSQL access (`linky_admin`) for pgAdmin or DBeaver. |
@@ -233,16 +236,16 @@ services:
 | `debug` | no | Detailed log. |
 
 **Network section** (optional):
-- **8100**: direct access to the interface, bypassing Home Assistant with full access even for a non-administrator. An **optional password** can be set under **Système › État**. Only open it on a trusted local network.
+- **8100**: direct access to the interface, bypassing Home Assistant with full access even for a non-administrator. An **optional password** can be set under **Réglages › Accès**. Only open it on a trusted local network.
 - **5432**: PostgreSQL for Grafana (`grafana_password`, read-only) or pgAdmin and DBeaver (`admin_password`, read-write).
 
 ---
 
 ## Getting started
 
-1. **Start the add-on.** It imports the Home Assistant history, then follows the meter in real time. The **État** tab shows progress.
+1. **Start the add-on.** It imports the Home Assistant history, then follows the meter in real time. The **Réglages › Compteur** tab shows progress.
 2. **Choose your offer** in **Contrat › Mon offre** (for example EDF · Tempo · 6 kVA). The add-on applies the prices and subscriptions of each period, then recalculates all costs.
-3. **Import the EDF history** (optional, but recommended): in the EDF customer area, "Télécharger mes données" provides a `mes-donnees-elec-….zip` archive. Drop it as is into **État › Importer l'historique EDF**.
+3. **Import the EDF history** (optional, but recommended): in the EDF customer area, "Télécharger mes données" provides a `mes-donnees-elec-….zip` archive. Drop it as is into **Réglages › Données et sauvegardes › Importer l'historique EDF**.
 4. **Enter your instalments** in **Par mois › Mensualité et abonnement**. Each line applies from its month, and the adjustment month is entered as €0.
 5. **Add the card** to a dashboard:
    ```yaml
@@ -299,7 +302,7 @@ The rate of each half-hour is set by the meter register that increases. Off-peak
 
 ---
 
-## Grid signals (Réseau tab)
+## Grid signals (Tempo et réseau)
 
 Each signal is read directly from its public source, with no account and no other integration:
 
@@ -329,7 +332,7 @@ The history joins the first ZLinky readings **seamlessly**; those are never repl
 
 ### Not an EDF customer: Enedis daily files
 
-On the Enedis website ("Mon compte" › Mes données), download your **daily** data: an Excel `.xlsx` file, or a sheet saved as CSV (one `dd/mm/yyyy;value` line per day), then drop it into **État › Importer l'historique Enedis**. Values in kWh or Wh, consumption or cumulative registers: everything is recognised.
+On the Enedis website ("Mon compte" › Mes données), download your **daily** data: an Excel `.xlsx` file, or a sheet saved as CSV (one `dd/mm/yyyy;value` line per day), then drop it into **Réglages › Données et sauvegardes › Importer l'historique Enedis**. Values in kWh or Wh, consumption or cumulative registers: everything is recognised.
 
 - **Consumption** is imported for the **base option**. With off-peak hours or Tempo, a daily total cannot be split between off-peak and peak or between colours: use the EDF archive instead, which contains the curve.
 - **Injected production** (solar panels) is imported for every option.
@@ -374,7 +377,7 @@ The **Capteurs Home Assistant** card (Exports tab) creates about sixty sensors, 
 
 ### MQTT
 
-In the **MQTT** card of the **Exports** tab, all add-on data is published as JSON to a broker, as retained messages, under `<prefix>/<PRM>/` (default `linky_tic/<PRM>/`):
+In the **MQTT** card of the **Réglages › Exports** tab, all add-on data is published as JSON to a broker, as retained messages, under `<prefix>/<PRM>/` (default `linky_tic/<PRM>/`):
 
 | Topic | Content |
 |---|---|
@@ -434,14 +437,14 @@ The **Courbe 30 min** tab exports a `conso-courbe-30min_<PRM>_<start>-<end>.csv`
 - The **PostgreSQL 17** database lives in `/data/postgres`. It is never purged, survives updates and is part of Home Assistant backups.
 - The add-on backup is taken **hot**, without stopping it: just before, the database is copied by `pg_dump` (consistent copy) into `/data/sauvegarde_ha`; PostgreSQL files, which change during the copy, are not backed up. After a restore, the add-on rebuilds the database from that copy at startup.
 - **Watchdog**: the Supervisor polls `/api/sante` (interface and database) and restarts the add-on if it stops answering.
-- **TIC online**: the **État** tab and the "TIC en ligne" MQTT entity report a silent ZLinky (no value for 15 minutes, or ZLinky unavailable in Home Assistant).
+- **TIC online**: the **Réglages › Compteur** tab and the "TIC en ligne" MQTT entity report a silent ZLinky (no value for 15 minutes, or ZLinky unavailable in Home Assistant).
 - After a stop, missed readings are caught up from the Home Assistant history, within its retention (10 days by default). Beyond that, the hourly register statistics keep correct days, but not the half-hourly curve.
 
 ---
 
 ## Fixing the database
 
-In the **État** tab, "Corriger la base" card. Each fix is targeted, logged, then followed by a recalculation of the affected days:
+In the **Réglages › Données et sauvegardes** tab, "Corriger la base" card. Each fix is targeted, logged, then followed by a recalculation of the affected days:
 - **Tempo colour of a day**: it is forced, takes priority over the meter's, and can be removed to return to the recorded colour.
 - **Readings of a period**: show the readings of a value (register, power, curve, STGE…) between two moments, then delete the outliers. Days are recalculated by interpolating between the remaining readings.
 - **Recalculation** of a chosen period.
@@ -451,7 +454,7 @@ In the **État** tab, "Corriger la base" card. Each fix is targeted, logged, the
 ## Backing up the database
 
 - **Home Assistant backups**: the database is already included. Home Assistant can send them to **Google Drive**, **OneDrive**, **Home Assistant Cloud** or a **NAS (Synology…) over SMB or NFS**, in *Settings › System › Backups*.
-- **Download the database** (**État** tab): a `linky_tic_YYYYMMDD-HHMM.sql.gz` file (compressed SQL `pg_dump` export), to keep on a PC. It is readable and restorable anywhere, even without Home Assistant.
+- **Download the database** (**Réglages › Données et sauvegardes** tab): a `linky_tic_YYYYMMDD-HHMM.sql.gz` file (compressed SQL `pg_dump` export), to keep on a PC. It is readable and restorable anywhere, even without Home Assistant.
 - **Restore**: drop that file into the same card. The restore is all or nothing: on error, the database stays intact. The current database is first copied to `/data/sauvegardes/avant_restauration.sql.gz`.
 - **Automatic backups**: up to 20 destinations, each with its own frequency and number of copies (24 h and 7 copies by default). The database is sent to all of them at the same time, and one failing does not affect the others. The connection is direct, with nothing to set up in Home Assistant:
   - **CIFS / SMB** (Synology, OpenMediaVault, Windows…): `\\192.168.1.22\Share\linky_tic`, with a user and password.

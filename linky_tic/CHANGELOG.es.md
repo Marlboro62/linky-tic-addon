@@ -2,156 +2,46 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
-## 2.2.0-beta32
+## 3.0.0
 
-- **Página Tempo et réseau**: la fecha aparece junto a « Aujourd'hui » y « Demain », y antes de las 6 h el encabezado indica el día siguiente (« Jusqu'à 6 h … → Ven. 25 … »). Un color aún no publicado indica « annoncé vers 10 h 30 ».
+**Nuevos menús, consumo por aparato, etiqueta energética, producción solar detallada.** Incluye las betas 2.2.0. Sus ajustes, su base de datos y sus sensores no cambian.
 
-## 2.2.0-beta31
+- **Menús reorganizados**: Accueil, Consommation, Production, Budget, Tempo et réseau, Logement y Réglages. Se muestran arriba o a la izquierda, según lo elegido en cada navegador. La antigua pestaña État se reparte ahora en **Réglages**.
+- **Consumo y coste por aparato** (**Consommation › Appareils**): los aparatos de su panel Energía, por contrato, por año natural o en un periodo libre, con horas valle y punta y el color Tempo. Página oculta por defecto: active la opción `page_appareils` y reinicie el complemento.
+- **Etiqueta energética estimada** (**Logement**): una nota de A a G según su consumo real, y la parte de la calefacción y del agua caliente. **No es un certificado energético (DPE).**
+- **Menú Production** para los paneles solares: resumen, años, meses y días.
+- **Móvil**: encabezado compacto y tablas de la página Appareils adaptadas a la pantalla.
+- **Inicio**: se anuncian los festivos franceses y su víspera. En Tempo et réseau, la fecha aparece junto a hoy y mañana.
+- **Exportaciones más seguras**: publicación nada más arrancar, y aviso si una exportación falla o si otro Linky TIC publica el mismo contador.
+- **Alerta «ZLinky muet»**: solo se envía tras 15 minutos sin ningún valor, y con la hora correcta.
+- **VictoriaMetrics, por hacer una vez**: las sumas eran demasiado altas. Abra **Réglages › Exports › Effacer et tout renvoyer** para corregirlas. El borrado es definitivo: los puntos anteriores al historial del complemento se perderán.
 
-- **Página Appareils**: la lista desplegable muestra los aparatos por orden alfabético.
-
-## 2.2.0-beta30
-
-- **Inicio**: los festivos franceses y su víspera se anuncian debajo del saludo (« Veille de Noël », « Joyeux Noël ! »).
-- **Encabezado en el móvil**: se mantiene en tres líneas cuando el color del día siguiente aún no se ha anunciado (« à venir »).
-
-## 2.2.0-beta29
-
-- **Encabezado en el móvil**: tres líneas alineadas al ancho de la pantalla en lugar de cuatro.
-- **Página Appareils en el móvil**: los nombres ya no se cortan en mitad de una palabra en los períodos anteriores.
-
-## 2.2.0-beta28
-
-- **Gráfico de los aparatos**: las fechas también se muestran a partir de 40 días.
-
-## 2.2.0-beta27
-
-- **Página Appareils reorganizada**: tres pestañas (contrato, año natural, período libre), la lista de aparatos junto al gráfico y la tabla completa desplegable.
-- **Gráfico de los aparatos**: por mes en un período largo, luego los días de un mes y después las horas de un día; en kWh o en euros.
-
-## 2.2.0-beta26
-
-- **Página Appareils en el móvil**: las tablas caben en la pantalla, con un color Tempo por línea.
-
-## 2.2.0-beta25
-
-- **Página Appareils, contrato Tempo**: el coste de cada color (azul, blanco, rojo) aparece bajo las horas valle y punta de cada aparato, y una tabla muestra los kWh y el coste de las seis tarifas para el aparato elegido.
-
-## 2.2.0-beta24
-
-- **Página Appareils, copia SQL**: además de descargarla, ahora puedes enviarla a tus destinos (NAS, WebDAV, disco…). Se llama `linky_tic_appareils_…`, y estas copias se cuentan aparte: no sustituyen a tus copias automáticas.
-
-## 2.2.0-beta23
-
-- **Página Appareils, período libre**: un botón **Remettre à zéro** (poner a cero) lo reinicia desde ahora, sin tocar «Mon contrat» ni «Année civile». No se borra nada: puedes seguir eligiendo fechas o deshacerlo.
-
-## 2.2.0-beta22
-
-- **Página Appareils**: una lista desplegable encima de los gráficos permite pasar de un aparato a otro sin volver a la tabla.
-
-## 2.2.0-beta21
-
-- **Página Appareils más sencilla**: ahora solo calcula tu propio contrato. Para cada aparato: kWh y coste en horas valle, en horas punta y el total. La comparación con otras ofertas sigue en **Budget**.
-
-## 2.2.0-beta20
-
-- **Dos contadores por aparato**: la página **Consommation › Appareils** muestra el contador de tu contrato y, debajo, el del año natural. Este va del 1 de enero al 31 de diciembre y se pone a cero solo cada 1 de enero, sin configurar nada; los totales del año terminado se conservan.
-
-## 2.2.0-beta19
-
-- **Contador por aparato**: la página **Consommation › Appareils** puede sumar los kWh y el coste de cada aparato desde la fecha que elijas. El contador se pone a cero con un clic, en una fecha prevista (el 1 de enero, por ejemplo) o cada año en el aniversario de tu contrato. No se borra nada en Home Assistant, y el periodo libre sigue disponible.
-- **Periodos anteriores**: en cada puesta a cero, los totales de todos los aparatos se guardan en la base de datos del add-on. Una puesta a cero manual se puede anular. El botón **Sauvegarde SQL** descarga toda la base, con esos totales y el periodo en curso.
-- **Horas valle y punta por contrato**: para Tempo y HC/HP, cada aparato indica sus kWh y su coste en horas valle (HC) y punta (HP). La oferta Base, de tarifa única, conserva un solo importe.
-
-## 2.2.0-beta18
+## 2.1.7
 
 - **Total de producción demasiado alto**: si el contador de los paneles pasa un instante por cero (una suma de sensores no disponibles, por ejemplo), Home Assistant puede contar todo su total como producción. El complemento descarta ahora esas horas, imposibles para una vivienda, y lo indica en el registro.
-
-## 2.2.0-beta17
-
-- **Menú Production**: la producción solar sale del menú Logement y tiene su propio menú con cuatro páginas: **Résumé** (resumen, con el reparto entre lo que conserva, exporta y compra), **Années** (años), **Mois** (meses, en kWh o en ahorro) y **Jours** (días). Solo aparece si se registra una producción.
-- **Leyenda interactiva**: en el gráfico de producción, haga clic en «Production» o «Export» para ocultar esa serie y ver la otra a su propia escala.
 - **Total de producción**: si el contador de los paneles cae y recupera su valor en menos de tres horas, la subida ya no se cuenta como producción.
+- **Leyenda interactiva**: en el gráfico de producción, haga clic en «Production» o «Export» para ocultar esa serie y ver la otra a su propia escala.
 
-## 2.2.0-beta16
+## 2.1.6
 
 - **Novedades invisibles tras una actualización**: algunos navegadores o proxys conservaban el script antiguo de la interfaz con la página nueva. La producción solar o la burbuja de versión podían faltar, sin ningún mensaje. Ahora cada versión carga sus propios archivos.
 
-## 2.2.0-beta15
+## 2.1.5
 
-- **Número de contador oculto en los registros**: el PRM se sustituye por un número ficticio, creado al azar en su instalación, que empieza por `00000`. Puede compartir sus registros sin tacharlo. En **Réglages › Compteur**, el botón **Afficher le vrai** muestra su número real si lo necesita. Los sensores y las exportaciones conservan el número real, igual que las líneas de registro anteriores a esta versión.
+- **Número de contador oculto en los registros**: el PRM se sustituye por un número ficticio, creado al azar en su instalación, que empieza por `00000`. Puede compartir sus registros sin tacharlo. En **Système › État**, el botón **Afficher le vrai** muestra su número real si lo necesita. Los sensores y las exportaciones conservan el número real, igual que las líneas de registro anteriores a esta versión.
 
-## 2.2.0-beta14
+## 2.1.4
 
-- **Versión en color**, como en la versión estable 2.1.4: la versión aparece en una burbuja arriba, después de «En ligne», **verde** si el add-on está al día, **naranja** si lleva una versión de retraso, **roja** a partir de dos. La beta cuenta las betas y las versiones estables más recientes.
 - **Producción solar ausente tras un arranque**: si la página Production se abría antes de la conexión con Home Assistant, solo mostraba la energía inyectada durante varios minutos. Ahora se actualiza sola.
 - **Página Production más clara**: si sus paneles no aparecen, la página dice por qué (conexión en curso, lectura fallida o ningún panel declarado).
 
-## 2.2.0-beta13
+## 2.1.3
 
-- **Autoconsumo solar**, como en la versión estable 2.1.1: la página **Production** muestra lo que producen sus paneles, lo que va a la red y lo que consume en casa, con la tasa de autoconsumo, la parte de sus necesidades y el ahorro en euros.
-- **Página Appareils con paneles**: un aparato alimentado por el sol ya no se descarta por superar lo que ha contado el Linky.
+- **Versión en color**: la versión aparece en una burbuja arriba, después de «En ligne», **verde** si el add-on está al día, **naranja** si lleva una versión de retraso, **roja** a partir de dos. El detalle está en **Système › État**. La lista de versiones se lee en GitHub cada 6 horas; sin Internet, la burbuja queda gris.
+
+## 2.1.2
+
 - **Versión visible**: el número de versión aparece junto al nombre «Linky TIC», también en la página de inicio de sesión. La beta lleva además la etiqueta **BÊTA**: ya no se pueden confundir cuando están instaladas las dos.
-
-## 2.2.0-beta12
-
-- **Página de aparatos opcional**: ahora está oculta por defecto. Para mostrarla, activa `page_appareils` en la configuración del complemento y reinícialo.
-
-## 2.2.0-beta11
-
-- **Página Appareils: se acabó el «sin consumo» para un aparato que funciona.** Si su contador se queda en 0, sus kWh y su coste se estiman a partir de la potencia medida y se marcan con **≈**. En cuanto el contador avanza, se vuelve a usar su valor real.
-- **Aparatos que no han consumido nada**: la página muestra su estado, conectado o no, encendido o apagado, y su potencia actual.
-
-## 2.2.0-beta10
-
-- **Alerta «ZLinky mudo»: se acabaron las falsas alarmas.** Solo se envía tras 15 minutos sin ningún valor del contador: reiniciar Home Assistant o Mosquitto ya no la activa. La hora mostrada es ahora la de París (iba una o dos horas atrasada).
-
-## 2.2.0-beta9
-
-- **Página Appareils: ya no se descarta un consumo real cuando la lectura del Linky llega con retraso.** El aparato se compara ahora también con el consumo de la casa en la hora anterior y en la siguiente.
-
-## 2.2.0-beta8
-
-- **Nueva página Consommation › Appareils**: el consumo y el coste de cada aparato seguido por Home Assistant (termo, enchufes, disyuntores…), día a día y hora a hora, en Tempo, HC/HP y Base. Exportación CSV.
-- **Nada que configurar**: la página usa los «Dispositivos individuales» del panel Energía de Home Assistant, con su historial.
-- **Saltos falsos descartados**: tras un corte, un enchufe puede enviar todo su total en una hora. Una hora en la que un aparato supera a toda la casa no se cuenta, y la página lo indica.
-
-## 2.2.0-beta7
-
-- **Exportaciones: siempre con el número del contador.** Si el complemento arrancaba con Home Assistant parado, VictoriaMetrics podía recibir todo el historial sin número y luego otra vez con él. Ahora se recuerda el último número leído.
-- **Effacer et tout renvoyer** (VictoriaMetrics) quita también los puntos guardados sin número de contador por versiones antiguas. Si ya lo usó con la beta 6, hágalo una vez más.
-
-## 2.2.0-beta6
-
-- **VictoriaMetrics: sumas correctas.** Guardaba una copia de los últimos 3 días en cada envío, lo que inflaba las sumas. Cada punto se envía ahora una sola vez, cuando está terminado; el total de un día llega al día siguiente, hacia la 1 h.
-- **Para hacer una vez si usa VictoriaMetrics**: Réglages › Exports › **Effacer et tout renvoyer**, para quitar las copias ya guardadas. El borrado es definitivo: se perderán los puntos más antiguos que el historial del complemento.
-- **Color Tempo tras reiniciar Home Assistant**: un mensaje antiguo del contador, sustituido enseguida, podía dar al día un color incorrecto durante unos minutos. Ahora se ignora.
-
-## 2.2.0-beta5
-
-- **Publicación desde el arranque**: los sensores, las estadísticas y la exportación MQTT salen en cuanto termina la recuperación, en lugar de esperar 5 minutos. La exportación MQTT ya no sale como « inconnu » antes de leer el contador.
-- **Dos Linky TIC a la vez**: si otro complemento publica el mismo contador por MQTT, por ejemplo la versión estable y la beta, un aviso lo indica.
-- **Exportación que no envía nada**: una exportación activada pero mal configurada, o con errores, muestra un punto amarillo en Réglages, con el motivo.
-
-## 2.2.0-beta4
-
-- **Dos menús a elegir**: arriba con pestañas, o a la izquierda con todas las páginas visibles. El botón está a la izquierda del botón del tema, y cada navegador guarda su elección.
-- **Páginas reorganizadas**: Accueil, Consommation, Budget, Tempo et réseau, Logement y Réglages. La antigua pestaña État se reparte ahora en Réglages: Compteur, Alertes, Données et sauvegardes, Accès.
-- **Páginas más cortas**: las tablas largas y los ajustes poco usados se despliegan, y el comparador muestra primero las 15 ofertas más baratas y la tuya.
-- **Teléfono**: las páginas Bilan mensuel y Mon offre ya no se desbordan.
-
-## 2.2.0-beta3
-
-- **Etiqueta energética: agua caliente medida**. Si conoces el consumo real de tu termo, introdúcelo en kWh al año: sustituye la estimación por ocupante. El campo es opcional.
-
-## 2.2.0-beta2
-
-- **Etiqueta energética: estufa de parafina (queroseno)**, como calefacción principal o de apoyo, con la cantidad en litros al año. La página recuerda que un DPE real no tiene en cuenta una estufa portátil y usa la calefacción instalada.
-
-## 2.2.0-beta1
-
-- **Etiqueta energética estimada** (**Mes données › Étiquette énergie**): una nota de A a G según tus últimos 12 meses de consumo, la superficie, la calefacción (eléctrica, bomba de calor, leña, gas, gasóleo…) y el agua caliente. Usa la escala oficial del DPE francés, pero **no es un DPE**.
-- **Adónde va tu electricidad**: parte estimada de la calefacción, el agua caliente y el resto, comparada con años anteriores.
 
 ## 2.1.1
 

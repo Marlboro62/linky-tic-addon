@@ -8,7 +8,7 @@
   --ombre: inset 0 1px 0 rgba(255,255,255,.14), inset 0 -1px 0 rgba(0,0,0,.35), 0 10px 30px rgba(0,0,0,.45), 0 0 22px rgba(110,229,46,.10);
   --entete: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,0)), rgba(18,18,18,.92);
   --accent: #6EE52E; --accent-fonce: #3F9A1C; --accent-clair: #C8F76E; --accent-doux: rgba(110, 229, 46, .14); --sur-accent: #0B1A05;
-  --lien: #8CF04E; --hc: #2EE57A; --hp: #F7C948; --abonnement: #7d8a7a; --mensualite: #F7C948; --violet: #a678e8;
+  --lien: #8CF04E; --hc: #2EE57A; --hp: #F7C948; --abonnement: #7d8a7a; --mensualite: #F7C948; --violet: #a678e8; --soleil: #F5B800; --export: #4DA3FF; --reseau-achat: #7d8a7a;
   --bleu-hc: #2b62c9; --bleu-hp: #4488FF; --blanc-hc: #9aa6bd; --blanc-hp: #DCE6FF; --rouge-hc: #b0304a; --rouge-hp: #FF4466;
   --ok: #22FF88; --alerte: #F7C948; --erreur: #FF4466; --bulle: rgba(20,20,20,.95); --voile: rgba(255,255,255,.03);
 }
@@ -20,7 +20,7 @@
   --ombre: inset 0 1px 0 rgba(255,255,255,.95), 0 8px 26px rgba(60,40,20,.12), 0 0 20px rgba(110,229,46,.10);
   --entete: linear-gradient(180deg, rgba(255,255,255,.95), rgba(250,249,247,.85));
   --accent: #4DA020; --accent-fonce: #3E801A; --accent-clair: #6EE52E; --accent-doux: rgba(77, 160, 32, .12); --sur-accent: #FFFFFF;
-  --lien: #3E801A; --hc: #1DAA5E; --hp: #D98A10; --abonnement: #8a958a; --mensualite: #C99A10; --violet: #8b5cf6;
+  --lien: #3E801A; --hc: #1DAA5E; --hp: #D98A10; --abonnement: #8a958a; --mensualite: #C99A10; --violet: #8b5cf6; --soleil: #E0A100; --export: #2F7FD6; --reseau-achat: #8a958a;
   --bleu-hc: #2b62c9; --bleu-hp: #4488FF; --blanc-hc: #8f9bb0; --blanc-hp: #5B6B82; --rouge-hc: #b0304a; --rouge-hp: #FF4466;
   --ok: #1DAA5E; --alerte: #C99A10; --erreur: #E0304F; --bulle: rgba(255,255,255,.97); --voile: rgba(0,0,0,.035);
 }
@@ -29,7 +29,12 @@ body { margin: 0; background: var(--fond-degrade); background-attachment: fixed;
 .ic { width: 17px; height: 17px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 12px 22px; background: var(--entete); border: 1px solid var(--bord);
   border-bottom: 3px solid var(--lisere, var(--accent)); box-shadow: 0 2px 14px color-mix(in srgb, var(--lisere, var(--accent)) 35%, transparent); position: relative; z-index: 21; }
-.marque { font-size: 20px; font-weight: 700; }
+.marque { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; font-size: 20px; font-weight: 700; }
+.version { --v: var(--doux); display: inline-grid; gap: 3px; padding: 4px 12px 6px; border-radius: 14px; font-size: 13px; line-height: 1.3; white-space: nowrap; cursor: default; } .version[hidden] { display: none; }
+.version .piste { height: 4px; border-radius: 2px; background: var(--v); } .version[data-retard="0"] { --v: var(--ok); } .version[data-retard="1"] { --v: #FF8C1A; } .version[data-retard="2"] { --v: var(--erreur); }
+.version:not([data-retard=""]) { border-color: var(--v); } .version:not([data-retard=""]) b { color: color-mix(in srgb, var(--v) 80%, var(--texte)); }
+.marque .beta { padding: 2px 9px; border-radius: 999px; background: #F7C948; color: #10130d; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.marque .beta[hidden] { display: none; }
 .eclair { color: #FFA62B; width: 24px; height: 24px; vertical-align: -5px; margin-right: 4px; filter: drop-shadow(0 0 6px rgba(255,166,43,.45)); }
 .pastilles { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .tic[hidden], .capsule[hidden] { display: none !important; }
@@ -40,7 +45,8 @@ header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify
 /* Capsule Tempo : fond à la couleur du jour */
 .capsule { display: inline-flex; align-items: center; gap: 10px; padding: 7px 15px; border-radius: 999px; font-size: 13.5px; background: var(--carte2); border: 1px solid var(--bord); }
 .capsule > span { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
-.capsule .fleche { opacity: .65; }
+.capsule .fleche { opacity: .65; } .capsule .court { display: none; }
+@media (max-width: 430px) { .capsule .long { display: none; } .capsule .court { display: inline; } }
 .capsule .puce { width: 10px; height: 10px; margin: 0; flex: none; box-shadow: 0 0 0 1px rgba(255,255,255,.35); } .capsule .puce.AUCUNE { background: none; border: 1px dashed currentColor; }
 .capsule.BLEU { background: color-mix(in srgb, #4488FF 30%, #0F0F0F); border-color: color-mix(in srgb, #4488FF 65%, transparent); color: #fff; }
 .capsule.BLANC { background: #e8edf6; color: #1a2540; border-color: #c5cddb; } .capsule.BLANC .puce { box-shadow: 0 0 0 1px rgba(0,0,0,.35); }
@@ -67,6 +73,10 @@ nav button:focus-visible, #nav-mobile:focus-visible, .pli > summary:focus-visibl
 /* Menu en haut : les menus, puis les pages du menu ouvert */
 #nav-haut .admin { margin-left: auto; }
 #nav-haut .court { display: none; }
+@media (min-width: 821px) and (max-width: 980px) {  /* fenêtre étroite : sept menus sur une ligne */
+  #nav-haut { gap: 0; } #nav-haut button { padding: 7px 8px; gap: 6px; }
+  #nav-haut .long { display: none; } #nav-haut .court { display: inline; }
+}
 #nav-pages { gap: 2px; padding: 0 14px; overflow-x: auto; scrollbar-width: none; z-index: 10; }
 #nav-pages::-webkit-scrollbar { display: none; }
 #nav-pages button { flex: none; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; box-shadow: none; padding: 11px 13px 9px; }
@@ -91,10 +101,18 @@ nav button:focus-visible, #nav-mobile:focus-visible, .pli > summary:focus-visibl
   #nav-pages, #nav-haut:has(+ [hidden]) { border-radius: 0 0 16px 16px; }
   [data-menu="gauche"] header { border-radius: 16px; }
 }
+/* Téléphone : trois lignes calées sur la largeur (nom et boutons, Tempo et tarif, puissance et état) ; deux sur tablette */
+@media (max-width: 820px) {
+  header > .pastilles { display: contents; }
+  header > .marque { flex: 1 1 calc(100% - 100px); order: 0; } header .theme { order: 1; }
+  header .capsule { order: 2; flex: 1 1 auto; justify-content: center; } #p-tarif, #p-rouge { order: 3; }
+  header .jauge { order: 4; flex: 1 1 90px; } header .tic { order: 5; padding: 0 4px 0 6px; } header .version { order: 6; } #p-lecture { order: 7; }
+}
 /* Téléphone et tablette étroite */
 @media (max-width: 820px) {
   header { padding: 10px 12px; gap: 10px; border-left: 0; border-right: 0; border-top: 0; } .pastilles { gap: 8px; }
   .capsule { padding: 6px 11px; font-size: 12.5px; gap: 7px; } .jauge { min-width: 96px; }
+  @media (max-width: 385px) { header { padding: 9px 8px; gap: 8px 6px; } .capsule { padding: 6px 7px; font-size: 12px; gap: 5px; } .capsule > span { gap: 4px; } #p-tarif { padding: 6px 9px; gap: 5px; } .version, .jauge { padding-left: 9px; padding-right: 9px; } }
   #nav-haut { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 2px; padding: 6px; align-items: stretch; border-left: 0; border-right: 0; }
   #nav-haut button { flex-direction: column; justify-content: center; gap: 3px; width: 100%; height: 100%; padding: 7px 2px; font-size: clamp(9px, 2.8vw, 11px); line-height: 1.15; white-space: normal; text-align: center; }
   #nav-haut .admin { margin: 0; } #nav-haut .long { display: none; } #nav-haut .court { display: inline; }
@@ -139,6 +157,9 @@ h2 { margin: 0 0 12px; font-size: 16px; }
 .graphe.haut { height: 340px; }
 .graphe svg { width: 100%; height: 100%; display: block; }
 .graphe text { fill: var(--doux); font-size: 11px; }
+.legende[hidden] { display: none; }
+.legende button { padding: 3px 10px; font: inherit; color: var(--texte); background: none; border: 1px solid var(--bord); border-radius: 999px; box-shadow: none; cursor: pointer; }
+.legende button[aria-pressed="false"] { opacity: .5; text-decoration: line-through; } .tuiles > .note { grid-column: 1 / -1; margin: 0; }
 .legende { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 8px; color: var(--doux); font-size: 12px; }
 .legende i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
 .c-bleu-hc { background: var(--bleu-hc); } .c-bleu-hp { background: var(--bleu-hp); }
@@ -166,6 +187,7 @@ thead th { color: var(--doux); font-weight: 500; font-size: 12px; position: stic
 .grille-infos div { display: flex; justify-content: space-between; border-bottom: 1px dashed var(--bord); padding: 4px 0; }
 .grille-infos span:first-child { color: var(--doux); }
 .journal { max-height: 320px; overflow: auto; font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+.voir-prm { padding: 1px 8px; font: inherit; font-size: 11px; border-radius: 999px; }
 .journal .warning { color: var(--alerte); } .journal .erreur { color: var(--erreur); }
 .puce { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
 .puce.BLEU { background: var(--bleu-hp); } .puce.BLANC { background: var(--blanc-hp); } .puce.ROUGE { background: var(--rouge-hp); }
@@ -346,6 +368,7 @@ body.lecture-seule .admin { display: none !important; }
 .bandeau-accueil { background-image: radial-gradient(500px 160px at 0 0, var(--accent-doux), transparent 70%), var(--vitre); }
 .bandeau-accueil h1 { margin: 0 0 6px; font-size: clamp(22px, 2.2vw, 32px); line-height: 1.2; }
 #ba-texte { color: var(--doux); font-size: 15px; }
+#ba-fete { margin-top: 12px; font-size: 17px; font-weight: 600; }
 .anneau-carte { display: flex; align-items: center; gap: 18px; }
 .anneau { --p: 0; --c: var(--accent); width: 112px; height: 112px; flex: none; border-radius: 50%;
   background: conic-gradient(var(--c) calc(var(--p) * 1%), rgba(128,128,128,.25) 0); display: grid; place-items: center; }
@@ -413,3 +436,44 @@ body.lecture-seule .admin { display: none !important; }
 #j-resume { gap: 10px; }
 #j-resume > span { padding: 8px 14px; border: 1px solid var(--bord); border-radius: 12px; background: var(--carte2); }
 #j-resume b { font-size: 17px; }
+/* Page Appareils */
+.ap-lien, .ap-lien:hover { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 4px 0; color: var(--accent); font: inherit; text-align: left; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.ap-choisi td { background: var(--voile); } .ap-choisi .ap-lien { font-weight: 700; }
+#ap-choix { max-width: 100%; font-weight: 700; }
+.ap-cout { display: block; color: var(--doux); font-size: 12px; white-space: nowrap; }
+.ap-couleurs > span { margin-left: 8px; } .ap-couleurs .puce { width: 8px; height: 8px; margin-right: 4px; box-shadow: 0 0 0 1px var(--bord); }
+#ap-couleurs { margin: 14px 0; }
+@media (max-width: 700px) {  /* tout le tableau tient dans un téléphone : une couleur par ligne, noms sur deux lignes */
+  .ap-couleurs > span { display: block; margin: 0; } .ap-part { display: none; }
+  #appareils .tableau-defile :is(th, td) { padding: 6px 4px; font-size: 13px; } #appareils .tableau-defile th { font-size: 11px; white-space: normal; } #appareils #ap-jours :is(th, td) { padding: 6px 2px; } #appareils #ap-jours td:first-child { overflow-wrap: normal; }
+  #appareils .tableau-defile .ap-lien, #ap-jours td:first-child, #ap-archives td:first-child { white-space: normal; overflow-wrap: anywhere; }
+  #appareils #ap-archives :is(th, td) { padding: 6px 2px; } #appareils #ap-archives td:first-child { overflow-wrap: break-word; }
+}
+#ap-dates { display: contents; } #ap-dates[hidden] { display: none; }
+#ap-archives, #ap-complet { margin: 16px 0; }
+#ap-vue { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: 16px; align-items: start; margin-top: 16px; } #ap-vue[hidden] { display: none; }
+#ap-vue > * { min-width: 0; margin: 0; } #ap-vue:has(> #ap-detail[hidden]) { grid-template-columns: minmax(0, 1fr); }
+.ap-classement { max-height: 860px; overflow-y: auto; margin: 0 -8px; } #ap-voir-tout, #ap-retour { display: none; }
+.ap-item, .ap-item:hover { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 10px; width: 100%; padding: 9px 8px; background: none; border: 0; border-radius: 10px; box-shadow: none; color: var(--texte); font: inherit; text-align: left; cursor: pointer; }
+.ap-item:hover { background: var(--voile); } .ap-item[aria-pressed="true"] { background: var(--accent-doux); } .ap-item[aria-pressed="true"] .ap-nom { font-weight: 700; color: var(--accent); }
+.ap-nom { overflow-wrap: anywhere; } .ap-item small { grid-column: 1 / -1; color: var(--doux); }
+.ap-jauge { grid-column: 1 / -1; display: flex; height: 7px; border-radius: 4px; overflow: hidden; background: var(--voile); }
+.ap-choix-2 { display: inline-flex; border: 1px solid var(--bord); border-radius: 10px; overflow: hidden; } .ap-choix-2[hidden] { display: none; }
+.ap-choix-2 button { border: 0; border-radius: 0; box-shadow: none; background: none; color: var(--doux); } .ap-choix-2 button[aria-pressed="true"] { background: var(--accent-doux); color: var(--accent); font-weight: 700; }
+@media (max-width: 1100px) {  /* une colonne : les huit premiers appareils, puis le détail */
+  #ap-vue { grid-template-columns: minmax(0, 1fr); } #ap-retour { display: inline-block; } .ap-classement { max-height: none; }
+  #ap-liste:not(.tout) .ap-item:nth-child(n+9) { display: none; } #ap-liste:not(.tout) #ap-voir-tout { display: block; width: 100%; margin-top: 8px; }
+}
+#ap-detail > .carte + .carte { margin-top: 16px; }
+.ap-etats > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; padding: 9px 0; border-bottom: 1px solid var(--bord); }
+@media (max-width: 600px) { #ap-tuiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Production : barres de répartition à 100 % */
+.partage + .partage { margin-top: 18px; }
+.partage h3 { margin: 0 0 8px; font-size: 14px; }
+.partage-barre { display: flex; gap: 2px; height: 22px; border-radius: 6px; overflow: hidden; }
+.partage-barre i { min-width: 2px; }
+.partage-noms { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 8px; font-size: 13px; color: var(--doux); }
+.partage-noms i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+.partage-noms b { color: var(--texte); }
+#pr-unite { margin: 0; }
+#pr-unite[hidden] { display: none; }

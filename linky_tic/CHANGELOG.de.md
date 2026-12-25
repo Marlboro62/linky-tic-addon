@@ -2,156 +2,46 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
-## 2.2.0-beta32
+## 3.0.0
 
-- **Seite Tempo et réseau**: Das Datum steht neben « Aujourd'hui » und « Demain », und vor 6 Uhr nennt die Kopfzeile den folgenden Tag (« Jusqu'à 6 h … → Ven. 25 … »). Bei einer noch nicht veröffentlichten Farbe steht « annoncé vers 10 h 30 ».
+**Neue Menüs, Verbrauch je Gerät, Energielabel, detaillierte Solarproduktion.** Enthält die Betas 2.2.0. Ihre Einstellungen, Ihre Datenbank und Ihre Sensoren ändern sich nicht.
 
-## 2.2.0-beta31
+- **Neu geordnete Menüs**: Accueil, Consommation, Production, Budget, Tempo et réseau, Logement und Réglages. Sie erscheinen oben oder links, je nach Wahl in jedem Browser. Der frühere Reiter État ist nun auf **Réglages** verteilt.
+- **Verbrauch und Kosten je Gerät** (**Consommation › Appareils**): die Geräte Ihres Energie-Dashboards, je Vertrag, je Kalenderjahr oder für einen freien Zeitraum, mit Neben- und Hauptzeit und Tempo-Farbe. Standardmäßig ausgeblendet: Option `page_appareils` aktivieren und das Add-on neu starten.
+- **Geschätztes Energielabel** (**Logement**): eine Note von A bis G aus Ihrem tatsächlichen Verbrauch sowie der Anteil von Heizung und Warmwasser. **Dies ist kein offizieller Energieausweis (DPE).**
+- **Menü Production** für Solaranlagen: Übersicht, Jahre, Monate und Tage.
+- **Handy**: kompakte Kopfzeile und an den Bildschirm angepasste Tabellen der Seite Appareils.
+- **Startseite**: Französische Feiertage und ihr Vortag werden angekündigt. In Tempo et réseau steht das Datum neben heute und morgen.
+- **Zuverlässigere Exporte**: Veröffentlichung direkt nach dem Start, Warnung bei fehlgeschlagenem Export oder wenn ein anderes Linky TIC denselben Zähler veröffentlicht.
+- **Warnung „ZLinky muet“**: wird erst nach 15 Minuten ohne jeden Wert gesendet, mit der richtigen Uhrzeit.
+- **VictoriaMetrics, einmalig zu tun**: Die Summen waren zu hoch. Öffnen Sie **Réglages › Exports › Effacer et tout renvoyer**, um sie zu korrigieren. Das Löschen ist endgültig: Punkte, die älter als der Verlauf des Add-ons sind, gehen verloren.
 
-- **Seite Appareils**: Die Auswahlliste zeigt die Geräte in alphabetischer Reihenfolge.
-
-## 2.2.0-beta30
-
-- **Startseite**: Französische Feiertage und ihr Vortag werden unter der Begrüßung angezeigt (« Veille de Noël », « Joyeux Noël ! »).
-- **Kopfzeile auf dem Handy**: Sie bleibt dreizeilig, solange die Farbe des nächsten Tages noch nicht bekannt ist (« à venir »).
-
-## 2.2.0-beta29
-
-- **Kopfzeile auf dem Handy**: drei an der Bildschirmbreite ausgerichtete Zeilen statt vier.
-- **Seite Appareils auf dem Handy**: Namen werden in den früheren Zeiträumen nicht mehr mitten im Wort getrennt.
-
-## 2.2.0-beta28
-
-- **Gerätediagramm**: Das Datum wird jetzt auch bei mehr als 40 Tagen angezeigt.
-
-## 2.2.0-beta27
-
-- **Seite Appareils neu geordnet**: drei Reiter (Vertrag, Kalenderjahr, freier Zeitraum), die Geräteliste neben dem Diagramm und die vollständige Tabelle zum Aufklappen.
-- **Gerätediagramm**: über einen langen Zeitraum nach Monaten, dann die Tage eines Monats, dann die Stunden eines Tages; in kWh oder in Euro.
-
-## 2.2.0-beta26
-
-- **Seite Appareils auf dem Handy**: Die Tabellen passen auf den Bildschirm, mit einer Tempo-Farbe pro Zeile.
-
-## 2.2.0-beta25
-
-- **Seite Appareils, Tempo-Vertrag**: Die Kosten jeder Farbe (Blau, Weiß, Rot) stehen unter der Neben- und Hauptzeit jedes Geräts, und eine Tabelle zeigt kWh und Kosten der sechs Tarife für das gewählte Gerät.
-
-## 2.2.0-beta24
-
-- **Seite Appareils, SQL-Sicherung**: Neben dem Herunterladen können Sie sie jetzt an Ihre Ziele senden (NAS, WebDAV, Festplatte…). Sie heißt nun `linky_tic_appareils_…`, und diese Kopien werden getrennt gezählt: Sie ersetzen Ihre automatischen Sicherungen nicht.
-
-## 2.2.0-beta23
-
-- **Seite Appareils, freier Zeitraum**: Mit der Schaltfläche **Remettre à zéro** (Zurücksetzen) zählt er ab jetzt neu, ohne „Mon contrat“ oder „Année civile“ zu ändern. Nichts wird gelöscht: Sie können weiterhin Daten wählen oder es rückgängig machen.
-
-## 2.2.0-beta22
-
-- **Seite Appareils**: Über eine Auswahlliste oberhalb der Diagramme wechseln Sie von einem Gerät zum anderen, ohne zur Tabelle zurückzukehren.
-
-## 2.2.0-beta21
-
-- **Einfachere Seite Appareils**: Sie berechnet nur noch Ihren eigenen Vertrag. Für jedes Gerät: kWh und Kosten in der Nebenzeit, in der Hauptzeit und die Summe. Der Vergleich mit anderen Angeboten bleibt unter **Budget**.
-
-## 2.2.0-beta20
-
-- **Zwei Zähler pro Gerät**: Die Seite **Consommation › Appareils** zeigt den Zähler Ihres Vertrags und darunter den des Kalenderjahres. Dieser läuft vom 1. Januar bis 31. Dezember und wird jeden 1. Januar von selbst zurückgesetzt, ganz ohne Einstellung; die Summen des abgelaufenen Jahres bleiben erhalten.
-
-## 2.2.0-beta19
-
-- **Zähler pro Gerät**: Die Seite **Consommation › Appareils** kann kWh und Kosten jedes Geräts ab einem Datum Ihrer Wahl summieren. Der Zähler wird per Klick, an einem geplanten Datum (zum Beispiel am 1. Januar) oder jedes Jahr am Jahrestag Ihres Vertrags auf null gesetzt. In Home Assistant wird nichts gelöscht, und der freie Zeitraum bleibt verfügbar.
-- **Frühere Zeiträume**: Bei jedem Zurücksetzen werden die Summen aller Geräte in der Datenbank des Add-ons aufbewahrt. Ein manuelles Zurücksetzen lässt sich rückgängig machen. Die Schaltfläche **Sauvegarde SQL** lädt die gesamte Datenbank herunter, mit diesen Summen und dem laufenden Zeitraum.
-- **Neben- und Hauptzeit pro Vertrag**: Für Tempo und HC/HP zeigt jedes Gerät kWh und Kosten in der Nebenzeit (HC) und Hauptzeit (HP). Das Angebot Base mit Einheitstarif behält einen einzigen Betrag.
-
-## 2.2.0-beta18
+## 2.1.7
 
 - **Zu hohe Gesamtproduktion**: Fällt der Zähler der Module kurz auf null (zum Beispiel eine Summe nicht verfügbarer Sensoren), kann Home Assistant seinen ganzen Stand als Produktion zählen. Das Add-on verwirft diese für ein Haus unmöglichen Stunden jetzt und meldet sie im Protokoll.
-
-## 2.2.0-beta17
-
-- **Menü Production**: Die Solarproduktion verlässt das Menü Logement und bekommt ein eigenes Menü mit vier Seiten: **Résumé** (Übersicht mit der Aufteilung in selbst genutzten, eingespeisten und gekauften Strom), **Années** (Jahre), **Mois** (Monate, in kWh oder Ersparnis) und **Jours** (Tage). Es erscheint nur, wenn eine Produktion erfasst wird.
-- **Anklickbare Legende**: Ein Klick auf „Production“ oder „Export“ im Produktionsdiagramm blendet diese Reihe aus und zeigt die andere in ihrem eigenen Maßstab.
 - **Gesamtproduktion**: Fällt der Zähler der Module ab und kehrt innerhalb von drei Stunden zu seinem Wert zurück, zählt der Anstieg nicht mehr als Produktion.
+- **Anklickbare Legende**: Ein Klick auf „Production“ oder „Export“ im Produktionsdiagramm blendet diese Reihe aus und zeigt die andere in ihrem eigenen Maßstab.
 
-## 2.2.0-beta16
+## 2.1.6
 
 - **Neuerungen nach einem Update unsichtbar**: Manche Browser oder Proxys behielten das alte Skript der Oberfläche zur neuen Seite. Solarproduktion oder Versionsblase konnten dann ohne Meldung fehlen. Jede Version lädt jetzt ihre eigenen Dateien.
 
-## 2.2.0-beta15
+## 2.1.5
 
-- **Zählernummer in den Protokollen verborgen**: Die PRM wird durch eine zufällig auf Ihrer Installation erzeugte Ersatznummer ersetzt, die mit `00000` beginnt. Sie können Ihre Protokolle teilen, ohne sie zu schwärzen. Unter **Réglages › Compteur** zeigt die Schaltfläche **Afficher le vrai** bei Bedarf Ihre echte Nummer. Sensoren und Exporte behalten die echte Nummer, ebenso ältere Protokollzeilen.
+- **Zählernummer in den Protokollen verborgen**: Die PRM wird durch eine zufällig auf Ihrer Installation erzeugte Ersatznummer ersetzt, die mit `00000` beginnt. Sie können Ihre Protokolle teilen, ohne sie zu schwärzen. Unter **Système › État** zeigt die Schaltfläche **Afficher le vrai** bei Bedarf Ihre echte Nummer. Sensoren und Exporte behalten die echte Nummer, ebenso ältere Protokollzeilen.
 
-## 2.2.0-beta14
+## 2.1.4
 
-- **Farbige Version**, wie in der stabilen Version 2.1.4: Die Version steht oben in einer Blase, nach „En ligne“, **grün**, wenn das Add-on aktuell ist, **orange** bei einer Version Rückstand, **rot** ab zwei. Die Beta zählt neuere Betas und stabile Versionen.
 - **Solarproduktion fehlte nach einem Start**: Wurde die Seite Production vor der Verbindung mit Home Assistant geöffnet, zeigte sie mehrere Minuten nur die Einspeisung. Sie aktualisiert sich jetzt von selbst.
 - **Klarere Seite Production**: Erscheinen Ihre Module nicht, nennt die Seite den Grund (Verbindung läuft, Lesen fehlgeschlagen oder kein Modul angegeben).
 
-## 2.2.0-beta13
+## 2.1.3
 
-- **Solarer Eigenverbrauch**, wie in der stabilen Version 2.1.1: Die Seite **Production** zeigt, was Ihre Module erzeugen, was ins Netz geht und was Sie selbst verbrauchen, mit Eigenverbrauchsquote, Anteil am Bedarf und Ersparnis in Euro.
-- **Seite Appareils mit Solaranlage**: Ein mit Sonnenstrom betriebenes Gerät wird nicht mehr verworfen, weil es mehr verbraucht, als der Linky gezählt hat.
+- **Farbige Version**: Die Version steht oben in einer Blase, nach „En ligne“, **grün**, wenn das Add-on aktuell ist, **orange** bei einer Version Rückstand, **rot** ab zwei. Details unter **Système › État**. Die Versionsliste wird alle 6 Stunden von GitHub gelesen; ohne Internet bleibt die Blase grau.
+
+## 2.1.2
+
 - **Sichtbare Version**: Die Versionsnummer steht neben dem Namen „Linky TIC“, auch auf der Anmeldeseite. Die Beta trägt zusätzlich das Etikett **BÊTA**: keine Verwechslung mehr, wenn beide installiert sind.
-
-## 2.2.0-beta12
-
-- **Geräteseite optional**: Sie ist jetzt standardmäßig ausgeblendet. Zum Anzeigen aktivieren Sie `page_appareils` in der Konfiguration des Add-ons und starten es neu.
-
-## 2.2.0-beta11
-
-- **Seite Appareils: kein „ohne Verbrauch“ mehr bei einem funktionierenden Gerät.** Bleibt sein Zähler auf 0, werden kWh und Kosten aus der gemessenen Leistung geschätzt und mit **≈** gekennzeichnet. Sobald der Zähler weiterläuft, gilt wieder sein echter Wert.
-- **Geräte ohne jeden Verbrauch**: Die Seite zeigt ihren Zustand, verbunden oder nicht, ein oder aus, und ihre aktuelle Leistung.
-
-## 2.2.0-beta10
-
-- **Warnung „ZLinky stumm“: keine Fehlalarme mehr.** Sie wird erst nach 15 Minuten ohne Wert vom Zähler gesendet: Ein Neustart von Home Assistant oder Mosquitto löst sie nicht mehr aus. Die angezeigte Uhrzeit ist jetzt die Pariser Zeit (sie ging ein bis zwei Stunden nach).
-
-## 2.2.0-beta9
-
-- **Seite Appareils: Echter Verbrauch wird nicht mehr ausgelassen, wenn der Linky-Wert verspätet eintrifft.** Das Gerät wird jetzt auch mit dem Verbrauch des Hauses in der Stunde davor und danach verglichen.
-
-## 2.2.0-beta8
-
-- **Neue Seite Consommation › Appareils**: Verbrauch und Kosten jedes von Home Assistant erfassten Geräts (Warmwasserspeicher, Steckdosen, Schutzschalter…), Tag für Tag und Stunde für Stunde, in den Tarifen Tempo, HC/HP und Base. CSV-Export.
-- **Keine Einrichtung nötig**: Die Seite übernimmt die „Einzelnen Geräte“ aus dem Energie-Dashboard von Home Assistant, mit ihrem Verlauf.
-- **Falsche Sprünge werden ausgelassen**: Nach einem Stromausfall kann eine Steckdose ihre ganze Summe in einer Stunde melden. Eine Stunde, in der ein Gerät mehr als das ganze Haus verbraucht, wird nicht gezählt, und die Seite weist darauf hin.
-
-## 2.2.0-beta7
-
-- **Exporte: immer mit der Zählernummer.** Startete das Add-on, während Home Assistant gestoppt war, konnte VictoriaMetrics den ganzen Verlauf ohne Nummer erhalten und dann noch einmal mit Nummer. Die zuletzt gelesene Nummer wird jetzt gespeichert.
-- **Effacer et tout renvoyer** (VictoriaMetrics) entfernt auch die Punkte, die ältere Versionen ohne Zählernummer gespeichert haben. Falls Sie es schon mit Beta 6 benutzt haben, führen Sie es noch einmal aus.
-
-## 2.2.0-beta6
-
-- **VictoriaMetrics: richtige Summen.** Bei jedem Export blieb eine Kopie der letzten 3 Tage erhalten, was die Summen erhöhte. Jeder Punkt wird jetzt nur einmal gesendet, sobald er abgeschlossen ist; die Tagessumme kommt am nächsten Tag gegen 1 Uhr.
-- **Einmal nötig, wenn Sie VictoriaMetrics nutzen**: Réglages › Exports › **Effacer et tout renvoyer**, um die gespeicherten Kopien zu entfernen. Das Löschen ist endgültig: Punkte, die älter sind als der Verlauf des Add-ons, gehen verloren.
-- **Tempo-Farbe nach einem Neustart von Home Assistant**: Eine alte, sofort ersetzte Nachricht des Zählers konnte dem Tag einige Minuten lang eine falsche Farbe geben. Sie wird ignoriert.
-
-## 2.2.0-beta5
-
-- **Veröffentlichung direkt beim Start**: Sensoren, Statistiken und MQTT-Export werden gleich nach dem Nachholen gesendet, statt erst nach 5 Minuten. Der MQTT-Export läuft nicht mehr unter „inconnu“, bevor der Zähler gelesen wurde.
-- **Zwei Linky TIC gleichzeitig**: Veröffentlicht ein anderes Add-on denselben Zähler über MQTT, zum Beispiel stabile Version und Beta, erscheint eine Warnung.
-- **Export ohne Versand**: Ein aktivierter, aber falsch eingestellter oder fehlgeschlagener Export zeigt einen gelben Punkt auf Réglages, mit dem Grund.
-
-## 2.2.0-beta4
-
-- **Zwei Menüs zur Wahl**: oben mit Reitern oder links mit allen Seiten. Die Schaltfläche liegt links neben der für das Design, und jeder Browser behält seine Wahl.
-- **Neu geordnete Seiten**: Accueil, Consommation, Budget, Tempo et réseau, Logement und Réglages. Der frühere Reiter État ist nun in Réglages aufgeteilt: Compteur, Alertes, Données et sauvegardes, Accès.
-- **Kürzere Seiten**: Lange Tabellen und selten genutzte Einstellungen sind eingeklappt, der Vergleich zeigt zuerst die 15 günstigsten Angebote und Ihres.
-- **Smartphone**: Die Seiten Bilan mensuel und Mon offre laufen nicht mehr über den Rand.
-
-## 2.2.0-beta3
-
-- **Energielabel: gemessenes Warmwasser**. Wenn Sie den tatsächlichen Verbrauch Ihres Warmwasserspeichers kennen, geben Sie ihn in kWh pro Jahr ein: Er ersetzt die Schätzung pro Bewohner. Das Feld ist optional.
-
-## 2.2.0-beta2
-
-- **Energielabel: Petroleumofen**, als Haupt- oder Zusatzheizung, mit der Menge in Litern pro Jahr. Die Seite weist darauf hin, dass ein echter DPE einen mobilen Ofen ignoriert und die eingebaute Heizung zugrunde legt.
-
-## 2.2.0-beta1
-
-- **Geschätztes Energielabel** (**Mes données › Étiquette énergie**): eine Note von A bis G aus den letzten 12 Monaten Verbrauch, der Wohnfläche, der Heizung (Strom, Wärmepumpe, Holz, Gas, Öl…) und dem Warmwasser. Offizielle französische DPE-Skala, aber **kein DPE**.
-- **Wohin Ihr Strom geht**: geschätzter Anteil von Heizung, Warmwasser und Rest, im Vergleich zu den Vorjahren.
 
 ## 2.1.1
 

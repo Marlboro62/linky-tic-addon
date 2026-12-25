@@ -1,7 +1,5 @@
-# Branche beta : nom, titre du menu, publier_capteur et publier_statistiques diffèrent de main (installée à côté de la
-# version stable, la bêta ne doit pas écrire dans le même capteur ni les mêmes statistiques). À ne pas reporter sur main.
-name: "Linky TIC (bêta)"
-version: "2.2.0-beta32"
+name: "Linky TIC"
+version: "3.0.0"
 slug: "linky_tic"
 description: "Consommation Tempo par jour, HC/HP, coûts, puissance max, courbe 30 min et facture, à partir de la seule TIC du Linky, lue par un LiXee ZLinky"
 url: "https://github.com/Marlboro62/linky-tic-addon"
@@ -29,7 +27,7 @@ map:
   - type: share
     read_only: false
 panel_icon: mdi:meter-electric
-panel_title: Linky TIC (bêta)
+panel_title: Linky TIC
 # Menu visible par tous les utilisateurs : les non-administrateurs sont en lecture seule (droits.py)
 panel_admin: false
 # Sauvegarde à chaud (valeur par défaut de « backup ») : juste avant, la base est copiée par pg_dump dans
@@ -62,8 +60,8 @@ options:
   prm: ""
   nom_capteur: ""
   nb_jours: 31
-  publier_capteur: false
-  publier_statistiques: false
+  publier_capteur: true
+  publier_statistiques: true
   url_catalogue: https://raw.githubusercontent.com/Marlboro62/linky-tic-offres/main/catalogue.json
   page_appareils: false
   rte_tempo: true

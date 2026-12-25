@@ -44,10 +44,11 @@ Le panneau est visible par tous les utilisateurs de Home Assistant. Un utilisate
 | Menu | Pages |
 |---|---|
 | **Accueil** | Aujourd'hui, hier, semaine, mois, année, puissance max, 30 derniers jours et saison Tempo |
-| **Consommation** | **Années** (civiles, et par période de contrat dont la date de début se règle, par exemple 13/10), **Mois** (comparaison entre années, HC/HP sur 12 mois), **Jours** (par couleur et par tarif, export CSV), **Courbe 30 min** |
+| **Consommation** | **Années** (civiles, et par période de contrat dont la date de début se règle, par exemple 13/10), **Mois** (comparaison entre années, HC/HP sur 12 mois), **Jours** (par couleur et par tarif, export CSV), **Courbe 30 min**, **Appareils** (facultative, voir plus bas) |
+| **Production** | Avec des panneaux solaires : **Résumé** (production, autoconsommation, export), **Années**, **Mois**, **Jours** |
 | **Budget** | **Bilan mensuel** (coût comparé à la mensualité, statut « Économie », « Normal » ou « Dépassement » à 5 %, solde et régularisation estimée, taxes), **Mon offre** (choix dans le catalogue ou grille saisie à la main), **Comparer**, **Catalogue** (et mode IA pour proposer des offres) |
 | **Tempo et réseau** | **Tempo** (et EJP), **EcoWatt et pointes**, **Carbone**, **Enedis** |
-| **Logement** | **Étiquette énergie**, **Puissance**, **Production** (avec des panneaux solaires) |
+| **Logement** | **Étiquette énergie**, **Puissance** |
 | **Réglages** | **Compteur** (et journal), **Alertes**, **Exports**, **Données et sauvegardes** (imports, corrections, sauvegardes), **Accès** (mot de passe), **Configuration** (hors Home Assistant OS) |
 
 **Deux menus au choix**, avec le bouton placé à gauche de celui du thème, en haut à droite : **en haut**, avec les pages du menu ouvert en onglets (par défaut), ou **à gauche**, avec toutes les pages visibles. Sur téléphone, le menu à gauche se replie derrière un bouton. Le thème suit Home Assistant, ou reste sombre ou clair. Ces deux choix sont gardés par chaque navigateur : votre PC et votre téléphone peuvent être réglés différemment.
@@ -65,6 +66,18 @@ Les longs tableaux et les réglages rares sont repliés : cliquez sur leur titre
 - **Équivalences** : gaz en kWh de la facture, fioul 9,97 kWh par litre, pétrole pour poêle 9,6 kWh par litre, propane 12,57 kWh par kg, granulés 4,6 kWh par kg, bûches 1 600 kWh par stère (très variable selon le bois et son humidité).
 - **Poêle à pétrole mobile** : il est compté ici, car c'est votre consommation réelle. Un vrai DPE l'ignore et retient le chauffage installé, même éteint.
 - L'électricité solaire que vous consommez directement n'est pas vue par le Linky : elle n'est pas comptée.
+
+## Consommation et coût par appareil
+
+La page **Consommation › Appareils** est masquée par défaut : activez l'option `page_appareils`, puis redémarrez l'add-on. Elle reprend les « Appareils individuels » du tableau de bord Énergie de Home Assistant (*Paramètres › Tableaux de bord › Énergie*), avec leur historique. Un appareil absent de cette liste n'apparaît pas : ajoutez-y son capteur d'énergie (kWh).
+
+- **Mon contrat** : compte depuis la date de votre choix. Remise à zéro d'un clic, ou chaque année à la date réglée.
+- **Année civile** : du 1er janvier au 31 décembre, remise à zéro automatique.
+- **Période libre** : entre deux dates, ou depuis un clic sur **Remettre à zéro**.
+
+Le coût est calculé heure par heure avec les prix de votre offre : heures creuses et pleines, et couleur du jour en Tempo. Une remise à zéro n'efface rien dans Home Assistant : le bilan de la période finie est gardé dans **Périodes précédentes**, et une remise à zéro faite à la main peut être annulée. **Sauvegarde SQL** télécharge toute la base de l'add-on ou l'envoie vers vos destinations de sauvegarde.
+
+Le signe ⚠️ indique des heures écartées, car l'appareil y dépassait la consommation de toute la maison (compteur qui rattrape son total après une coupure). Le signe ≈ indique une valeur estimée d'après la puissance, quand le compteur de l'appareil n'avance pas.
 
 ## Réseau
 
@@ -152,7 +165,7 @@ Un capteur existant d'une autre intégration n'est pas touché : les deux peuven
 - **InfluxDB** : les 3 derniers jours sont renvoyés à chaque fois et remplacent les points précédents.
 - **VictoriaMetrics** : il garderait toutes les copies. Chaque point part donc une seule fois, quand il est terminé ; le
   total d'un jour arrive le lendemain, vers 1 h. **Effacer et tout renvoyer** efface les données Linky TIC de ce compteur
-  (et celles enregistrées sans numéro de compteur), puis renvoie l'historique de l'add-on : à faire une fois si vous exportiez déjà avant la 2.2.0 (les sommes étaient trop
+  (et celles enregistrées sans numéro de compteur), puis renvoie l'historique de l'add-on : à faire une fois si vous exportiez déjà avant la 3.0.0 (les sommes étaient trop
   élevées), ou après un import EDF ou une correction.
 - **Mesures** :
   - `linky_tic_jour` : un point par jour, à minuit (heure de Paris) ;

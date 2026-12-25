@@ -1,8 +1,8 @@
 """Construit la démo en ligne (GitHub Pages) à partir d'une démo locale en marche.
 
-    1. Lancer la démo, avec les panneaux solaires fictifs (onglet Production) :
+    1. Lancer la démo, avec les panneaux solaires fictifs (menu Production) :
                                    cd linky_tic/app ; LINKY_TIC_DEMO_SOLAIRE=1 python -m linky_tic.demo > demo.log 2>&1
-    2. Ouvrir chaque onglet (Chrome sans interface le fait : voir --onglets), ce qui remplit demo.log
+    2. Ouvrir chaque page (Chrome sans interface le fait : voir --onglets), ce qui remplit demo.log
     3. python .github/scripts/demo_en_ligne.py --journal demo.log
 
 Le script relève dans le journal de la démo toutes les requêtes GET /api/… faites par l'interface, les rejoue et
@@ -22,14 +22,17 @@ import subprocess
 import time
 import http.client
 import urllib.parse
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 
 RACINE = Path(__file__).resolve().parents[2]
 WEB = RACINE / "linky_tic" / "app" / "linky_tic" / "web"
 SORTIE = RACINE / "demo"  # GitHub Pages (branche main, racine) : https://marlboro62.github.io/linky-tic-addon/demo/
-ONGLETS = ["accueil", "conso", "mois", "jours", "courbe", "puissance", "prix", "comparatif", "offres", "reseau",
-           "exports", "etat", "production"]
+# Pages de l'interface (constante MENUS de app.js) ; « configuration » n'existe pas en mode démo
+ONGLETS = ["accueil", "annees", "par-mois", "jours", "courbe", "appareils", "production", "production-annees",
+           "production-mois", "production-jours", "bilan", "offre", "comparer", "catalogue", "tempo", "ecowatt", "carbone",
+           "enedis", "etiquette", "puissance", "compteur", "alertes", "exports", "donnees", "acces"]
 CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
 
 
@@ -39,10 +42,13 @@ def cle(chemin: str) -> str:
 
 
 def ouvrir_onglets(base: str, profil: Path) -> None:
-    for o in ONGLETS:
+    def ouvrir(o: str) -> None:  # un profil par page : Chrome n'ouvre pas deux fois le même
         subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--window-size=1600,1100",
-                        "--virtual-time-budget=20000", f"--user-data-dir={profil}", "--dump-dom", f"{base}/#/{o}"],
+                        "--virtual-time-budget=20000", f"--user-data-dir={profil}-{o}", "--dump-dom", f"{base}/#/{o}"],
                        capture_output=True, timeout=180)
+
+    with ThreadPoolExecutor(3) as fils:
+        list(fils.map(ouvrir, ONGLETS))
 
 
 def main() -> None:
@@ -55,7 +61,7 @@ def main() -> None:
     sortie = RACINE / a.sortie
     instant = datetime.now(timezone.utc)
     if a.onglets:
-        ouvrir_onglets(a.base, a.journal.parent / "chrome-demo")
+        ouvrir_onglets(a.base, a.journal.resolve().parent / "chrome-demo")
         time.sleep(2)
     adresses = sorted({m.group(1) for m in re.finditer(r'"GET /(api/[^ "]*) HTTP', a.journal.read_text(encoding="utf-8", errors="replace"))})
     adresses = [x for x in adresses if not x.startswith(("api/base/export", "api/export/"))]
@@ -77,6 +83,7 @@ def main() -> None:
         if x.split("?")[0] == "api/etat":  # ZLinky fictif : il n'envoie rien en continu, on le montre en ligne
             e = json.loads(corps)
             e["tic_en_ligne"] = True
+            e["fete"] = None  # l'instantané reste en ligne des mois : pas de « Joyeux Noël » figé
             corps = json.dumps(e, ensure_ascii=False).encode()
         (sortie / "donnees" / nom).write_bytes(corps)
         chemins.setdefault(x.split("?")[0], nom)  # repli : même route, autres paramètres
@@ -85,8 +92,10 @@ def main() -> None:
     for f in WEB.glob("*.png"):
         shutil.copy(f, sortie / f.name)
     page = (WEB / "index.html").read_text(encoding="utf-8")
-    page = page.replace('<script src="app.js"></script>',
-                        '<script src="demo-en-ligne.js"></script>\n<script src="app.js"></script>')
+    appel = '<script src="app.js"></script>'
+    if appel not in page:
+        raise SystemExit("index.html : appel de app.js introuvable, la démo en ligne ne serait pas branchée")
+    page = page.replace(appel, f'<script src="demo-en-ligne.js"></script>\n{appel}')
     (sortie / "index.html").write_text(page, encoding="utf-8", newline="\n")
     (sortie / "demo-en-ligne.js").write_text(
         (Path(__file__).with_name("demo-en-ligne.js")).read_text(encoding="utf-8")

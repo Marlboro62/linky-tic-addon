@@ -2,156 +2,46 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
-## 2.2.0-beta32
+## 3.0.0
 
-- **Tempo et réseau page**: the date is shown next to « Aujourd'hui » and « Demain », and before 6 am the header names the day that follows (« Jusqu'à 6 h … → Ven. 25 … »). A colour not yet published reads « annoncé vers 10 h 30 ».
+**New menus, consumption per appliance, energy label, detailed solar production.** Includes the 2.2.0 betas. Your settings, database and sensors do not change.
 
-## 2.2.0-beta31
+- **Reorganised menus**: Accueil, Consommation, Production, Budget, Tempo et réseau, Logement and Réglages. They are shown at the top or on the left, as chosen in each browser. The former État tab is now split up within **Réglages**.
+- **Consumption and cost per appliance** (**Consommation › Appareils**): the devices of your Energy dashboard, per contract, per calendar year or over any period, with off-peak and peak hours and the Tempo colour. Hidden by default: enable the **Devices page** option, then restart the add-on.
+- **Estimated energy label** (**Logement**): an A to G rating from your actual consumption, and the share of heating and hot water. **This is not an official DPE.**
+- **Production menu** for solar panels: summary, years, months and days.
+- **Phone**: compact header, and Appareils page tables that fit the screen.
+- **Home page**: French public holidays and the day before them are announced. In Tempo et réseau, the date is shown next to today and tomorrow.
+- **Safer exports**: published right after start-up, with a warning if an export fails or if another Linky TIC publishes the same meter.
+- **“ZLinky muet” alert**: only sent after 15 minutes without any value, and with the correct time.
+- **VictoriaMetrics, to do once**: sums were too high. Open **Réglages › Exports › Effacer et tout renvoyer** to correct them. Deletion is permanent: points older than the add-on's history will be lost.
 
-- **Appareils page**: the drop-down list shows the appliances in alphabetical order.
-
-## 2.2.0-beta30
-
-- **Home page**: French public holidays and the day before them are announced under the greeting (« Veille de Noël », « Joyeux Noël ! »).
-- **Header on a phone**: it stays on three lines when tomorrow's colour has not been announced yet (« à venir »).
-
-## 2.2.0-beta29
-
-- **Header on a phone**: three lines aligned to the screen width instead of four.
-- **Appareils page on a phone**: names are no longer cut in the middle of a word in the previous periods.
-
-## 2.2.0-beta28
-
-- **Appliance chart**: dates are now shown beyond 40 days too.
-
-## 2.2.0-beta27
-
-- **Appareils page reorganised**: three tabs (contract, calendar year, free period), the appliance list next to the chart, and the full table in a foldable section.
-- **Appliance chart**: by month over a long period, then the days of a month, then the hours of a day; in kWh or in euros.
-
-## 2.2.0-beta26
-
-- **Appareils page on a phone**: the tables fit the screen, with one Tempo colour per line.
-
-## 2.2.0-beta25
-
-- **Appareils page, Tempo contract**: the cost of each colour (blue, white, red) is shown under the off-peak and peak hours of every appliance, and a table gives the kWh and cost of the six rates for the selected appliance.
-
-## 2.2.0-beta24
-
-- **Appareils page, SQL backup**: besides downloading it, you can now send it to your destinations (NAS, WebDAV, disk…). It is now named `linky_tic_appareils_…`, and these copies are counted separately: they do not replace your automatic backups.
-
-## 2.2.0-beta23
-
-- **Appareils page, free period**: a **Remettre à zéro** (reset) button makes it start again from now, without touching “Mon contrat” or “Année civile”. Nothing is deleted: you can still pick dates, or undo.
-
-## 2.2.0-beta22
-
-- **Appareils page**: a drop-down list above the charts lets you switch from one appliance to another without going back up to the table.
-
-## 2.2.0-beta21
-
-- **Simpler Appareils page**: it now prices your own contract only. For each appliance: kWh and cost in off-peak hours, in peak hours, then the total. The comparison with other offers remains under **Budget**.
-
-## 2.2.0-beta20
-
-- **Two counters per appliance**: the **Consommation › Appareils** page shows your contract counter and, below it, a calendar-year counter. The latter runs from 1 January to 31 December and resets itself every 1 January, with nothing to set up; the totals of the finished year are kept.
-
-## 2.2.0-beta19
-
-- **Counter per appliance**: the **Consommation › Appareils** page can add up the kWh and cost of each appliance from a date of your choice. The counter is reset with one click, on a planned date (1 January, for example) or every year on your contract anniversary. Nothing is erased in Home Assistant, and the free date range is still available.
-- **Previous periods**: at each reset, the totals of all appliances are kept in the add-on database. A manual reset can be undone. The **Sauvegarde SQL** button downloads the whole database, with these totals and the current period.
-- **Off-peak and peak hours per contract**: for Tempo and HC/HP, each appliance shows its kWh and cost in off-peak (HC) and peak (HP) hours. The single-rate Base offer keeps one amount.
-
-## 2.2.0-beta18
+## 2.1.7
 
 - **Production total too high**: if the panels' meter briefly goes through zero (a sum of unavailable sensors, for example), Home Assistant may count its whole total as production. The add-on now discards these hours, which are impossible for a home, and reports them in the log.
-
-## 2.2.0-beta17
-
-- **Production menu**: solar production leaves the Logement (Home) menu and gets its own menu with four pages: **Résumé** (summary, including the split between what you keep, export and buy), **Années** (years), **Mois** (months, in kWh or savings) and **Jours** (days). It only appears if production is recorded.
-- **Clickable legend**: in the production chart, click “Production” or “Export” to hide that series and see the other one at its own scale.
 - **Production total**: if the panels' meter drops and then returns to its value within three hours, the rise is no longer counted as production.
+- **Clickable legend**: in the production chart, click “Production” or “Export” to hide that series and see the other one at its own scale.
 
-## 2.2.0-beta16
+## 2.1.6
 
 - **New features missing after an update**: some browsers or proxies kept the old interface script with the new page. Solar production or the version bubble could then be missing, without any message. Each version now loads its own files.
 
-## 2.2.0-beta15
+## 2.1.5
 
-- **Meter number hidden in the logs**: the PRM is replaced by a dummy number, randomly created on your installation, starting with `00000`. You can share your logs without crossing it out. In **Réglages › Compteur**, the **Afficher le vrai** button shows your real number when needed. Sensors and exports keep the real number, and so do log lines written before this version.
+- **Meter number hidden in the logs**: the PRM is replaced by a dummy number, randomly created on your installation, starting with `00000`. You can share your logs without crossing it out. In **Système › État**, the **Afficher le vrai** button shows your real number when needed. Sensors and exports keep the real number, and so do log lines written before this version.
 
-## 2.2.0-beta14
+## 2.1.4
 
-- **Coloured version**, as in stable version 2.1.4: the version is shown in a bubble at the top, after « En ligne », **green** when the add-on is up to date, **orange** when it is one version behind, **red** from two. The beta counts newer betas and stable versions.
 - **Solar production missing after a start**: when the Production page was opened before the connection to Home Assistant, it only showed the exported energy for several minutes. It now updates by itself.
 - **Clearer Production page**: when your panels do not appear, the page says why (connecting, reading failed or no panel declared).
 
-## 2.2.0-beta13
+## 2.1.3
 
-- **Solar self-consumption**, as in stable version 2.1.1: the **Production** page shows what your panels produce, what goes to the grid and what you use on site, with the self-consumption rate, the share of your needs and the savings in euros.
-- **Appareils page with solar panels**: a device powered by the sun is no longer discarded because it exceeds what the Linky counted.
+- **Coloured version**: the version is shown in a bubble at the top, after « En ligne », **green** when the add-on is up to date, **orange** when it is one version behind, **red** from two. Details are in **Système › État**. The list of versions is read from GitHub every 6 hours; without Internet, the bubble stays grey.
+
+## 2.1.2
+
 - **Visible version**: the version number is shown next to the « Linky TIC » name, including on the login page. The beta also carries a **BÊTA** label, so the two can no longer be confused when installed side by side.
-
-## 2.2.0-beta12
-
-- **Optional Devices page**: it is now hidden by default. To show it, turn on **Devices page** in the add-on configuration, then restart the add-on.
-
-## 2.2.0-beta11
-
-- **Appareils page: no more “no consumption” for a device that works.** If its meter stays at 0, its kWh and cost are estimated from the measured power and marked **≈**. As soon as the meter moves, its real value is used again.
-- **Devices that used nothing**: the page shows their state, connected or not, on or off, and their current power.
-
-## 2.2.0-beta10
-
-- **“ZLinky silent” alert: no more false alarms.** It is only sent after 15 minutes without any value from the meter: restarting Home Assistant or Mosquitto no longer triggers it. The time shown is now Paris time (it was one or two hours behind).
-
-## 2.2.0-beta9
-
-- **Appareils page: real consumption is no longer left out when the Linky reading is late.** The device is now also compared with the consumption of the house during the hour before and the hour after.
-
-## 2.2.0-beta8
-
-- **New page Consommation › Appareils**: the consumption and cost of each device tracked by Home Assistant (water heater, plugs, breakers…), day by day and hour by hour, on Tempo, off-peak/peak (HC/HP) and flat-rate (Base) plans. CSV export.
-- **Nothing to set up**: the page uses the “Individual devices” of the Home Assistant Energy dashboard, with their history.
-- **False jumps left out**: after a power cut, a plug may send its whole total within one hour. An hour in which a device exceeds the whole house is not counted, and the page says so.
-
-## 2.2.0-beta7
-
-- **Exports: always with the meter number.** If the add-on started while Home Assistant was stopped, VictoriaMetrics could receive the whole history without a number, then a second time with it. The last number read is now remembered.
-- **Effacer et tout renvoyer** (VictoriaMetrics) also removes the points stored without a meter number by older versions. If you already used it with beta 6, do it once more.
-
-## 2.2.0-beta6
-
-- **VictoriaMetrics: correct sums.** It kept a copy of the last 3 days at every export, which inflated the sums. Each point is now sent only once, when it is complete; a day's total arrives the next day, around 1 am.
-- **To do once if you use VictoriaMetrics**: Réglages › Exports › **Effacer et tout renvoyer**, to remove the copies already stored. This deletion is permanent: points older than the add-on's history will be lost.
-- **Tempo colour after a Home Assistant restart**: an old message from the meter, replaced right away, could give the day a wrong colour for a few minutes. It is now ignored.
-
-## 2.2.0-beta5
-
-- **Publishing right at startup**: sensors, statistics and the MQTT export go out as soon as the catch-up ends, instead of 5 minutes later. The MQTT export is no longer sent under “inconnu” before the meter has been read.
-- **Two Linky TIC add-ons at once**: if another add-on publishes the same meter over MQTT, for example the stable version and the beta, a warning tells you.
-- **Export that sends nothing**: an export that is enabled but badly configured, or failing, shows a yellow dot on Réglages, with the reason.
-
-## 2.2.0-beta4
-
-- **Two menus to choose from**: at the top with tabs, or on the left with every page visible. The button is to the left of the theme button, and each browser keeps its own choice.
-- **Reorganised pages**: Accueil, Consommation, Budget, Tempo et réseau, Logement and Réglages. The former État tab is now split within Réglages: Compteur, Alertes, Données et sauvegardes, Accès.
-- **Shorter pages**: long tables and rarely used settings are folded, and the comparison first shows the 15 cheapest offers plus yours.
-- **Phone**: the Bilan mensuel and Mon offre pages no longer overflow.
-
-## 2.2.0-beta3
-
-- **Energy label: measured hot water**. If you know the actual consumption of your water heater, enter it in kWh per year: it replaces the per-occupant estimate. The field is optional.
-
-## 2.2.0-beta2
-
-- **Energy label: paraffin (kerosene) heater**, as main or backup heating, with the amount in litres per year. The page reminds you that a real DPE ignores a portable heater and uses the installed heating.
-
-## 2.2.0-beta1
-
-- **Estimated energy label** (**Mes données › Étiquette énergie**): an A to G rating from your last 12 months of consumption, floor area, heating (electric, heat pump, wood, gas, oil…) and hot water. It uses the official French DPE scale, but **it is not a DPE**.
-- **Where your electricity goes**: estimated share of heating, hot water and the rest, compared with previous years.
 
 ## 2.1.1
 

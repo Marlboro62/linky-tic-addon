@@ -1907,7 +1907,7 @@ class Service:
             jusqua: dict[str, str] = {}  # autre serveur, base ou compteur : tout l'historique
         elif "jusqua" in e:
             jusqua = dict(e["jusqua"])
-        else:  # avant la 2.2.0, les 3 derniers jours étaient renvoyés à chaque fois : reprise après le dernier envoi
+        else:  # avant la 3.0.0, les 3 derniers jours étaient renvoyés à chaque fois : reprise après le dernier envoi
             jusqua = dict.fromkeys(c.donnees, e["dernier"]) if e.get("historique_envoye") and e.get("dernier") else {}
 
         async def noter(**champs: Any) -> None:

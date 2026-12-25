@@ -63,14 +63,16 @@ Captures du **mode démo** (données fictives, PRM `00000000000000`) : vous pouv
 | ![Par mois](docs/captures/mois.png) | ![Comparatif](docs/captures/comparatif.png) |
 | **Réseau : Tempo, EJP, PP, EcoWatt, carbone** | **Puissance souscrite** |
 | ![Réseau](docs/captures/reseau.png) | ![Puissance](docs/captures/puissance.png) |
-| **Courbe 30 min** | **État, notifications, sauvegardes** |
-| ![Courbe 30 min](docs/captures/courbe.png) | ![État](docs/captures/etat.png) |
+| **Courbe 30 min** | **Imports, corrections, sauvegardes** |
+| ![Courbe 30 min](docs/captures/courbe.png) | ![Imports, corrections, sauvegardes](docs/captures/etat.png) |
 | **Jours** | **Production solaire et rachat** |
 | ![Jours](docs/captures/jours.png) | ![Production solaire et rachat](docs/captures/production.png) |
 | **Contrat et grilles de prix** | **Catalogue des offres** |
 | ![Contrat et grilles de prix](docs/captures/prix.png) | ![Catalogue des offres](docs/captures/offres.png) |
-| **Exports : InfluxDB, VictoriaMetrics, MQTT** | |
-| ![Exports : InfluxDB, VictoriaMetrics, MQTT](docs/captures/exports.png) | |
+| **Exports : InfluxDB, VictoriaMetrics, MQTT** | **Consommation par appareil** |
+| ![Exports : InfluxDB, VictoriaMetrics, MQTT](docs/captures/exports.png) | ![Consommation par appareil](docs/captures/appareils.png) |
+| **Étiquette énergie estimée** | |
+| ![Étiquette énergie estimée](docs/captures/etiquette.png) | |
 
 ---
 
@@ -98,31 +100,32 @@ En bref :
 
 ### Interface (panneau « Linky TIC » de la barre latérale)
 
-| Onglet | Contenu |
+| Page | Contenu |
 |---|---|
-| **Tableau de bord** | Hier, la semaine, le mois et l'année, la puissance max d'hier et les 30 derniers jours par couleur et par tarif |
-| **Consommation** | Totaux **par année civile** et, en dessous, **par période de contrat** (repartant chaque année à la date du contrat, par exemple le 13/10), en kWh ou en €, avec : évolution par rapport à N-1, répartition HC/HP et par couleur, comparaisons mensuelles, HC/HP sur 12 mois et pics de puissance |
-| **Par mois** | Bilan de chaque mois comparé à la **mensualité prélevée** (statut Économie, Normal ou Dépassement, solde cumulé, régularisation estimée) et **détail estimé de la facture** (énergie HT, accise, abonnement, TVA) |
-| **Jours** | Détail par jour, par couleur et par tarif, exportable en CSV |
-| **Courbe 30 min** | Courbe de charge du Linky (CCASN), avec un export pour le **comparateur d'offres de JC144** |
-| **Puissance max** | Puissance max de chaque jour et son heure, comparée à la puissance souscrite |
-| **🏠 Étiquette énergie** | Note estimée de A à G d'après votre consommation réelle, votre surface, votre chauffage (électrique, bois, gaz, fioul…) et votre eau chaude. **Ce n'est pas un DPE** |
+| **Accueil** | Hier, la semaine, le mois et l'année, la puissance max d'hier et les 30 derniers jours par couleur et par tarif |
+| **Consommation › Années, Mois** | Totaux **par année civile** et, en dessous, **par période de contrat** (repartant chaque année à la date du contrat, par exemple le 13/10), en kWh ou en €, avec : évolution par rapport à N-1, répartition HC/HP et par couleur, comparaisons mensuelles, HC/HP sur 12 mois et pics de puissance |
+| **Consommation › Jours** | Détail par jour, par couleur et par tarif, exportable en CSV |
+| **Consommation › Courbe 30 min** | Courbe de charge du Linky (CCASN), avec un export pour le **comparateur d'offres de JC144** |
+| **Consommation › Appareils** | kWh et coût de **chaque appareil** du tableau de bord Énergie de Home Assistant, par contrat, par année civile ou sur une période libre, avec le détail HC/HP et par couleur Tempo. Facultative : option `page_appareils` |
 | **☀️ Production** | Avec des panneaux solaires : **autoconsommation** (production, export, taux, économie) ; production par jour, mois et **année de contrat**, et **revenu du rachat EDF OA** d'après vos tarifs datés |
-| **Contrat** | Choix du fournisseur, de l'offre et de la puissance dans le catalogue, avec tout l'historique des prix et des abonnements, ou saisie manuelle des prix d'une facture (TTC ou HT) |
-| **Comparatif** | Votre consommation réelle chiffrée au prix actuel de **chaque offre du catalogue** (Base, HC/HP, Tempo, EJP, week-end, saisonnières, Flex), abonnement compris, puis classée de la moins chère à la plus chère. **Votre offre est située dans le classement**, avec l'écart sur la période et **par mensualité** |
-| **Offres** | Catalogue collectif des offres, et **mode IA** pour en proposer de nouvelles |
-| **Réseau** | **Tempo** (aujourd'hui, demain, jours restants de la saison), **EJP** (calendrier EDF, jours tirés et restants), **jours PP** (périodes de pointe RTE), **EcoWatt** heure par heure, **intensité carbone** du réseau (éCO2mix, part fossile, plus bas et plus haut sur 24 h, CO₂ de la maison) et **état des services Enedis** |
-| **Exports** | Envoi vers **InfluxDB** (1.8 et 2.x), **VictoriaMetrics** et un **broker MQTT** (toutes les informations en JSON), avec un lecteur des messages publiés |
-| **État** | Compteur, base, **import de l'historique EDF ou Enedis**, **corrections** de la base, **export, restauration et envoi automatique** de la base, capteur publié, journal |
+| **Budget › Bilan mensuel** | Bilan de chaque mois comparé à la **mensualité prélevée** (statut Économie, Normal ou Dépassement, solde cumulé, régularisation estimée) et **détail estimé de la facture** (énergie HT, accise, abonnement, TVA) |
+| **Budget › Mon offre** | Choix du fournisseur, de l'offre et de la puissance dans le catalogue, avec tout l'historique des prix et des abonnements, ou saisie manuelle des prix d'une facture (TTC ou HT) |
+| **Budget › Comparer** | Votre consommation réelle chiffrée au prix actuel de **chaque offre du catalogue** (Base, HC/HP, Tempo, EJP, week-end, saisonnières, Flex), abonnement compris, puis classée de la moins chère à la plus chère. **Votre offre est située dans le classement**, avec l'écart sur la période et **par mensualité** |
+| **Budget › Catalogue** | Catalogue collectif des offres, et **mode IA** pour en proposer de nouvelles |
+| **Tempo et réseau** | **Tempo** (aujourd'hui, demain, jours restants de la saison), **EJP** (calendrier EDF, jours tirés et restants), **jours PP** (périodes de pointe RTE), **EcoWatt** heure par heure, **intensité carbone** du réseau (éCO2mix, part fossile, plus bas et plus haut sur 24 h, CO₂ de la maison) et **état des services Enedis** |
+| **Logement › Étiquette énergie** | Note estimée de A à G d'après votre consommation réelle, votre surface, votre chauffage (électrique, bois, gaz, fioul…) et votre eau chaude. **Ce n'est pas un DPE** |
+| **Logement › Puissance** | Puissance max de chaque jour et son heure, comparée à la puissance souscrite |
+| **Réglages › Exports** | Envoi vers **InfluxDB** (1.8 et 2.x), **VictoriaMetrics** et un **broker MQTT** (toutes les informations en JSON), avec un lecteur des messages publiés |
+| **Réglages › Compteur, Données et sauvegardes** | Compteur, base, **import de l'historique EDF ou Enedis**, **corrections** de la base, **export, restauration et envoi automatique** de la base, capteur publié, journal |
 
-L'en-tête affiche la couleur du jour et celle du lendemain, un éventuel jour rouge annoncé, l'état de la TIC, le tarif en cours et la charge par rapport à la puissance souscrite. Les onglets sont regroupés en cinq menus. Un bouton en haut à droite règle le thème : automatique (suit Home Assistant), sombre ou clair.
+L'en-tête affiche la couleur du jour et celle du lendemain, un éventuel jour rouge annoncé, l'état de la TIC, le tarif en cours et la charge par rapport à la puissance souscrite. Les pages sont rangées en menus, **en haut ou à gauche** au choix. Un bouton en haut à droite règle le thème : automatique (suit Home Assistant), sombre ou clair.
 
 ### Dans Home Assistant
 
 - **Capteur** `sensor.tic_linky_<PRM>_consumption`, au format attendu par la carte `content-card-linky-new` : consommation par jour, HC/HP, coûts, puissance max, courbe 30 min et couleurs Tempo.
-- **Notifications** (onglet État) : jour Tempo rouge ou blanc demain, jour rouge annoncé deux jours avant, jour PP ou EJP demain, EcoWatt orange ou rouge, mensualité dépassée, puissance proche de la limite (maximum du jour au-delà d'un seuil réglable), ZLinky muet. Chaque alerte n'est envoyée qu'une fois, en notification persistante ou vers l'application mobile (`notify.mobile_app_…`).
-- **Fin de saison Tempo** (onglet Réseau) : part des jours ouvrés à venir qui seront rouges d'ici le 31 mars (et des jours possibles en blanc), d'après les jours restants.
-- **Puissance souscrite** (onglet Puissance) : maximum sur un an, jours au-dessus de 90 % et de 100 %, conseil (garder, baisser ou monter d'un cran) et écart d'abonnement annuel de votre offre.
+- **Notifications** (Réglages › Alertes) : jour Tempo rouge ou blanc demain, jour rouge annoncé deux jours avant, jour PP ou EJP demain, EcoWatt orange ou rouge, mensualité dépassée, puissance proche de la limite (maximum du jour au-delà d'un seuil réglable), ZLinky muet. Chaque alerte n'est envoyée qu'une fois, en notification persistante ou vers l'application mobile (`notify.mobile_app_…`).
+- **Fin de saison Tempo** (menu Tempo et réseau) : part des jours ouvrés à venir qui seront rouges d'ici le 31 mars (et des jours possibles en blanc), d'après les jours restants.
+- **Puissance souscrite** (Logement › Puissance) : maximum sur un an, jours au-dessus de 90 % et de 100 %, conseil (garder, baisser ou monter d'un cran) et écart d'abonnement annuel de votre offre.
 - **Tableau de bord Énergie** : statistiques externes `linky_tic:conso_<couleur>_<hc|hp>` (kWh) et `linky_tic:cout_<couleur>_<hc|hp>` (€). Elles donnent six sources de consommation, avec leur coût.
 
 ---
@@ -190,7 +193,7 @@ Pour essayer ou montrer Linky TIC sans ZLinky, sur **un an de données fictives*
 ```yaml
 services:
   linky-tic:
-    image: ghcr.io/marlboro62/amd64-linky-tic:2.1.1  # Raspberry Pi 64 bits : aarch64-linky-tic
+    image: ghcr.io/marlboro62/amd64-linky-tic:3.0.0  # Raspberry Pi 64 bits : aarch64-linky-tic
     container_name: linky-tic
     restart: unless-stopped  # nécessaire : Linky TIC redémarre après un changement de réglages
     ports:
@@ -202,7 +205,7 @@ services:
 - Lancez `docker compose up -d`, puis ouvrez `http://ADRESSE:8099` : l'onglet **Configuration** demande où lire le ZLinky. Pour Home Assistant, indiquez son adresse et un jeton d'accès longue durée (à créer dans votre profil).
 - Les autres options du tableau ci-dessous s'écrivent dans `linky-tic/options.json`, par exemple `{"entite_easf01": "sensor.mon_index"}` si vos entités portent d'autres noms ; relancez ensuite avec `docker compose restart`.
 - Mise à jour : mettez le numéro de la [dernière version stable](https://github.com/Marlboro62/linky-tic-addon/releases/latest) dans `image`, puis relancez `docker compose up -d`. L'étiquette `latest` suit toujours la dernière version stable.
-- L'interface s'ouvre sans mot de passe tant que vous n'en choisissez pas un dans **Système › État › Accès à l'interface**. Dans tous les cas, gardez le port 8099 sur votre réseau local.
+- L'interface s'ouvre sans mot de passe tant que vous n'en choisissez pas un dans **Réglages › Accès**. Dans tous les cas, gardez le port 8099 sur votre réseau local.
 
 ---
 
@@ -220,7 +223,7 @@ services:
 | `publier_statistiques` | oui | Publie les statistiques du tableau de bord Énergie. |
 | `url_catalogue` | dépôt public | Catalogue collectif des offres, téléchargé une fois par jour. Vide : seulement le catalogue livré avec l'add-on. |
 | `rte_tempo` | oui | Lit la couleur de demain dans l'open data public de RTE (sans compte). |
-| `signaux` | oui | Onglet Réseau : Tempo, EJP, EcoWatt, intensité carbone et état Enedis, lus à la source sans compte. |
+| `signaux` | oui | Menu Tempo et réseau : Tempo, EJP, EcoWatt, intensité carbone et état Enedis, lus à la source sans compte. |
 | `rte_ecowatt_cle` | vide | Clé de l'API RTE « Ecowatt » (gratuite), facultative : sans elle, la prévision vient de monecowatt.fr. |
 | `grafana_password` | vide | Active un accès PostgreSQL en lecture seule pour Grafana. |
 | `admin_password` | vide | Active un accès PostgreSQL en **lecture-écriture** (`linky_admin`) pour pgAdmin ou DBeaver. |
@@ -231,16 +234,16 @@ services:
 | `debug` | non | Journal détaillé. |
 
 **Section Réseau** (facultative) :
-- **8100** : accès direct à l'interface, sans passer par Home Assistant avec un accès complet même pour un utilisateur non administrateur. Un **mot de passe facultatif** se règle dans **Système › État**. Ne l'ouvrez que sur un réseau local de confiance.
+- **8100** : accès direct à l'interface, sans passer par Home Assistant avec un accès complet même pour un utilisateur non administrateur. Un **mot de passe facultatif** se règle dans **Réglages › Accès**. Ne l'ouvrez que sur un réseau local de confiance.
 - **5432** : PostgreSQL pour Grafana (`grafana_password`, lecture seule) ou pgAdmin et DBeaver (`admin_password`, lecture-écriture).
 
 ---
 
 ## Premiers pas
 
-1. **Démarrez l'add-on.** Il importe l'historique de Home Assistant, puis suit le compteur en temps réel. L'onglet **État** en montre la progression.
+1. **Démarrez l'add-on.** Il importe l'historique de Home Assistant, puis suit le compteur en temps réel. La page **Réglages › Compteur** en montre la progression.
 2. **Choisissez votre offre** dans **Contrat › Mon offre** (par exemple EDF · Tempo · 6 kVA). L'add-on applique les prix et les abonnements de chaque période, puis recalcule tous les coûts.
-3. **Importez l'historique EDF** (facultatif, mais recommandé) : dans l'espace client EDF, « Télécharger mes données » fournit une archive `mes-donnees-elec-….zip`. Déposez-la telle quelle dans **État › Importer l'historique EDF**.
+3. **Importez l'historique EDF** (facultatif, mais recommandé) : dans l'espace client EDF, « Télécharger mes données » fournit une archive `mes-donnees-elec-….zip`. Déposez-la telle quelle dans **Réglages › Données et sauvegardes › Importer l'historique EDF**.
 4. **Saisissez vos mensualités** dans **Par mois › Mensualité et abonnement**. Chaque ligne vaut à partir de son mois, et le mois de régularisation se saisit à 0 €.
 5. **Ajoutez la carte** à un tableau de bord :
    ```yaml
@@ -257,7 +260,7 @@ services:
 
 Les offres viennent du dépôt public [linky-tic-offres](https://github.com/Marlboro62/linky-tic-offres), alimenté par les utilisateurs. Il couvre une quinzaine de fournisseurs et plus de 200 grilles datées, dans 9 types d'offres : BASE, HC_HP, TEMPO, EJP, SEASONAL, BASE_WEEKEND, HC_WEEKEND, HC_NUIT_WEEKEND et FLEX.
 
-**Proposer une offre avec le mode IA** (onglet **Offres**) :
+**Proposer une offre avec le mode IA** (**Budget › Catalogue**) :
 1. Choisissez le fournisseur, puis cliquez sur **Mode IA** et copiez le prompt dans votre IA (ChatGPT, Claude, Manus…). Le prompt contient déjà les offres connues, pour ne récupérer que les nouveautés.
 2. Collez la réponse et cliquez sur **Vérifier**. L'add-on contrôle le format, la plausibilité des prix et les écarts avec le catalogue.
 3. **Appliquer chez moi** l'utilise aussitôt, uniquement chez vous. **Proposer au catalogue commun** ouvre une issue préremplie sur GitHub. Après relecture, les grilles arrivent chez tout le monde.
@@ -272,7 +275,7 @@ Pour plusieurs factures, vous pouvez aussi coller les grilles d'un coup, au form
 
 ### Comparatif des offres
 
-L'onglet **Comparatif** reprend votre consommation réelle des 12 derniers mois (ou de la période choisie), demi-heure par demi-heure. Il la chiffre au **prix actuel** de chaque offre du catalogue, avec l'abonnement de votre puissance, puis classe les offres de la moins chère à la plus chère :
+La page **Budget › Comparer** reprend votre consommation réelle des 12 derniers mois (ou de la période choisie), demi-heure par demi-heure. Il la chiffre au **prix actuel** de chaque offre du catalogue, avec l'abonnement de votre puissance, puis classe les offres de la moins chère à la plus chère :
 - **votre offre** (celle appliquée dans Contrat, ou votre grille saisie) est surlignée à son rang ;
 - pour chaque offre, l'**écart** avec la vôtre est donné sur la période et **par mensualité**, et le tableau de bord propose la mensualité que vous auriez avec la moins chère ;
 - les boutons de type (Base, HC/HP, Tempo…) filtrent le tableau.
@@ -297,7 +300,7 @@ Le tarif de chaque demi-heure est déterminé par l'index du compteur qui monte.
 
 ---
 
-## Signaux du réseau (onglet Réseau)
+## Signaux du réseau (menu Tempo et réseau)
 
 Chaque signal est lu directement à sa source publique, sans compte et sans autre intégration :
 
@@ -327,7 +330,7 @@ L'historique se raccorde **sans saut** aux premiers relevés du ZLinky, qui ne s
 
 ### Pas client EDF : fichiers journaliers Enedis
 
-Sur le site d'Enedis (« Mon compte » › Mes données), téléchargez vos données **journalières** : un fichier Excel `.xlsx`, ou un onglet enregistré en CSV (une ligne `jj/mm/aaaa;valeur` par jour), puis déposez-le dans **État › Importer l'historique Enedis**. Valeurs en kWh ou en Wh, consommations ou index cumulés : tout est reconnu.
+Sur le site d'Enedis (« Mon compte » › Mes données), téléchargez vos données **journalières** : un fichier Excel `.xlsx`, ou un onglet enregistré en CSV (une ligne `jj/mm/aaaa;valeur` par jour), puis déposez-le dans **Réglages › Données et sauvegardes › Importer l'historique Enedis**. Valeurs en kWh ou en Wh, consommations ou index cumulés : tout est reconnu.
 
 - La **consommation** est reprise en **option base**. En heures creuses ou en Tempo, un total par jour ne peut pas être réparti entre HC et HP ou entre couleurs : utilisez plutôt l'archive EDF, qui contient la courbe.
 - La **production injectée** (panneaux solaires) est reprise dans toutes les options.
@@ -335,7 +338,7 @@ Sur le site d'Enedis (« Mon compte » › Mes données), téléchargez vos donn
 
 ## Production solaire et rachat EDF OA
 
-Si votre compteur publie l'**index d'injection** (EAIT, vente du surplus), l'onglet **☀️ Production** apparaît : énergie injectée par jour (de minuit à minuit), par mois et par **année de contrat** (d'une date anniversaire à la suivante), avec le **revenu** du contrat de rachat. Le tarif d'un contrat OA est révisé chaque année : saisissez la date de mise en service et une ligne par tarif avec sa date d'effet ; chaque jour est payé au tarif en vigueur ce jour-là.
+Si votre compteur publie l'**index d'injection** (EAIT, vente du surplus), le menu **☀️ Production** apparaît : énergie injectée par jour (de minuit à minuit), par mois et par **année de contrat** (d'une date anniversaire à la suivante), avec le **revenu** du contrat de rachat. Le tarif d'un contrat OA est révisé chaque année : saisissez la date de mise en service et une ligne par tarif avec sa date d'effet ; chaque jour est payé au tarif en vigueur ce jour-là.
 
 En source `ha`, indiquez l'entité de l'index d'injection dans l'option `entite_eait` ; avec Zigbee2MQTT, elle est lue d'office. L'export MQTT ajoute alors la production (aujourd'hui, hier, mois, année de contrat), le revenu et le **tarif de rachat**, utilisable comme prix de revente dans le tableau de bord Énergie de Home Assistant.
 
@@ -349,7 +352,7 @@ La page Production montre alors, par jour, par mois et sur l'année : production
 
 ## Exports
 
-### InfluxDB et VictoriaMetrics (onglet Exports)
+### InfluxDB et VictoriaMetrics (Réglages › Exports)
 
 Les mesures sont au format « line protocol » d'InfluxDB, et VictoriaMetrics l'accepte sur `/write` :
 
@@ -368,11 +371,11 @@ Le premier envoi transmet tout l'historique. Ensuite, les 3 derniers jours sont 
 
 ### Capteurs sans MQTT
 
-La carte **Capteurs Home Assistant** (onglet Exports) crée une soixantaine de capteurs, même sans broker : **MQTT**, **Direct** (écrits par l'add-on, rien à installer) ou **YAML** (texte à coller dans `configuration.yaml`). Par défaut, aucun n'est ajouté. Détails dans la [documentation](linky_tic/DOCS.md).
+La carte **Capteurs Home Assistant** (Réglages › Exports) crée une soixantaine de capteurs, même sans broker : **MQTT**, **Direct** (écrits par l'add-on, rien à installer) ou **YAML** (texte à coller dans `configuration.yaml`). Par défaut, aucun n'est ajouté. Détails dans la [documentation](linky_tic/DOCS.md).
 
 ### MQTT
 
-Dans la carte **MQTT** de l'onglet Exports, toutes les informations de l'add-on sont publiées en JSON sur un broker, en messages conservés (retain), sous `<préfixe>/<PRM>/` (par défaut `linky_tic/<PRM>/`) :
+Dans la carte **MQTT** de la page Réglages › Exports, toutes les informations de l'add-on sont publiées en JSON sur un broker, en messages conservés (retain), sous `<préfixe>/<PRM>/` (par défaut `linky_tic/<PRM>/`) :
 
 | Topic | Contenu |
 |---|---|
@@ -397,7 +400,7 @@ Cochée par défaut, la case **Découverte Home Assistant** publie aussi les mes
 
 L'entité **Prix du kWh en cours** (€/kWh TTC, couleur et heure en cours, d'après votre grille) se choisit dans le tableau de bord Énergie comme « entité avec le prix actuel » : Home Assistant chiffre alors aussi la consommation de chaque appareil suivi (prises connectées…). Les configurations de découverte ne sont renvoyées que si elles changent, et au moins une fois par heure.
 
-Le solde et la régularisation suivent le **début de période** réglé dans l'onglet Consommation (le jour de votre facture annuelle).
+Le solde et la régularisation suivent le **début de période** réglé dans la page Consommation › Années (le jour de votre facture annuelle).
 
 - Les configurations sont publiées sous `<préfixe de découverte>/<composant>/linky_tic_<PRM>/<entité>/config` (préfixe `homeassistant` par défaut), toujours en messages conservés.
 - Décocher la case efface ces configurations à la publication suivante : l'appareil disparaît de Home Assistant.
@@ -423,7 +426,7 @@ L'accès est en lecture seule, sur toutes les tables de données (`jour`, `conso
 
 ### Comparateur d'offres de JC144
 
-L'onglet **Courbe 30 min** exporte un fichier `conso-courbe-30min_<PRM>_<début>-<fin>.csv` au format attendu par le [comparateur de JC144](https://github.com/JC144/EDF_Simulateur_Prix). Seuls les jours complets sont exportés. Ne renommez pas le fichier.
+La page **Consommation › Courbe 30 min** exporte un fichier `conso-courbe-30min_<PRM>_<début>-<fin>.csv` au format attendu par le [comparateur de JC144](https://github.com/JC144/EDF_Simulateur_Prix). Seuls les jours complets sont exportés. Ne renommez pas le fichier.
 
 ---
 
@@ -432,14 +435,14 @@ L'onglet **Courbe 30 min** exporte un fichier `conso-courbe-30min_<PRM>_<début>
 - La base **PostgreSQL 17** est dans `/data/postgres`. Elle n'est jamais purgée, survit aux mises à jour et fait partie des sauvegardes de Home Assistant.
 - La sauvegarde de l'add-on se fait **à chaud**, sans l'arrêter : juste avant, la base est copiée par `pg_dump` (copie cohérente) dans `/data/sauvegarde_ha` ; les fichiers de PostgreSQL, qui changent pendant la copie, ne sont pas sauvegardés. Après une restauration, l'add-on recrée la base depuis cette copie au démarrage.
 - **Watchdog** : le Supervisor interroge `/api/sante` (interface et base) et relance l'add-on s'il ne répond plus.
-- **TIC en ligne** : l'onglet État et l'entité MQTT « TIC en ligne » signalent un ZLinky muet (aucune valeur depuis 15 minutes, ou ZLinky indisponible dans Home Assistant).
+- **TIC en ligne** : la page Réglages › Compteur et l'entité MQTT « TIC en ligne » signalent un ZLinky muet (aucune valeur depuis 15 minutes, ou ZLinky indisponible dans Home Assistant).
 - Après un arrêt, les relevés manqués sont rattrapés depuis l'historique de Home Assistant, dans la limite de sa rétention (10 jours par défaut). Au-delà, les statistiques horaires des index gardent des jours justes, mais pas la courbe à la demi-heure.
 
 ---
 
 ## Corriger la base
 
-Dans l'onglet **État**, carte « Corriger la base ». Chaque correction est ciblée, notée dans le journal, puis suivie du recalcul des jours concernés :
+Dans la page **Réglages › Données et sauvegardes**, carte « Corriger la base ». Chaque correction est ciblée, notée dans le journal, puis suivie du recalcul des jours concernés :
 - **Couleur Tempo d'un jour** : elle est imposée, prioritaire sur celle du compteur, et peut être retirée pour revenir à la couleur relevée.
 - **Relevés d'une période** : affichez les relevés d'une grandeur (index, puissance, courbe, STGE…) entre deux instants, puis supprimez ceux qui sont aberrants. Les jours sont recalculés en interpolant entre les relevés restants.
 - **Recalcul** d'une période choisie.
@@ -449,7 +452,7 @@ Dans l'onglet **État**, carte « Corriger la base ». Chaque correction est cib
 ## Sauvegarder la base
 
 - **Sauvegardes de Home Assistant** : la base en fait déjà partie. Home Assistant peut les envoyer vers **Google Drive**, **OneDrive**, **Home Assistant Cloud** ou un **NAS (Synology…) en SMB ou NFS**, dans *Paramètres › Système › Sauvegardes*.
-- **Télécharger la base** (onglet État) : un fichier `linky_tic_AAAAMMJJ-HHMM.sql.gz` (export `pg_dump` en SQL compressé), à garder sur un PC. Il est lisible et restaurable partout, même sans Home Assistant.
+- **Télécharger la base** (Réglages › Données et sauvegardes) : un fichier `linky_tic_AAAAMMJJ-HHMM.sql.gz` (export `pg_dump` en SQL compressé), à garder sur un PC. Il est lisible et restaurable partout, même sans Home Assistant.
 - **Restaurer** : déposez ce fichier dans la même carte. La restauration est tout ou rien : en cas d'erreur, la base reste intacte. La base actuelle est d'abord copiée dans `/data/sauvegardes/avant_restauration.sql.gz`.
 - **Sauvegardes automatiques** : jusqu'à 20 destinations, chacune avec sa fréquence et son nombre de copies (24 h et 7 copies par défaut). La base est envoyée à toutes en même temps, et une panne ne gêne pas les autres. La connexion est directe, sans rien régler dans Home Assistant :
   - **CIFS / SMB** (Synology, OpenMediaVault, Windows…) : `\\192.168.1.22\Partage\linky_tic`, avec un utilisateur et un mot de passe.

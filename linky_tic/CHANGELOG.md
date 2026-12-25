@@ -2,156 +2,46 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
-## 2.2.0-beta32
+## 3.0.0
 
-- **Tempo et réseau** : la date est affichée à côté de « Aujourd'hui » et « Demain », et avant 6 h l'en-tête nomme le jour qui suit (« Jusqu'à 6 h … → Ven. 25 … »). Une couleur pas encore publiée indique « annoncé vers 10 h 30 ».
+**Nouveaux menus, consommation par appareil, étiquette énergie, production solaire détaillée.** Reprend les bêtas 2.2.0. Vos réglages, votre base et vos capteurs ne changent pas.
 
-## 2.2.0-beta31
+- **Menus réorganisés** : Accueil, Consommation, Production, Budget, Tempo et réseau, Logement et Réglages. Ils s'affichent en haut ou à gauche, au choix de chaque navigateur. L'ancien onglet État est réparti dans **Réglages**.
+- **Consommation et coût par appareil** (**Consommation › Appareils**) : les appareils de votre tableau de bord Énergie, par contrat, par année civile ou sur une période libre, avec les heures creuses et pleines et la couleur Tempo. Page masquée par défaut : activez l'option **Page Appareils**, puis redémarrez l'add-on.
+- **Étiquette énergie estimée** (**Logement**) : une note de A à G d'après votre consommation réelle, et la part du chauffage et de l'eau chaude. **Ce n'est pas un DPE.**
+- **Menu Production** pour les panneaux solaires : résumé, années, mois et jours.
+- **Téléphone** : en-tête compact, et tableaux de la page Appareils adaptés à l'écran.
+- **Accueil** : les jours fériés et leur veille sont annoncés. Dans Tempo et réseau, la date est affichée à côté d'aujourd'hui et de demain.
+- **Exports plus sûrs** : publication dès le démarrage, avertissement si un export échoue ou si un autre Linky TIC publie le même compteur.
+- **Alerte « ZLinky muet »** : elle n'est envoyée qu'après 15 minutes sans aucune valeur, et à la bonne heure.
+- **VictoriaMetrics, à faire une fois** : les sommes étaient trop élevées. Ouvrez **Réglages › Exports › Effacer et tout renvoyer** pour les corriger. L'effacement est définitif : les points plus anciens que l'historique de l'add-on seront perdus.
 
-- **Page Appareils** : la liste déroulante range les appareils par ordre alphabétique.
-
-## 2.2.0-beta30
-
-- **Accueil** : les jours fériés français et leur veille sont annoncés sous le message d'accueil (« Veille de Noël », « Joyeux Noël ! »).
-- **En-tête sur téléphone** : il reste sur trois lignes quand la couleur du lendemain n'est pas encore annoncée (« à venir »).
-
-## 2.2.0-beta29
-
-- **En-tête sur téléphone** : trois lignes alignées sur la largeur de l'écran au lieu de quatre.
-- **Page Appareils sur téléphone** : les noms ne sont plus coupés au milieu d'un mot dans les périodes précédentes.
-
-## 2.2.0-beta28
-
-- **Graphique des appareils** : les dates s'affichent aussi au-delà de 40 jours.
-
-## 2.2.0-beta27
-
-- **Page Appareils réorganisée** : trois onglets (Mon contrat, Année civile, Période libre), la liste des appareils à côté du graphique, et le tableau complet à déplier.
-- **Graphique des appareils** : par mois sur une longue période, puis les jours d'un mois, puis les heures d'un jour ; en kWh ou en euros.
-
-## 2.2.0-beta26
-
-- **Page Appareils sur téléphone** : les tableaux tiennent dans l'écran, avec une couleur Tempo par ligne.
-
-## 2.2.0-beta25
-
-- **Page Appareils, contrat Tempo** : le coût de chaque couleur (bleu, blanc, rouge) s'affiche sous les heures creuses et les heures pleines de chaque appareil, et un tableau donne les kWh et le coût des six tarifs pour l'appareil choisi.
-
-## 2.2.0-beta24
-
-- **Page Appareils, sauvegarde SQL** : en plus du téléchargement, vous pouvez l'envoyer vers vos destinations (NAS, WebDAV, disque…). Elle s'appelle maintenant `linky_tic_appareils_…`, et ces copies sont comptées à part : elles ne remplacent pas vos sauvegardes automatiques.
-
-## 2.2.0-beta23
-
-- **Page Appareils, période libre** : un bouton **Remettre à zéro** la fait repartir de maintenant, sans toucher à « Mon contrat » ni à « Année civile ». Rien n'est effacé : vous pouvez toujours choisir des dates, ou annuler.
-
-## 2.2.0-beta22
-
-- **Page Appareils** : une liste déroulante, au-dessus des graphiques, permet de passer d'un appareil à l'autre sans remonter au tableau.
-
-## 2.2.0-beta21
-
-- **Page Appareils plus simple** : elle ne chiffre plus que votre contrat. Pour chaque appareil, les kWh et le coût en heures creuses, en heures pleines, puis le total. La comparaison avec les autres offres reste dans **Budget**.
-
-## 2.2.0-beta20
-
-- **Deux compteurs par appareil** : la page **Consommation › Appareils** affiche l'un sous l'autre le compteur de votre contrat et celui de l'année civile. Ce dernier va du 1er janvier au 31 décembre et se remet à zéro tout seul chaque 1er janvier, sans rien à régler ; le bilan de l'année finie est gardé.
-
-## 2.2.0-beta19
-
-- **Compteur par appareil** : la page **Consommation › Appareils** peut additionner les kWh et le coût de chaque appareil depuis la date de votre choix. Le compteur se remet à zéro d'un clic, à une date prévue (le 1er janvier, par exemple) ou tous les ans à la date anniversaire de votre contrat. Rien n'est effacé dans Home Assistant, et l'affichage par période libre reste disponible.
-- **Périodes précédentes** : à chaque remise à zéro, le bilan de tous les appareils est gardé dans la base de l'add-on. Une remise à zéro faite à la main peut être annulée. Le bouton **Sauvegarde SQL** télécharge toute la base, avec ces bilans et la période en cours.
-- **Heures creuses et heures pleines par contrat** : pour Tempo et HC/HP, chaque appareil indique ses kWh et son coût en HC et en HP. L'offre Base, à tarif unique, garde un seul montant.
-
-## 2.2.0-beta18
+## 2.1.7
 
 - **Total de production trop élevé** : si le compteur des panneaux passe un instant par zéro (somme de capteurs indisponibles, par exemple), Home Assistant peut compter tout son total comme une production. L'add-on écarte maintenant ces heures impossibles pour une maison et le signale dans le journal.
-
-## 2.2.0-beta17
-
-- **Menu Production** : la production solaire quitte le menu Logement et a son propre menu, avec quatre pages : **Résumé** (dont la répartition entre ce que vous gardez, ce que vous exportez et ce que vous achetez), **Années**, **Mois** (en kWh ou en économie) et **Jours**. Il n'apparaît que si une production est relevée.
-- **Légende cliquable** : dans le graphique de production, cliquez sur « Production » ou « Export » pour cacher la série et voir l'autre à sa propre échelle.
 - **Total de production** : si le compteur des panneaux chute puis retrouve sa valeur dans les trois heures, la remontée n'est plus comptée comme de la production.
+- **Légende cliquable** : dans le graphique de production, cliquez sur « Production » ou « Export » pour cacher la série et voir l'autre à sa propre échelle.
 
-## 2.2.0-beta16
+## 2.1.6
 
 - **Nouveautés invisibles après une mise à jour** : certains navigateurs ou proxys gardaient l'ancien script de l'interface avec la nouvelle page. La production solaire ou la bulle de version pouvaient alors manquer, sans message. Chaque version charge maintenant ses propres fichiers.
 
-## 2.2.0-beta15
+## 2.1.5
 
-- **Numéro de compteur caché dans les journaux** : le PRM y est remplacé par un numéro factice, créé au hasard sur votre installation, qui commence par `00000`. Vous pouvez partager vos journaux sans le barrer. Dans **Réglages › Compteur**, le bouton **Afficher le vrai** montre votre numéro au besoin. Les capteurs et les exports gardent le vrai numéro ; les lignes de journal écrites avant cette version aussi.
+- **Numéro de compteur caché dans les journaux** : le PRM y est remplacé par un numéro factice, créé au hasard sur votre installation, qui commence par `00000`. Vous pouvez partager vos journaux sans le barrer. Dans **Système › État**, le bouton **Afficher le vrai** montre votre numéro au besoin. Les capteurs et les exports gardent le vrai numéro ; les lignes de journal écrites avant cette version aussi.
 
-## 2.2.0-beta14
+## 2.1.4
 
-- **Version en couleur**, comme dans la version stable 2.1.4 : la version est affichée dans une bulle en haut, après « En ligne », **verte** si l'add-on est à jour, **orange** s'il a une version de retard, **rouge** à partir de deux. La bêta compte les bêtas et les versions stables plus récentes.
 - **Production solaire absente après un démarrage** : si la page Production était ouverte avant la connexion à Home Assistant, elle n'affichait que l'injection pendant plusieurs minutes. Elle se met maintenant à jour toute seule.
 - **Page Production plus claire** : si vos panneaux n'apparaissent pas, la page dit pourquoi (connexion en cours, lecture en échec ou aucun panneau déclaré).
 
-## 2.2.0-beta13
+## 2.1.3
 
-- **Autoconsommation solaire**, comme dans la version stable 2.1.1 : la page **Production** affiche ce que vos panneaux produisent, ce qui part sur le réseau et ce que vous consommez sur place, avec le taux d'autoconsommation, la part de vos besoins et l'économie en euros.
-- **Page Appareils avec des panneaux** : un appareil alimenté par le soleil n'est plus écarté parce qu'il dépasse ce que le Linky a compté.
+- **Version en couleur** : la version est affichée dans une bulle en haut, après « En ligne », **verte** si l'add-on est à jour, **orange** s'il a une version de retard, **rouge** à partir de deux. Le détail est dans **Système › État**. La liste des versions est lue sur GitHub toutes les 6 heures ; sans Internet, la bulle reste grise.
+
+## 2.1.2
+
 - **Version visible** : le numéro de version est affiché à côté du nom « Linky TIC », y compris sur la page de connexion. La version bêta porte en plus l'étiquette **BÊTA** : impossible de confondre les deux quand elles sont installées ensemble.
-
-## 2.2.0-beta12
-
-- **Page Appareils facultative** : elle est maintenant masquée par défaut. Pour l'afficher, activez **Page Appareils** dans la configuration de l'add-on, puis redémarrez-le.
-
-## 2.2.0-beta11
-
-- **Page Appareils : fini « Sans consommation » pour un appareil qui marche.** Si son compteur reste à 0, ses kWh et son coût sont estimés d'après la puissance mesurée, et marqués **≈**. Dès que le compteur avance, sa vraie valeur est reprise.
-- **Appareils qui n'ont rien consommé** : la page affiche leur état, connecté ou non, allumé ou éteint, et leur puissance du moment.
-
-## 2.2.0-beta10
-
-- **Alerte « ZLinky muet » : fini les fausses alertes.** Elle n'est envoyée qu'après 15 minutes sans aucune valeur du compteur : un redémarrage de Home Assistant ou de Mosquitto ne la déclenche plus. L'heure affichée est maintenant celle de Paris (elle avait une ou deux heures de retard).
-
-## 2.2.0-beta9
-
-- **Page Appareils : une vraie consommation n'est plus écartée quand le relevé du Linky a du retard.** L'appareil est maintenant comparé aussi à la consommation de la maison pendant l'heure d'avant et l'heure d'après.
-
-## 2.2.0-beta8
-
-- **Nouvelle page Consommation › Appareils** : la consommation et le coût de chaque appareil suivi par Home Assistant (cumulus, prises, disjoncteurs…), jour par jour et heure par heure, en Tempo, en HC/HP et en Base. Export CSV.
-- **Rien à configurer** : la page reprend les « Appareils individuels » du tableau de bord Énergie de Home Assistant, avec leur historique.
-- **Faux sauts écartés** : après une coupure, une prise peut renvoyer tout son total en une heure. Une heure où un appareil dépasse la maison entière n'est pas comptée, et la page le signale.
-
-## 2.2.0-beta7
-
-- **Exports : toujours avec le numéro du compteur.** Si l'add-on démarrait alors que Home Assistant était arrêté, VictoriaMetrics pouvait recevoir tout l'historique sans numéro, puis une seconde fois avec. Le dernier numéro lu est maintenant gardé en mémoire.
-- **Effacer et tout renvoyer** (VictoriaMetrics) retire aussi les points enregistrés sans numéro de compteur par d'anciennes versions. Si vous l'avez déjà utilisé avec la bêta 6, refaites-le une fois.
-
-## 2.2.0-beta6
-
-- **VictoriaMetrics : sommes justes.** Il gardait une copie des 3 derniers jours à chaque envoi, ce qui gonflait les sommes. Chaque point part maintenant une seule fois, quand il est terminé ; le total d'un jour arrive le lendemain, vers 1 h.
-- **À faire une fois si vous utilisez VictoriaMetrics** : Réglages › Exports › **Effacer et tout renvoyer**, pour enlever les copies déjà enregistrées. L'effacement est définitif : les points plus anciens que l'historique de l'add-on seront perdus.
-- **Couleur Tempo après un redémarrage de Home Assistant** : un ancien message du compteur, remplacé aussitôt, pouvait donner une mauvaise couleur au jour pendant quelques minutes. Il est ignoré.
-
-## 2.2.0-beta5
-
-- **Publication dès le démarrage** : les capteurs, les statistiques et l'export MQTT partent dès la fin du rattrapage, au lieu d'attendre 5 minutes. L'export MQTT ne part plus sous « inconnu » avant la lecture du compteur.
-- **Deux Linky TIC à la fois** : si un autre add-on publie le même compteur par MQTT, par exemple la version stable et la bêta, un avertissement le signale.
-- **Export qui n'envoie rien** : un export activé mais mal réglé, ou en échec, affiche un point jaune sur Réglages, avec la raison.
-
-## 2.2.0-beta4
-
-- **Deux menus au choix** : en haut avec des onglets, ou à gauche avec toutes les pages visibles. Le bouton est à gauche de celui du thème, et chaque navigateur garde son choix.
-- **Pages réorganisées** : Accueil, Consommation, Budget, Tempo et réseau, Logement et Réglages. L'ancien onglet État est réparti dans Réglages : Compteur, Alertes, Données et sauvegardes, Accès.
-- **Pages plus courtes** : longs tableaux et réglages rares à déplier, comparatif limité au départ aux 15 offres les moins chères et à la vôtre.
-- **Téléphone** : les pages Bilan mensuel et Mon offre ne débordent plus.
-
-## 2.2.0-beta3
-
-- **Étiquette énergie : eau chaude mesurée**. Si vous connaissez la consommation réelle de votre cumulus ou de votre ballon, saisissez-la en kWh par an : elle remplace l'estimation par occupant. Le champ est facultatif.
-
-## 2.2.0-beta2
-
-- **Étiquette énergie : poêle à pétrole**, en chauffage principal ou d'appoint, avec la quantité en litres par an. La page rappelle qu'un vrai DPE ignore un poêle mobile et retient le chauffage installé.
-
-## 2.2.0-beta1
-
-- **Étiquette énergie estimée** (**Mes données › Étiquette énergie**) : une note de A à G d'après vos 12 derniers mois de consommation, votre surface, votre chauffage (électrique, pompe à chaleur, bois, gaz, fioul…) et votre eau chaude. Barème officiel du DPE, mais **ce n'est pas un DPE**.
-- **Où va votre électricité** : part estimée du chauffage, de l'eau chaude et du reste, et comparaison avec les années précédentes.
 
 ## 2.1.1
 
