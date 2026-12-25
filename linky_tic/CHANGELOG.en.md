@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta32
+
+- **Tempo et réseau page**: the date is shown next to « Aujourd'hui » and « Demain », and before 6 am the header names the day that follows (« Jusqu'à 6 h … → Ven. 25 … »). A colour not yet published reads « annoncé vers 10 h 30 ».
+
 ## 2.2.0-beta31
 
 - **Appareils page**: the drop-down list shows the appliances in alphabetical order.

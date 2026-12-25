@@ -2,6 +2,10 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 2.2.0-beta32
+
+- **Tempo et réseau** : la date est affichée à côté de « Aujourd'hui » et « Demain », et avant 6 h l'en-tête nomme le jour qui suit (« Jusqu'à 6 h … → Ven. 25 … »). Une couleur pas encore publiée indique « annoncé vers 10 h 30 ».
+
 ## 2.2.0-beta31
 
 - **Page Appareils** : la liste déroulante range les appareils par ordre alphabétique.

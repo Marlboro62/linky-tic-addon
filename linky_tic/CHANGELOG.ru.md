@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 **Русский** · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0-beta32
+
+- **Страница Tempo et réseau**: рядом с « Aujourd'hui » и « Demain » показана дата, а до 6 часов утра в шапке указан следующий день (« Jusqu'à 6 h … → Ven. 25 … »). Для ещё не объявленного цвета указано « annoncé vers 10 h 30 ».
+
 ## 2.2.0-beta31
 
 - **Страница Appareils**: в раскрывающемся списке приборы идут по алфавиту.

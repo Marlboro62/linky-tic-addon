@@ -122,6 +122,9 @@ async function chargerEtat() {
 // En-tête : TIC en ligne, capsule Tempo, tarif en cours, charge de la puissance, liseré à la couleur du jour
 // De minuit à 6 h, le jour Tempo de la veille continue : « aujourd'hui » et « demain » seraient trompeurs
 const nuitTempo = () => !horsTempo() && new Date().getHours() < 6;
+const jourCourt = (dans = 0) => { const d = new Date(); d.setDate(d.getDate() + dans); return jourFr(iso(d), { weekday: "short", day: "numeric" }); };
+// RTE publie la couleur du lendemain vers 10 h 30
+const pasAnnonce = () => (new Date().getHours() * 60 + new Date().getMinutes() < 630 ? "annoncé vers 10 h 30" : "pas encore annoncé");
 const icone = (n) => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 function entete() {
   const T = !horsTempo(), jour = T ? ETAT.couleur_jour : null, demain = T ? ETAT.couleur_demain : null, rte = ETAT.couleur_demain_source === "rte";
@@ -134,7 +137,7 @@ function entete() {
   $("#p-tempo").hidden = !T;
   $("#p-tempo").className = `capsule ${jour || ""}`;
   $("#p-jour").innerHTML = c(nuitTempo() ? "Jusqu'à 6 h" : "Aujourd'hui", jour);
-  $("#p-demain").innerHTML = c(nuitTempo() ? "Ensuite" : "Demain", demain);
+  $("#p-demain").innerHTML = c(nuitTempo() ? cap(jourCourt()) : "Demain", demain);
   $("#p-demain").title = !demain ? "Pas encore annoncée : RTE la publie vers 10 h 40, le compteur la reçoit vers 20 h."
     : rte ? "Couleur annoncée par RTE ; le compteur la recevra d'Enedis vers 20 h." : "Couleur reçue par le compteur.";
   document.documentElement.style.setProperty("--lisere", jour ? `var(--${jour.toLowerCase()}-hp)` : "var(--accent)");
@@ -2388,7 +2391,7 @@ async function reseauVue(actualiser) {
   // Synthèse : aujourd'hui et demain pour chaque signal, d'un coup d'œil
   const auj0 = iso(new Date()), dem0 = iso(new Date(Date.now() + 864e5));
   const tp = S.tempo?.donnees, ej = S.ejp?.donnees, pq = S.pp?.donnees, ew = S.ecowatt?.donnees, co = S.carbone?.donnees;
-  const pastilleTempo = (c) => (c ? `<span class="pastille ${c}">${LIB[c]}</span>` : `<span class="note">non annoncé</span>`);
+  const pastilleTempo = (c) => (c ? `<span class="pastille ${c}">${LIB[c]}</span>` : `<span class="note">${pasAnnonce()}</span>`);
   const ejpRes = (v) => (v === true ? `<span class="alerte-on">Jour EJP</span>` : v === false ? `<span class="bon">Normal</span>` : `<span class="note">—</span>`);
   const ppRes = (j) => {
     const d = pq?.jours?.find((x) => x.jour === j);
@@ -2402,9 +2405,9 @@ async function reseauVue(actualiser) {
     return `<span class="${d.niveau >= 2 ? "alerte-on" : "bon"}">${NIV_EW[d.niveau] || "—"}</span>`;
   };
   $("#rs-resume").innerHTML = `<table><thead><tr><th></th><th>🎨 Tempo</th><th>⚡ EJP</th><th>📍 Jour PP</th><th>🗼 EcoWatt</th><th>🌿 Carbone</th></tr></thead><tbody>
-    <tr><th>Aujourd'hui</th><td>${pastilleTempo(tp?.aujourdhui)}</td><td>${ejpRes(ej?.aujourdhui)}</td><td>${ppRes(auj0)}</td><td>${ewRes(auj0)}</td>
+    <tr><th>Aujourd'hui · ${jourCourt()}</th><td>${pastilleTempo(tp?.aujourdhui)}</td><td>${ejpRes(ej?.aujourdhui)}</td><td>${ppRes(auj0)}</td><td>${ewRes(auj0)}</td>
       <td>${co ? `<b>${nf(co.actuel, 0)}</b> g/kWh · ${esc(cap(r.niveau_carbone || ""))}` : "—"}</td></tr>
-    <tr><th>Demain</th><td>${pastilleTempo(tp?.demain)}</td><td>${ejpRes(ej?.demain)}</td><td>${ppRes(dem0)}</td><td>${ewRes(dem0)}</td><td></td></tr>
+    <tr><th>Demain · ${jourCourt(1)}</th><td>${pastilleTempo(tp?.demain)}</td><td>${ejpRes(ej?.demain)}</td><td>${ppRes(dem0)}</td><td>${ewRes(dem0)}</td><td></td></tr>
   </tbody></table>`;
 
   $("#rs-a-venir").hidden = !r.a_venir?.length;
@@ -2414,8 +2417,8 @@ async function reseauVue(actualiser) {
   const t = S.tempo?.donnees;
   $("#rs-tempo").innerHTML = `<h2>🎨 Tempo</h2>` + (t ? `<div class="rs-sous">Saison ${esc(t.saison)} · RTE</div>
     <div class="rs-jours">
-      <div class="rs-jour"><div class="l">Aujourd'hui</div><div class="v"><span class="pastille ${t.aujourdhui || ""}">${t.aujourdhui ? LIB[t.aujourdhui] : "—"}</span></div></div>
-      <div class="rs-jour"><div class="l">Demain</div><div class="v"><span class="pastille ${t.demain || ""}">${t.demain ? LIB[t.demain] : "non annoncé"}</span></div></div>
+      <div class="rs-jour"><div class="l">Aujourd'hui · ${jourCourt()}</div><div class="v"><span class="pastille ${t.aujourdhui || ""}">${t.aujourdhui ? LIB[t.aujourdhui] : "—"}</span></div></div>
+      <div class="rs-jour"><div class="l">Demain · ${jourCourt(1)}</div><div class="v"><span class="pastille ${t.demain || ""}">${t.demain ? LIB[t.demain] : pasAnnonce()}</span></div></div>
     </div>
     ${[["BLEU", 300], ["BLANC", 43], ["ROUGE", 22]].map(([c, tot]) => {
       const u = t.utilises[c], rest = t.restants[c], total = c === "BLEU" ? u + rest : tot;
@@ -2438,8 +2441,8 @@ async function reseauVue(actualiser) {
   const ejpTxt = (v) => (v === true ? `<span class="pastille ROUGE">Jour EJP</span>` : v === false ? `<span class="pastille">Normal</span>` : "non annoncé");
   $("#rs-ejp").innerHTML = `<h2>⚡ EJP</h2>` + (e ? `<div class="rs-sous">${esc(e.saison.libelle || "Saison EJP")} (1er novembre → 31 mars) · EDF</div>
     <div class="rs-jours">
-      <div class="rs-jour"><div class="l">Aujourd'hui</div><div class="v">${ejpTxt(e.aujourdhui)}</div></div>
-      <div class="rs-jour"><div class="l">Demain</div><div class="v">${ejpTxt(e.demain)}</div></div>
+      <div class="rs-jour"><div class="l">Aujourd'hui · ${jourCourt()}</div><div class="v">${ejpTxt(e.aujourdhui)}</div></div>
+      <div class="rs-jour"><div class="l">Demain · ${jourCourt(1)}</div><div class="v">${ejpTxt(e.demain)}</div></div>
     </div>
     ${e.saison.nombre ? `<div class="rs-ligne"><span>Jours EJP tirés</span><span><b>${e.saison.tires}</b> sur ${e.saison.nombre} · <b>${e.saison.restants} restants</b></span></div>
       <div class="rs-barre"><i style="width:${(100 * e.saison.tires) / e.saison.nombre}%;background:var(--rouge-hp)"></i></div>` : ""}
