@@ -2,6 +2,12 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 2.2.1
+
+- **MyElectricalData, toutes les années d'un coup** : choisissez le fichier de sa base, `cache.db` (version 1) ou `myelectricaldata.db` (version 2), dans **Système › État › Importer l'historique MyElectricalData**. Le fichier est lu puis effacé, et seuls les totaux par jour sont repris.
+- **Coller une année** reste possible. La petite flèche de MyElectricalData ne copie rien si sa page est ouverte en `http://` : utilisez alors le fichier.
+- **Gros fichiers** : par le menu de Home Assistant, un envoi de plus de 16 Mo était refusé (restauration, imports). C'est corrigé.
+
 ## 2.2.0
 
 - **Historique MyElectricalData** : récupérez les années gardées par MyElectricalData. Copiez-y une année avec la petite flèche de sa carte, puis collez-la dans **Système › État › Importer l'historique MyElectricalData**.

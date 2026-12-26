@@ -2,6 +2,12 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.1
+
+- **MyElectricalData, alle Jahre auf einmal**: Wählen Sie die Datenbankdatei, `cache.db` (Version 1) oder `myelectricaldata.db` (Version 2), unter **Système › État › Importer l'historique MyElectricalData**. Die Datei wird gelesen und dann gelöscht, nur die Tagessummen werden übernommen.
+- **Ein Jahr einfügen** bleibt möglich. Der kleine Pfeil in MyElectricalData kopiert nichts, wenn die Seite über `http://` geöffnet ist: Verwenden Sie dann die Datei.
+- **Große Dateien**: Über das Menü von Home Assistant wurden Uploads über 16 MB abgelehnt (Wiederherstellung, Importe). Das ist behoben.
+
 ## 2.2.0
 
 - **Verlauf aus MyElectricalData**: Übernehmen Sie die von MyElectricalData gespeicherten Jahre. Kopieren Sie dort ein Jahr mit dem kleinen Pfeil auf seiner Karte und fügen Sie es unter **Système › État › Importer l'historique MyElectricalData** ein.

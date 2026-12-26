@@ -1,18 +1,24 @@
 """Historique collé depuis MyElectricalData : lecture du texte, jours sans mesure remplis, jours mesurés intacts."""
 import asyncio
 import json
+import sqlite3
+from contextlib import closing
 from datetime import date, timedelta
+from pathlib import Path
 
 import pytest
+from aiohttp import FormData
+from aiohttp.test_utils import TestClient, TestServer
 
 from linky_tic import import_med
 from linky_tic import service as svc
 from linky_tic.config import Config
 from linky_tic.db import Base
 from linky_tic.prix import LignePrix
+from linky_tic.web import application
 
 from .test_base_postgres import dsn as dsn  # noqa: PLC0414 : base PostgreSQL partagée
-from .test_service import FauxHA
+from .test_service import FausseBase, FauxHA
 
 AUJ = date(2026, 12, 8)
 
@@ -61,6 +67,96 @@ def test_courbe_sommee_par_jour():
 def test_textes_refuses(texte, message):
     with pytest.raises(ValueError, match=message):
         import_med.lire(texte, AUJ)
+
+
+def _base_v1(chemin, compteurs, colonnes=True):
+    """« cache.db » de MyElectricalData v1 : dates en texte avec l'heure, jours en échec notés 0 ou marqués."""
+    with closing(sqlite3.connect(chemin)) as c:
+        c.execute("CREATE TABLE config (key TEXT, value TEXT)")
+        if colonnes:
+            c.execute("CREATE TABLE consumption_daily (id TEXT PRIMARY KEY, usage_point_id TEXT, date DATETIME, value INTEGER, "
+                      "blacklist INTEGER DEFAULT 0, fail_count INTEGER DEFAULT 0)")
+            for pdl, wh in compteurs.items():
+                lignes = [(date(2022, 1, 1) + timedelta(days=i), wh, 0, 0) for i in range(730)]
+                lignes += [(date(2024, 1, 1), 0, 0, 1), (date(2024, 1, 2), 5000, 1, 0), (date(2024, 1, 3), 5000, 0, 2), (AUJ, 100, 0, 0)]
+                c.executemany("INSERT INTO consumption_daily VALUES (?, ?, ?, ?, ?, ?)",
+                              [(f"{pdl}{j}", pdl, f"{j} 00:00:00.000000", v, b, e) for j, v, b, e in lignes])
+        c.commit()
+    return chemin
+
+
+def test_base_v1(tmp_path):
+    f = _base_v1(tmp_path / "cache d'essai é#1.db", {"00000000000001": 27150})
+    avant = f.read_bytes()
+    d = import_med.lire_base(f, AUJ)
+    assert len(d.jours) == 730 and set(d.jours.values()) == {27.15} and d.ecartes == 4
+    assert min(d.jours) == date(2022, 1, 1) and max(d.jours) == date(2023, 12, 31)
+    assert f.read_bytes() == avant and [p.name for p in tmp_path.iterdir()] == [f.name]
+
+
+def test_base_v2(tmp_path):
+    """« myelectricaldata.db » en mode WAL : seuls les totaux journaliers sont lus, pas la courbe."""
+    f = tmp_path / "myelectricaldata.db"
+    with closing(sqlite3.connect(f)) as c:
+        c.execute("PRAGMA journal_mode=WAL")
+        c.execute("CREATE TABLE consumption_data (id TEXT, usage_point_id TEXT, date DATE, granularity TEXT, interval_start TEXT, value INTEGER)")
+        c.executemany("INSERT INTO consumption_data VALUES (?, '00000000000001', '2023-05-01', ?, ?, ?)",
+                      [("a", "daily", None, 24000), ("b", "detailed", "00:00", 500), ("c", "detailed", "00:30", 700)])
+        c.commit()
+    assert import_med.lire_base(f, AUJ).jours == {date(2023, 5, 1): 24.0}
+
+
+def test_base_plusieurs_compteurs(tmp_path):
+    f = _base_v1(tmp_path / "cache.db", {"00000000000001": 10000, "00000000000002": 20000})
+    assert set(import_med.lire_base(f, AUJ, "00000000000002").jours.values()) == {20.0}
+    with pytest.raises(ValueError, match="2 compteurs") as e:
+        import_med.lire_base(f, AUJ, "00000000000003")
+    assert "00000" not in str(e.value)  # aucun numéro de compteur dans le message
+
+
+def test_bases_refusees(tmp_path):
+    f = tmp_path / "x.db"
+    f.write_bytes(b"")
+    for contenu in (b"", b"bonjour", b"PK\x03\x04" * 50):
+        f.write_bytes(contenu)
+        with pytest.raises(ValueError, match="pas une base"):
+            import_med.lire_base(f, AUJ)
+    with pytest.raises(ValueError, match="Aucune consommation"):
+        import_med.lire_base(_base_v1(tmp_path / "vide.db", {}, colonnes=False), AUJ)
+    with pytest.raises(ValueError, match="Aucun jour"):
+        import_med.lire_base(_base_v1(tmp_path / "sans_jour.db", {}), AUJ)
+    entiere = _base_v1(tmp_path / "ok.db", {"00000000000001": 27150}).read_bytes()
+    f.write_bytes(entiere[:len(entiere) // 3])
+    with pytest.raises(ValueError, match="illisible"):
+        import_med.lire_base(f, AUJ)
+
+
+def test_base_envoyee_par_la_page(tmp_path):
+    """Envoi du fichier : lu, puis effacé, y compris quand il est refusé."""
+    recus = []
+
+    async def importer(source):
+        recus.append((source, source.stat().st_size if isinstance(source, Path) else None))
+        return {"jours_lus": len(import_med.lire_base(source, AUJ).jours)} if isinstance(source, Path) else {"texte": source}
+
+    async def essai():
+        s = svc.Service(Config(), FausseBase(), FauxHA())
+        s.importer_med = importer
+        async with TestClient(TestServer(application(s))) as c:
+            async def envoyer(contenu):
+                f = FormData()
+                f.add_field("fichier", contenu, filename="cache.db")
+                return await c.post("/api/import/med", data=f)
+            bonne = _base_v1(tmp_path / "cache.db", {"00000000000001": 27150}).read_bytes()
+            r = await envoyer(bonne)
+            assert r.status == 200 and (await r.json())["jours_lus"] == 730
+            r = await envoyer(b"rien" * 100)
+            assert r.status == 400 and "pas une base" in await r.text()
+            r = await c.post("/api/import/med", data="{}", headers={"Content-Type": "text/plain"})
+            assert (await r.json())["texte"] == "{}"
+            assert recus[0][1] == len(bonne)
+            assert not any(p.exists() or p.parent.exists() for p, _ in recus if isinstance(p, Path))
+    asyncio.run(essai())
 
 
 async def _service(dsn, option):
