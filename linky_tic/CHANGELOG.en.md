@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.2
+
+- **MyElectricalData, from a backup**: choose the Home Assistant backup of the MyElectricalData add-on directly (`.tar`, not encrypted). Linky TIC finds the database in it, version 1 or 2. Version 2 needed this: its file is in a private folder that no share exposes.
+
 ## 2.2.1
 
 - **MyElectricalData, every year at once**: choose its database file, `cache.db` (version 1) or `myelectricaldata.db` (version 2), in **Système › État › Importer l'historique MyElectricalData**. The file is read and then deleted, and only the daily totals are used.

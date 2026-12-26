@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.2
+
+- **MyElectricalData aus einer Sicherung**: Wählen Sie direkt die Home-Assistant-Sicherung des Add-ons MyElectricalData (`.tar`, unverschlüsselt). Linky TIC findet darin selbst die Datenbank, Version 1 oder 2. Für Version 2 war das nötig: Ihre Datei liegt in einem privaten Ordner, den keine Freigabe zeigt.
+
 ## 2.2.1
 
 - **MyElectricalData, alle Jahre auf einmal**: Wählen Sie die Datenbankdatei, `cache.db` (Version 1) oder `myelectricaldata.db` (Version 2), unter **Système › État › Importer l'historique MyElectricalData**. Die Datei wird gelesen und dann gelöscht, nur die Tagessummen werden übernommen.

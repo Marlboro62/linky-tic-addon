@@ -2,6 +2,10 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 2.2.2
+
+- **MyElectricalData, depuis une sauvegarde** : choisissez directement la sauvegarde Home Assistant de l'add-on MyElectricalData (`.tar`, non chiffrée). Linky TIC y trouve seul la base, version 1 ou 2. C'était nécessaire pour la version 2 : son fichier est dans un dossier privé, qu'aucun partage ne montre.
+
 ## 2.2.1
 
 - **MyElectricalData, toutes les années d'un coup** : choisissez le fichier de sa base, `cache.db` (version 1) ou `myelectricaldata.db` (version 2), dans **Système › État › Importer l'historique MyElectricalData**. Le fichier est lu puis effacé, et seuls les totaux par jour sont repris.
