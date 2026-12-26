@@ -510,7 +510,7 @@ def application(service: Service) -> web.Application:
             raise web.HTTPBadRequest(text=f"Fichiers illisibles : {e}") from None
 
     async def import_med(req: web.Request) -> web.Response:
-        """Base de MyElectricalData (cache.db ou myelectricaldata.db, en multipart), ou années copiées (texte JSON collé)."""
+        """Sauvegarde ou base de MyElectricalData (.tar, cache.db ou myelectricaldata.db, en multipart), ou années copiées (texte JSON collé)."""
         if service.import_en_cours:
             raise web.HTTPConflict(text="Un import ou un recalcul est déjà en cours")
         try:

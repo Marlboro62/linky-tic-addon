@@ -31,9 +31,11 @@ Dans l'espace client EDF, « Télécharger mes données » fournit une archive `
 
 Vous utilisiez MyElectricalData ? Ses anciennes années peuvent être reprises, au total par jour. Faites d'abord une sauvegarde.
 
-**Avec le fichier de sa base** (toutes les années d'un coup) :
-1. Arrêtez MyElectricalData, puis copiez son fichier sur votre PC : `cache.db`, à côté de son `config.yaml` (version 1), ou `myelectricaldata.db` (version 2).
-2. Choisissez-le dans **Réglages › Données et sauvegardes**, carte « Importer l'historique MyElectricalData », puis cliquez sur **Importer**.
+**Avec une sauvegarde de son add-on** (toutes les années d'un coup) :
+1. Dans Home Assistant, *Paramètres › Système › Sauvegardes*, créez une sauvegarde de MyElectricalData seul, puis **téléchargez-la** : Home Assistant la déchiffre s'il le faut.
+2. Choisissez le fichier `.tar` dans **Réglages › Données et sauvegardes**, carte « Importer l'historique MyElectricalData », puis cliquez sur **Importer**.
+
+**Avec le fichier de sa base** (Docker, ou version 1) : arrêtez MyElectricalData et choisissez `cache.db`, à côté de son `config.yaml` (version 1), ou `myelectricaldata.db` (version 2). Dans l'add-on, celui de la version 2 est dans un dossier privé : passez par la sauvegarde. Une installation avec PostgreSQL ne peut pas être lue ainsi.
 
 Ce fichier contient aussi vos jetons d'accès : ne le partagez pas. L'add-on n'y lit que la consommation par jour, puis efface sa copie. S'il contient plusieurs compteurs, seul celui de Linky TIC est repris.
 

@@ -673,13 +673,15 @@
       <div id="enedis-rapport"></div>
     </details>
     <details class="carte pli"><summary><span>Importer l'historique MyElectricalData</span><svg class="ic" aria-hidden="true"><use href="#i-bas"/></svg></summary>
-      <p class="note">Vous utilisiez MyElectricalData ? Récupérez toutes les années qu'il a gardées, avec le fichier de sa base :
-        <code>cache.db</code> (version 1) ou <code>myelectricaldata.db</code> (version 2). Arrêtez MyElectricalData avant de
-        le copier. Le fichier est lu puis effacé : seuls les totaux par jour sont repris.<br>
+      <p class="note">Vous utilisiez MyElectricalData ? Récupérez toutes les années qu'il a gardées. Le plus simple est une sauvegarde de son
+        add-on : dans Home Assistant, <b>Paramètres › Système › Sauvegardes</b>, créez-la, <b>téléchargez-la</b> (elle ne doit
+        pas être chiffrée), puis choisissez ici le fichier <code>.tar</code>. Sans add-on, choisissez <code>cache.db</code>
+        (version 1) ou <code>myelectricaldata.db</code> (version 2), copié pendant que MyElectricalData est arrêté. Le fichier
+        est lu puis effacé : seuls les totaux par jour sont repris.<br>
         Seuls les jours <b>sans aucune mesure</b> sont remplis : vos relevés ne changent jamais. En option Base, le coût est
         calculé avec vos prix. En HC/HP et en Tempo, seul le total du jour est connu, sans répartition ni coût. Ces jours
         n'entrent pas dans les statistiques du tableau de bord Énergie de Home Assistant.</p>
-      <div class="barre-outils"><input type="file" id="med-fichier" accept=".db,.sqlite,.sqlite3" aria-label="Base de MyElectricalData"></div>
+      <div class="barre-outils"><input type="file" id="med-fichier" accept=".tar,.db,.sqlite,.sqlite3" aria-label="Sauvegarde ou base de MyElectricalData"></div>
       <p class="note">Ou, sans le fichier : dans la page Consommation de MyElectricalData, cliquez sur la <b>petite flèche de la
         carte d'une année</b> et collez ici, une ou plusieurs années. La flèche ne copie rien si la page est ouverte en
         <code>http://</code>. Le bouton « Export JSON » ne suffit pas : il ne copie que les totaux annuels.</p>
@@ -756,9 +758,9 @@
       <details class="note sauv-aide"><summary>Comment préparer un NAS, un PC Windows, un hébergeur ou Google Drive ?</summary>
         <p>Linky TIC se connecte directement à chaque appareil : il n'y a rien à régler dans Home Assistant.</p>
         <ul>
+<script src="demo-en-ligne.js"></script>
           <li><b>CIFS / SMB</b> (Synology, OpenMediaVault, Windows…) : ouvrez le dossier dans l'Explorateur Windows et copiez son adresse,
             par exemple <code>\\192.168.1.22\HomeAssistant\Addons\linky_tic</code>, puis un utilisateur du NAS qui peut y écrire.</li>
-<script src="demo-en-ligne.js"></script>
           <li><b>Windows</b> : clic droit sur un dossier › Propriétés › Partage › Partage avancé, avec le droit Modifier pour votre compte.
             Utilisez le mot de passe du compte (pas le code PIN). Le PC doit être allumé ; sinon la copie est retentée chaque heure.</li>
           <li><b>NFS</b> : <code>192.168.1.22:/volume1/HomeAssistant/Addons/linky_tic</code>. Il n'y a pas de mot de passe : le serveur doit autoriser

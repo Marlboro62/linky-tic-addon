@@ -16,8 +16,12 @@
 - **Alerte « ZLinky muet »** : elle n'est envoyée qu'après 15 minutes sans aucune valeur, et à la bonne heure.
 - **Aucune valeur du ZLinky** : si les noms des entités ou le topic sont faux, l'interface le dit (« À configurer »), au lieu d'afficher « hors ligne ».
 - **Aide et contact** (**Réglages**) : signaler un problème, proposer une idée ou poser une question.
-- **Historique MyElectricalData** : l'import de la 2.2.1 est dans **Réglages › Données et sauvegardes**.
+- **Historique MyElectricalData** : l'import de la 2.2.2 est dans **Réglages › Données et sauvegardes**.
 - **VictoriaMetrics, à faire une fois** : les sommes étaient trop élevées. Ouvrez **Réglages › Exports › Effacer et tout renvoyer** pour les corriger. L'effacement est définitif : les points plus anciens que l'historique de l'add-on seront perdus.
+
+## 2.2.2
+
+- **MyElectricalData, depuis une sauvegarde** : choisissez directement la sauvegarde Home Assistant de l'add-on MyElectricalData (`.tar`, non chiffrée). Linky TIC y trouve seul la base, version 1 ou 2. C'était nécessaire pour la version 2 : son fichier est dans un dossier privé, qu'aucun partage ne montre.
 
 ## 2.2.1
 
