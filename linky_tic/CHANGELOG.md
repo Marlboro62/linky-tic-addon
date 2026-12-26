@@ -16,7 +16,14 @@
 - **Alerte « ZLinky muet »** : elle n'est envoyée qu'après 15 minutes sans aucune valeur, et à la bonne heure.
 - **Aucune valeur du ZLinky** : si les noms des entités ou le topic sont faux, l'interface le dit (« À configurer »), au lieu d'afficher « hors ligne ».
 - **Aide et contact** (**Réglages**) : signaler un problème, proposer une idée ou poser une question.
+- **Historique MyElectricalData** : l'import de la 2.2.0 est dans **Réglages › Données et sauvegardes**.
 - **VictoriaMetrics, à faire une fois** : les sommes étaient trop élevées. Ouvrez **Réglages › Exports › Effacer et tout renvoyer** pour les corriger. L'effacement est définitif : les points plus anciens que l'historique de l'add-on seront perdus.
+
+## 2.2.0
+
+- **Historique MyElectricalData** : récupérez les années gardées par MyElectricalData. Copiez-y une année avec la petite flèche de sa carte, puis collez-la dans **Système › État › Importer l'historique MyElectricalData**.
+- **Vos mesures ne changent jamais** : seuls les jours sans aucune mesure sont remplis, et vous pouvez tout retirer d'un clic. En option Base, le coût est calculé avec vos prix. En HC/HP et en Tempo, seul le total du jour est connu.
+- **Écart signalé** : après l'import, la page compare les jours déjà mesurés avec MyElectricalData et indique les kWh en moins ou en plus.
 
 ## 2.1.7
 

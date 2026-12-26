@@ -189,6 +189,7 @@ def application(service: Service) -> web.Application:
             "taille_base": await service.base.taille() if hasattr(service.base, "taille") else None,
             "import_initial": await service.base.lire_etat("import_initial"),
             "statistiques_jusqua": await service.base.lire_etat("statistiques_jusqua"),
+            "historique_med": await service.bilan_med(),
             "journal": service.journal[-60:][::-1],
             "aujourd_hui": aujourd_hui(),
             "fete": sg.texte_fete(aujourd_hui()),
@@ -505,6 +506,21 @@ def application(service: Service) -> web.Application:
             raise web.HTTPBadRequest(text=str(e)) from None
         except Exception as e:  # noqa: BLE001 (archive illisible…)
             raise web.HTTPBadRequest(text=f"Fichiers illisibles : {e}") from None
+
+    async def import_med(req: web.Request) -> web.Response:
+        """Années copiées depuis MyElectricalData (texte JSON collé)."""
+        if service.import_en_cours:
+            raise web.HTTPConflict(text="Un import ou un recalcul est déjà en cours")
+        try:
+            return repondre(await service.importer_med(await req.text()))
+        except ValueError as e:
+            raise web.HTTPBadRequest(text=str(e)) from None
+
+    async def import_med_retirer(req: web.Request) -> web.Response:
+        if service.import_en_cours:
+            raise web.HTTPConflict(text="Un import ou un recalcul est déjà en cours")
+        await service.oublier_med()
+        return repondre({"ok": True})
 
     async def production_vue(req: web.Request) -> web.Response:
         return repondre(await service.production())
@@ -823,6 +839,8 @@ def application(service: Service) -> web.Application:
     app.router.add_get("/api/mois", mois)
     app.router.add_post("/api/import/edf", import_edf)
     app.router.add_post("/api/import/enedis", import_enedis)
+    app.router.add_post("/api/import/med", import_med)
+    app.router.add_delete("/api/import/med", import_med_retirer)
     app.router.add_get("/api/production", production_vue)
     app.router.add_post("/api/production/contrat", production_contrat)
     app.router.add_get("/api/logement", logement_lire)

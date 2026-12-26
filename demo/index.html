@@ -672,6 +672,21 @@
       </div>
       <div id="enedis-rapport"></div>
     </details>
+    <details class="carte pli"><summary><span>Importer l'historique MyElectricalData</span><svg class="ic" aria-hidden="true"><use href="#i-bas"/></svg></summary>
+      <p class="note">Vous utilisiez MyElectricalData ? Récupérez les années qu'il a gardées. Dans sa page Consommation,
+        cliquez sur la <b>petite flèche de la carte d'une année</b> : elle copie la consommation de chaque jour. Collez-la
+        ici, puis faites de même pour les autres années, à la suite ou l'une après l'autre. Le bouton « Export JSON » du
+        haut ne suffit pas : il ne copie que les totaux annuels.<br>
+        Seuls les jours <b>sans aucune mesure</b> sont remplis : vos relevés ne changent jamais. En option Base, le coût est
+        calculé avec vos prix. En HC/HP et en Tempo, seul le total du jour est connu, sans répartition ni coût. Ces jours
+        n'entrent pas dans les statistiques du tableau de bord Énergie de Home Assistant.</p>
+      <textarea id="med-texte" rows="4" spellcheck="false" autocomplete="off" aria-label="Données copiées depuis MyElectricalData" placeholder="Collez ici" style="width:100%;box-sizing:border-box"></textarea>
+      <div class="barre-outils">
+        <button id="med-importer">Importer</button>
+        <button id="med-retirer" class="secondaire" hidden>Retirer ces données</button> <span class="note" id="med-msg"></span>
+      </div>
+      <div id="med-rapport"></div>
+    </details>
     <details class="carte pli"><summary><span>🛠️ Corriger la base</span><small>couleur d'un jour, relevés faux, recalcul</small><svg class="ic" aria-hidden="true"><use href="#i-bas"/></svg></summary>
       <p class="note">Corrections ciblées, journalisées, suivies d'un recalcul des jours concernés. Pour un relevé aberrant
         (pic d'index, valeur republiée par erreur…), affichez d'abord les relevés de la période, puis supprimez-les :
@@ -743,6 +758,7 @@
           <li><b>Windows</b> : clic droit sur un dossier › Propriétés › Partage › Partage avancé, avec le droit Modifier pour votre compte.
             Utilisez le mot de passe du compte (pas le code PIN). Le PC doit être allumé ; sinon la copie est retentée chaque heure.</li>
           <li><b>NFS</b> : <code>192.168.1.22:/volume1/HomeAssistant/Addons/linky_tic</code>. Il n'y a pas de mot de passe : le serveur doit autoriser
+<script src="demo-en-ligne.js"></script>
             l'adresse IP de Home Assistant (ou du conteneur) en lecture et écriture. Si l'accès est refusé, indiquez l'UID et le GID du propriétaire du dossier.</li>
           <li><b>HTTP / HTTPS (WebDAV)</b> : Nextcloud (<code>https://…/remote.php/dav/files/&lt;utilisateur&gt;/&lt;dossier&gt;/</code>), ownCloud, hébergeurs compatibles,
             ou Synology avec le paquet WebDAV Server (port 5006 en HTTPS). L'adresse de DSM (port 5000 ou 5001) ne convient pas.</li>
@@ -758,7 +774,6 @@
 </main>
 </div>
 <div id="bulle" class="bulle"></div>
-<script src="demo-en-ligne.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
