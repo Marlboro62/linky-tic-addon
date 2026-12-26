@@ -23,6 +23,7 @@ from .historique import etats_avec_restauration, facteur_unite, nombre, releves_
 from . import exports as exp
 from . import import_edf
 from . import import_enedis
+from . import import_med
 from . import production as prod
 from . import solaire as sol
 from . import comparatif as cmp
@@ -524,8 +525,11 @@ class Service:
         if premier:
             self.noter("Recalcul de tout l'historique (grille de prix modifiée)…")
             await self.recalculer(premier, aujourd_hui())
+            await self._remplir_journaliers()
             await self.publier()
             self.noter("Recalcul terminé")
+        else:
+            await self._remplir_journaliers()
 
     async def rafraichir_aujourdhui(self, intervalle: float = 60) -> None:
         """Journée en cours recalculée à la demande (tableau de bord en direct), au plus une fois par `intervalle`
@@ -658,6 +662,7 @@ class Service:
         self._production_cache = None  # production injectée importée : bilan à refaire
         try:
             await self.recalculer(premier, aujourd_hui())
+            await self._remplir_journaliers()
             await self.base.completer_pmax(pmax)
             # Les cumuls changent : statistiques Énergie et exports renvoyés depuis l'origine
             await self.base.ecrire_etat("statistiques_jusqua", "")
@@ -672,6 +677,69 @@ class Service:
             log.exception("import EDF")
         finally:
             self.import_en_cours = False
+
+    async def importer_med(self, texte: str, attendre: bool = False) -> dict:
+        """Totaux journaliers copiés depuis MyElectricalData : ils remplissent les jours sans aucune mesure.
+
+        Sans heure ni tarif : en option Base, la répartition et le coût sont connus ; en HC/HP et en Tempo, seul le total
+        du jour l'est. Les jours calculés d'après des relevés sont seulement comparés, jamais modifiés."""
+        d = import_med.lire(texte, aujourd_hui())
+        await self.base.noter_journaliers(d.jours)
+        await self._remplir_journaliers()
+        lignes = {r["jour"]: r for r in await self.base.jours(min(d.jours), max(d.jours))}
+        repris = [j for j in d.jours if lignes.get(j, {}).get("source_total") == "med"]
+        mesures = [j for j in d.jours if j in lignes and j not in set(repris) and lignes[j]["complet"]]
+        ecarts = {j: d.jours[j] - lignes[j]["total_kwh"] for j in mesures}
+        rapport = {
+            "jours_lus": len(d.jours), "du": min(d.jours), "au": max(d.jours), "jours_repris": len(repris),
+            "ecartes": d.ecartes, "jours_mesures": len(d.jours) - len(repris), "jours_compares": len(mesures), "ecart_kwh": round(sum(ecarts.values()), 1),
+            "jours_ecart": sum(1 for e in ecarts.values() if abs(e) > 1),
+            "repartition": self.option == "BASE", "sans_prix": sum(1 for j in repris if lignes[j]["cout"] is None),
+        }
+        self.noter(f"Historique MyElectricalData : {len(repris)} jours repris sur {len(d.jours)}, "
+                   f"{len(d.jours) - len(repris)} déjà mesurés (non modifiés)")
+        await self._apres_journaliers(attendre)
+        return rapport
+
+    async def oublier_med(self, attendre: bool = False) -> None:
+        """Retire les totaux importés de MyElectricalData ; les jours mesurés ne changent pas."""
+        await self.base.oublier_journaliers()
+        await self._remplir_journaliers()
+        self.noter("Historique MyElectricalData retiré")
+        await self._apres_journaliers(attendre)
+
+    async def bilan_med(self) -> dict | None:
+        jours = await self.base.journaliers()
+        return {"jours": len(jours), "du": min(jours), "au": max(jours)} if jours else None
+
+    async def _remplir_journaliers(self) -> None:
+        """Jours sans mesure ← totaux importés, au prix de la grille en option Base (seul cas où le tarif est connu)."""
+        jours, grille = await self.base.journaliers(), await self.base.grille()
+        couleur, tarif = INDEX_PAR_OPTION["BASE"]["easf01"]
+        lignes = []
+        for j, kwh in jours.items():
+            prix = grille.prix(j, couleur, tarif) if self.option == "BASE" else None
+            lignes.append((j, kwh, {couleur: {tarif: kwh}} if self.option == "BASE" else None,
+                           None if prix is None else round(kwh * prix, 4)))
+        await self.base.remplir_jours(lignes)
+
+    async def _apres_journaliers(self, attendre: bool) -> None:
+        """Exports à renvoyer depuis le début, puis publication."""
+        etats = await self.etat_exports()
+        for e in etats.values():
+            e["historique_envoye"] = False
+        await self.base.ecrire_etat("exports_etat", etats)
+
+        async def publier() -> None:
+            try:
+                await self.publier()
+            except Exception:  # noqa: BLE001 : le cycle suivant publiera
+                log.exception("publication après l'import MyElectricalData")
+
+        if attendre:
+            await publier()
+        else:
+            self._publication_med = asyncio.create_task(publier())
 
     async def controle_edf(self, quotidien: dict) -> dict:
         """Comparaison des jours recalculés avec ma-conso-quotidienne (arrondie au kWh)."""
