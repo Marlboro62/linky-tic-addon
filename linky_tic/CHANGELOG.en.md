@@ -14,6 +14,8 @@
 - **Home page**: French public holidays and the day before them are announced. In Tempo et réseau, the date is shown next to today and tomorrow.
 - **Safer exports**: published right after start-up, with a warning if an export fails or if another Linky TIC publishes the same meter.
 - **“ZLinky muet” alert**: only sent after 15 minutes without any value, and with the correct time.
+- **No value from the ZLinky**: if the entity names or the topic are wrong, the interface says so (“À configurer”) instead of showing “hors ligne” (offline).
+- **Help and contact** (**Réglages › Aide et contact**): report a problem, suggest an idea or ask a question.
 - **VictoriaMetrics, to do once**: sums were too high. Open **Réglages › Exports › Effacer et tout renvoyer** to correct them. Deletion is permanent: points older than the add-on's history will be lost.
 
 ## 2.1.7

@@ -14,6 +14,8 @@
 - **Inicio**: se anuncian los festivos franceses y su víspera. En Tempo et réseau, la fecha aparece junto a hoy y mañana.
 - **Exportaciones más seguras**: publicación nada más arrancar, y aviso si una exportación falla o si otro Linky TIC publica el mismo contador.
 - **Alerta «ZLinky muet»**: solo se envía tras 15 minutos sin ningún valor, y con la hora correcta.
+- **Ningún valor del ZLinky**: si los nombres de las entidades o el topic son incorrectos, la interfaz lo indica («À configurer») en lugar de mostrar «hors ligne» (sin conexión).
+- **Ayuda y contacto** (**Réglages › Aide et contact**): avisar de un problema, proponer una idea o hacer una pregunta.
 - **VictoriaMetrics, por hacer una vez**: las sumas eran demasiado altas. Abra **Réglages › Exports › Effacer et tout renvoyer** para corregirlas. El borrado es definitivo: los puntos anteriores al historial del complemento se perderán.
 
 ## 2.1.7

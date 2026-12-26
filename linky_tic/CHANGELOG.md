@@ -14,6 +14,8 @@
 - **Accueil** : les jours fériés et leur veille sont annoncés. Dans Tempo et réseau, la date est affichée à côté d'aujourd'hui et de demain.
 - **Exports plus sûrs** : publication dès le démarrage, avertissement si un export échoue ou si un autre Linky TIC publie le même compteur.
 - **Alerte « ZLinky muet »** : elle n'est envoyée qu'après 15 minutes sans aucune valeur, et à la bonne heure.
+- **Aucune valeur du ZLinky** : si les noms des entités ou le topic sont faux, l'interface le dit (« À configurer »), au lieu d'afficher « hors ligne ».
+- **Aide et contact** (**Réglages**) : signaler un problème, proposer une idée ou poser une question.
 - **VictoriaMetrics, à faire une fois** : les sommes étaient trop élevées. Ouvrez **Réglages › Exports › Effacer et tout renvoyer** pour les corriger. L'effacement est définitif : les points plus anciens que l'historique de l'add-on seront perdus.
 
 ## 2.1.7

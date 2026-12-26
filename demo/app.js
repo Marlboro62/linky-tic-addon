@@ -126,13 +126,18 @@ const jourCourt = (dans = 0) => { const d = new Date(); d.setDate(d.getDate() + 
 // RTE publie la couleur du lendemain vers 10 h 30
 const pasAnnonce = () => (new Date().getHours() * 60 + new Date().getMinutes() < 630 ? "annoncé vers 10 h 30" : "pas encore annoncé");
 const icone = (n) => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+// Rien reçu à cause d'un réglage : le dire, plutôt que d'accuser le ZLinky
+const PROBLEME_TIC = {
+  entites: ["aucune entité trouvée", "Home Assistant n'a aucune des entités du ZLinky indiquées dans la configuration : vérifiez leurs noms.", "vérifiez leurs noms dans la configuration"],
+  topic: ["aucune valeur reçue", "Zigbee2MQTT n'a rien publié sur le topic indiqué dans la configuration : vérifiez le nom du ZLinky, majuscules comprises.", "vérifiez le topic dans la configuration"],
+};
 function entete() {
   const T = !horsTempo(), jour = T ? ETAT.couleur_jour : null, demain = T ? ETAT.couleur_demain : null, rte = ETAT.couleur_demain_source === "rte";
   const tic = $("#p-tic");
   tic.hidden = ETAT.tic_en_ligne === undefined;
   tic.classList.toggle("ko", !ETAT.tic_en_ligne);
-  tic.lastElementChild.textContent = ETAT.tic_en_ligne ? "En ligne" : "Hors ligne";
-  tic.title = "TIC du compteur. " + (ETAT.tic_derniere ? `Dernière valeur reçue le ${new Date(ETAT.tic_derniere).toLocaleString("fr-FR")}.` : "");
+  tic.lastElementChild.textContent = ETAT.tic_en_ligne ? "En ligne" : ETAT.tic_probleme ? "À configurer" : "Hors ligne";
+  tic.title = "TIC du compteur. " + (ETAT.tic_probleme ? PROBLEME_TIC[ETAT.tic_probleme][1] : ETAT.tic_derniere ? `Dernière valeur reçue le ${new Date(ETAT.tic_derniere).toLocaleString("fr-FR")}.` : "");
   const c = (lib, x) => `<i class="puce ${x || "AUCUNE"}"></i>${lib} <b>${x ? LIB[x] : '<span class="long">non annoncé</span><span class="court">à venir</span>'}</b>`;
   $("#p-tempo").hidden = !T;
   $("#p-tempo").className = `capsule ${jour || ""}`;
@@ -175,7 +180,7 @@ async function alertes() {
   if (ETAT?.rouge_annonce) R.push(`Jour rouge annoncé ${jourFr(ETAT.rouge_annonce.jour, { weekday: "long", day: "numeric", month: "long" })}`);
   if ((s.enedis?.donnees?.services || []).some((x) => x.statut === "down")) R.push("Un service Enedis est en panne");
   if (ETAT && !ETAT.lecture_seule) {
-    if (ETAT.tic_en_ligne === false) E.push("TIC hors ligne");
+    if (ETAT.tic_en_ligne === false) E.push(ETAT.tic_probleme ? `ZLinky : ${PROBLEME_TIC[ETAT.tic_probleme][0]}` : "TIC hors ligne");
     for (const d of (await api("api/sauvegardes").catch(() => ({}))).destinations || []) if (d.erreur) S.push(`Sauvegarde en échec : ${d.nom || d.type}`);
     for (const [t, c] of Object.entries(await api("api/exports").catch(() => ({})))) if (c?.probleme) X.push(`Export ${EXPORTS[t]} : ${c.probleme}`);
     const mq = await api("api/mqtt").catch(() => ({}));
@@ -1482,7 +1487,7 @@ async function etat() {
     ligne("Source du ZLinky", e.source === "mqtt"
       ? `Zigbee2MQTT (MQTT) · ${e.source_etat?.connecte ? "broker connecté" : `<b>broker injoignable</b>${e.source_etat?.erreur ? ` : ${esc(e.source_etat.erreur)}` : ""}`}`
       : "Entités de Home Assistant"),
-    ligne("TIC (ZLinky)", e.tic_en_ligne ? "✅ en ligne" : `⚠️ <b>hors ligne</b>${e.tic_derniere ? ` depuis le ${new Date(e.tic_derniere).toLocaleString("fr-FR")}` : ""}`),
+    ligne("TIC (ZLinky)", e.tic_en_ligne ? "✅ en ligne" : e.tic_probleme ? `⚠️ <b>${PROBLEME_TIC[e.tic_probleme][0]}</b> <small>${PROBLEME_TIC[e.tic_probleme][2]}</small>` : `⚠️ <b>hors ligne</b>${e.tic_derniere ? ` depuis le ${new Date(e.tic_derniere).toLocaleString("fr-FR")}` : ""}`),
     ligne("Dernière valeur reçue", e.tic_derniere ? new Date(e.tic_derniere).toLocaleString("fr-FR") : "—"),
     ligne("PRM", e.prm ? esc(texteprm(e.prm)) + boutonPrm() : null), ligne("Option (NGTF)", e.ngtf), ligne("Tarif en cours (LTARF)", e.ltarf),
     ligne("Puissance souscrite", `${nf(e.puissance_souscrite_kva, 0)} kVA`), ligne("Puissance instantanée", `${nf(e.sinsts_va, 0)} VA`),
@@ -1491,11 +1496,11 @@ async function etat() {
     ...Object.entries(e.index || {}).map(([k, v]) => ligne(k.toUpperCase(), `${nf(v, 3)} kWh`)),
     ligne("Taux de charge", e.taux_charge != null ? `${nf(e.taux_charge, 0)} % de la puissance souscrite` : "—"),
     ...(e.eait != null ? [ligne("Index injection (EAIT)", `${nf(e.eait, 3)} kWh`)] : []),
-    ligne("STGE : index fournisseur", s.index_fournisseur), ligne("STGE : mode", s.mode_standard ? "standard" : "historique"),
+    ligne("STGE : index fournisseur", s.index_fournisseur), ligne("STGE : mode", e.stge ? (s.mode_standard ? "standard" : "historique") : null),
     ligne("STGE : pointe mobile", s.pointe_mobile == null ? "—" : /TEMPO/i.test(e.ngtf || "")
       ? `PM${s.pointe_mobile} · préavis ${s.preavis_pointe_mobile} <small>(en Tempo, le compteur y reporte la couleur : 0 bleu, 1 blanc, 2 rouge ; préavis = demain)</small>`
       : `PM${s.pointe_mobile} · préavis ${s.preavis_pointe_mobile}`),
-    ligne("STGE : organe de coupure", s.organe_coupure), ligne("STGE : dépassement de puissance", s.depassement_puissance ? "oui" : "non"),
+    ligne("STGE : organe de coupure", s.organe_coupure), ligne("STGE : dépassement de puissance", e.stge ? (s.depassement_puissance ? "oui" : "non") : null),
   ].join("");
   const r = e.releves || {};
   $("#e-base").innerHTML = [
@@ -1971,7 +1976,12 @@ $("#cf-enregistrer").onclick = async () => {
   if (r.ok) setTimeout(() => location.reload(), 8000);
 };
 
-const VUES = { production, logement, appareils, accueil, conso, mois, offres, comparatif: comparatifVue, reseau: reseauVue, exports: exportsVue, jours, courbe, puissance, prix, etat, config };
+async function aide() {  // la version est déjà remplie dans le formulaire de signalement
+  const version = ETAT?.version;
+  if (version) $("#ai-bug").href = `https://github.com/Marlboro62/linky-tic-addon/issues/new?template=bug.yml&version=${encodeURIComponent(version)}`;
+}
+
+const VUES = { production, logement, appareils, accueil, conso, mois, offres, comparatif: comparatifVue, reseau: reseauVue, exports: exportsVue, jours, courbe, puissance, prix, etat, config, aide };
 // Pages : une page montre une section, entière ou seulement les cartes de « voir ». Le même plan sert aux deux menus.
 const MENUS = [
   { id: "accueil", nom: "Accueil", ic: "accueil", pages: [{ id: "accueil", nom: "Accueil", section: "accueil" }] },
@@ -2005,7 +2015,8 @@ const MENUS = [
     { id: "exports", nom: "Exports", section: "exports", aide: "Envoyer vos données vers d'autres outils." },
     { id: "donnees", nom: "Données et sauvegardes", ic: "base", section: "etat", aide: "Importer, corriger et protéger votre historique.", voir: ["#e-base", "#edf-rapport", "#enedis-rapport", "#releves-liste", "#sauv-liste"] },
     { id: "acces", nom: "Accès", ic: "cle", section: "etat", aide: "Le mot de passe de l'interface.", voir: ["#ac-statut"] },
-    { id: "configuration", nom: "Configuration", section: "config", cachee: true, aide: "Où lire le ZLinky et Home Assistant." }] },
+    { id: "configuration", nom: "Configuration", section: "config", cachee: true, aide: "Où lire le ZLinky et Home Assistant." },
+    { id: "aide", nom: "Aide et contact", section: "aide", aide: "Signaler un problème, proposer une idée ou poser une question." }] },
 ];
 const PAGES = MENUS.flatMap((m) => m.pages.map((p) => Object.assign(p, { menu: m, ic: p.ic || (p.id === "configuration" ? "config" : p.id) })));
 let PAGE = PAGES[0], ALERTES = {};

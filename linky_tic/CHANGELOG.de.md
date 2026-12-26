@@ -14,6 +14,8 @@
 - **Startseite**: Französische Feiertage und ihr Vortag werden angekündigt. In Tempo et réseau steht das Datum neben heute und morgen.
 - **Zuverlässigere Exporte**: Veröffentlichung direkt nach dem Start, Warnung bei fehlgeschlagenem Export oder wenn ein anderes Linky TIC denselben Zähler veröffentlicht.
 - **Warnung „ZLinky muet“**: wird erst nach 15 Minuten ohne jeden Wert gesendet, mit der richtigen Uhrzeit.
+- **Kein Wert vom ZLinky**: Sind die Entitätsnamen oder das Topic falsch, zeigt die Oberfläche das an („À configurer“) statt „hors ligne“ (offline).
+- **Hilfe und Kontakt** (**Réglages › Aide et contact**): ein Problem melden, eine Idee vorschlagen oder eine Frage stellen.
 - **VictoriaMetrics, einmalig zu tun**: Die Summen waren zu hoch. Öffnen Sie **Réglages › Exports › Effacer et tout renvoyer**, um sie zu korrigieren. Das Löschen ist endgültig: Punkte, die älter als der Verlauf des Add-ons sind, gehen verloren.
 
 ## 2.1.7

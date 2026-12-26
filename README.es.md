@@ -119,6 +119,7 @@ En resumen:
 | **Logement › Puissance** (potencia máx.) | Potencia máxima de cada día y su hora, comparada con la potencia contratada |
 | **Réglages › Exports** | Envío a **InfluxDB** (1.8 y 2.x), **VictoriaMetrics** y un **bróker MQTT** (todos los datos en JSON), con un visor de los mensajes publicados |
 | **Réglages › Compteur, Données et sauvegardes** (estado) | Contador, base, **importación del historial de EDF o Enedis**, **correcciones** de la base, **exportación, restauración y envío automático** de la base, sensor publicado, registro |
+| **Réglages › Aide et contact** | Avisar de un problema, proponer una idea, contactar con el autor o apoyar el proyecto |
 
 La cabecera muestra el color de hoy y de mañana, un posible día rojo ya anunciado, el estado de la TIC, la tarifa actual y la carga respecto a la potencia contratada. Las páginas se agrupan en menús, **arriba o a la izquierda** a elección. Un botón arriba a la derecha ajusta el tema: automático (sigue a Home Assistant), oscuro o claro.
 

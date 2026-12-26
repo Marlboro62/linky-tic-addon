@@ -32,7 +32,7 @@ SORTIE = RACINE / "demo"  # GitHub Pages (branche main, racine) : https://marlbo
 # Pages de l'interface (constante MENUS de app.js) ; « configuration » n'existe pas en mode démo
 ONGLETS = ["accueil", "annees", "par-mois", "jours", "courbe", "appareils", "production", "production-annees",
            "production-mois", "production-jours", "bilan", "offre", "comparer", "catalogue", "tempo", "ecowatt", "carbone",
-           "enedis", "etiquette", "puissance", "compteur", "alertes", "exports", "donnees", "acces"]
+           "enedis", "etiquette", "puissance", "compteur", "alertes", "exports", "donnees", "acces", "aide"]
 CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
 
 

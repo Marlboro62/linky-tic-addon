@@ -49,7 +49,7 @@ Le panneau est visible par tous les utilisateurs de Home Assistant. Un utilisate
 | **Budget** | **Bilan mensuel** (coût comparé à la mensualité, statut « Économie », « Normal » ou « Dépassement » à 5 %, solde et régularisation estimée, taxes), **Mon offre** (choix dans le catalogue ou grille saisie à la main), **Comparer**, **Catalogue** (et mode IA pour proposer des offres) |
 | **Tempo et réseau** | **Tempo** (et EJP), **EcoWatt et pointes**, **Carbone**, **Enedis** |
 | **Logement** | **Étiquette énergie**, **Puissance** |
-| **Réglages** | **Compteur** (et journal), **Alertes**, **Exports**, **Données et sauvegardes** (imports, corrections, sauvegardes), **Accès** (mot de passe), **Configuration** (hors Home Assistant OS) |
+| **Réglages** | **Compteur** (et journal), **Alertes**, **Exports**, **Données et sauvegardes** (imports, corrections, sauvegardes), **Accès** (mot de passe), **Configuration** (hors Home Assistant OS), **Aide et contact** (problème, idée, question, soutien) |
 
 **Deux menus au choix**, avec le bouton placé à gauche de celui du thème, en haut à droite : **en haut**, avec les pages du menu ouvert en onglets (par défaut), ou **à gauche**, avec toutes les pages visibles. Sur téléphone, le menu à gauche se replie derrière un bouton. Le thème suit Home Assistant, ou reste sombre ou clair. Ces deux choix sont gardés par chaque navigateur : votre PC et votre téléphone peuvent être réglés différemment.
 

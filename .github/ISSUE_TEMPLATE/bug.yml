@@ -10,7 +10,7 @@ body:
     id: version
     attributes:
       label: Version de Linky TIC
-      description: Paramètres → Modules complémentaires → Linky TIC, ou onglet État.
+      description: Paramètres → Modules complémentaires → Linky TIC, ou en haut de l'interface.
       placeholder: "0.9.5"
     validations:
       required: true

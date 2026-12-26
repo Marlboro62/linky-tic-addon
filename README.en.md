@@ -119,6 +119,7 @@ In short:
 | **Logement › Puissance** (max power) | Max power of each day and its time, compared with the subscribed power |
 | **Réglages › Exports** | Sending to **InfluxDB** (1.8 and 2.x), **VictoriaMetrics** and an **MQTT broker** (all data as JSON), with a viewer for published messages |
 | **Réglages › Compteur, Données et sauvegardes** (status) | Meter, database, **EDF or Enedis history import**, database **corrections**, **export, restore and automatic upload** of the database, published sensor, log |
+| **Réglages › Aide et contact** | Report a problem, suggest an idea, contact the author or support the project |
 
 The header shows today's and tomorrow's colour, any red day already announced, the TIC status, the current rate and the load against the subscribed power. Pages are grouped into menus, **at the top or on the left** as you prefer. One button at the top right sets the theme: automatic (follows Home Assistant), dark or light.
 

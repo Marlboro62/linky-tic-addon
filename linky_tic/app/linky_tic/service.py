@@ -92,6 +92,7 @@ class Service:
         self.puissance_kva: float | None = cfg.puissance_souscrite_kva
         self.instantane: dict[str, Any] = {}
         self.derniere_tic: datetime | None = None  # dernière valeur valide reçue du ZLinky
+        self._etats_lus = False  # états de Home Assistant lus au moins une fois
         self.journal: list[dict[str, str]] = []
         self._verrou_destinations = asyncio.Lock()
         self._verrou_envoi = asyncio.Lock()
@@ -336,6 +337,7 @@ class Service:
                 self._par_teleinfo.discard(g)
                 if g == "sinsts":
                     puissance = s
+        self._etats_lus = True
         await self.charger_option()
         await self.noter_ngtf(self.instantane.get("ngtf", {}).get("etat"))
         await self._noter_prm(self.instantane.get("prm", {}).get("etat"))
@@ -539,6 +541,16 @@ class Service:
         if sinsts in ("unknown", "unavailable"):
             return False
         return self.derniere_tic is not None and maintenant() - self.derniere_tic <= silence
+
+    def tic_probleme(self) -> str | None:
+        """Rien reçu depuis le démarrage à cause d'un réglage, et non d'une panne du ZLinky : « entites » (aucune entité
+        configurée n'existe dans Home Assistant) ou « topic » (broker connecté, mais aucun message du ZLinky)."""
+        if self.cfg.mode_demo or self.derniere_tic is not None:
+            return None
+        if self.cfg.source == "mqtt":
+            attente = maintenant() - self._demarrage < timedelta(minutes=2)
+            return "topic" if (self.source_etat or {}).get("connecte") and not attente else None
+        return "entites" if self._etats_lus and not self.instantane else None
 
     async def _couleurs_depuis_texte(self, g: str, instant: datetime, valeur: str) -> None:
         if pres_du_changement_de_jour(instant):
@@ -2125,6 +2137,7 @@ class Service:
             "configure": self.cfg.configure,
             "source_etat": self.source_etat,
             "tic_en_ligne": self.tic_en_ligne(),
+            "tic_probleme": self.tic_probleme(),
             "tic_derniere": (maintenant() if self.cfg.mode_demo else self.derniere_tic).isoformat() if (self.derniere_tic or self.cfg.mode_demo) else None,
             "import_en_cours": self.import_en_cours,
             "version": __version__,

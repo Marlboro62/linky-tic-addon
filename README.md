@@ -117,6 +117,7 @@ En bref :
 | **Logement › Puissance** | Puissance max de chaque jour et son heure, comparée à la puissance souscrite |
 | **Réglages › Exports** | Envoi vers **InfluxDB** (1.8 et 2.x), **VictoriaMetrics** et un **broker MQTT** (toutes les informations en JSON), avec un lecteur des messages publiés |
 | **Réglages › Compteur, Données et sauvegardes** | Compteur, base, **import de l'historique EDF ou Enedis**, **corrections** de la base, **export, restauration et envoi automatique** de la base, capteur publié, journal |
+| **Réglages › Aide et contact** | Signaler un problème, proposer une idée, contacter l'auteur ou soutenir le projet |
 
 L'en-tête affiche la couleur du jour et celle du lendemain, un éventuel jour rouge annoncé, l'état de la TIC, le tarif en cours et la charge par rapport à la puissance souscrite. Les pages sont rangées en menus, **en haut ou à gauche** au choix. Un bouton en haut à droite règle le thème : automatique (suit Home Assistant), sombre ou clair.
 

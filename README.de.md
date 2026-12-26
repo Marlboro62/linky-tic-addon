@@ -119,6 +119,7 @@ Kurz gesagt:
 | **Logement › Puissance** (Höchstleistung) | Höchstleistung jedes Tages mit Uhrzeit, im Vergleich zur Vertragsleistung |
 | **Réglages › Exports** | Senden an **InfluxDB** (1.8 und 2.x), **VictoriaMetrics** und einen **MQTT-Broker** (alle Daten als JSON), mit Betrachter für veröffentlichte Nachrichten |
 | **Réglages › Compteur, Données et sauvegardes** (Status) | Zähler, Datenbank, **Import des EDF- oder Enedis-Verlaufs**, **Korrekturen** der Datenbank, **Export, Wiederherstellung und automatischer Upload** der Datenbank, veröffentlichter Sensor, Protokoll |
+| **Réglages › Aide et contact** | Ein Problem melden, eine Idee vorschlagen, den Autor kontaktieren oder das Projekt unterstützen |
 
 Die Kopfzeile zeigt die Farbe von heute und morgen, einen bereits angekündigten roten Tag, den TIC-Status, den aktuellen Tarif und die Auslastung der Vertragsleistung. Die Seiten sind in Menüs gruppiert, wahlweise **oben oder links**. Ein Knopf oben rechts stellt das Design ein: automatisch (folgt Home Assistant), dunkel oder hell.
 
