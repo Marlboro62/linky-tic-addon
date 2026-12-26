@@ -1564,7 +1564,7 @@ $("#enedis-importer").onclick = async () => {
     const r = await api("api/import/enedis", { method: "POST", body: corps });
     $("#enedis-msg").textContent = "Importé : recalcul de l'historique en cours.";
     const bloc = (titre, g) => (g ? `<div><span>${titre}</span><span>${g.du ? `${dateFr(g.du)} → ${dateFr(g.au)}` : "—"} · ${g.jours_repris} jour(s) repris sur ${g.jours_fichier}${g.raccord ? ` · raccord au ${new Date(g.raccord).toLocaleDateString("fr-FR")}` : ""}</span></div>` : "");
-    $("#enedis-rapport", "#med-rapport").innerHTML = `<div class="grille-infos">${bloc("Consommation", r.consommation)}${bloc("Production injectée", r.production)}
+    $("#enedis-rapport").innerHTML = `<div class="grille-infos">${bloc("Consommation", r.consommation)}${bloc("Production injectée", r.production)}
       <div><span>Fichiers lus</span><span>${r.fichiers.map(esc).join(", ") || "—"}</span></div></div>`
       + (r.avertissements.length ? `<ul class="note">${r.avertissements.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : "");
   } catch (e) { $("#enedis-msg").textContent = e.message; }
