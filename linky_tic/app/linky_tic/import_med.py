@@ -1,7 +1,8 @@
 """Historique journalier de MyElectricalData : sa base de données, ou une année copiée depuis la page Consommation.
 
 La base est un fichier SQLite : « cache.db » en version 1, « myelectricaldata.db » en version 2. Elle contient aussi les
-jetons d'accès de l'utilisateur : seuls les totaux journaliers de consommation y sont lus.
+jetons d'accès de l'utilisateur : seuls les totaux journaliers de consommation y sont lus. La sauvegarde Home Assistant de
+son add-on (.tar) est acceptée aussi : la base v2 est dans son dossier privé, qu'aucun partage ne montre.
 
 Le bouton d'une année copie dans le presse-papiers un objet JSON : « consommation_kwh » (total de l'année) et
 « interval_readings », une ligne par jour : {"date": "2023-01-31", "value_raw": 27150, "interval_length": "P1D",
@@ -15,7 +16,11 @@ from __future__ import annotations
 
 import json
 import math
+import shutil
 import sqlite3
+import tarfile
+import tempfile
+import zlib
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from contextlib import closing
@@ -30,8 +35,10 @@ AIDE = ("Dans MyElectricalData, page Consommation, cliquez sur la petite flèche
         "(pas sur le bouton « Export JSON », qui ne donne que les totaux annuels), puis collez ici.")
 
 
-AIDE_BASE = ("Choisissez « cache.db » (MyElectricalData v1) ou « myelectricaldata.db » (v2), "
-             "copié pendant que MyElectricalData est arrêté.")
+AIDE_BASE = ("Choisissez une sauvegarde Home Assistant non chiffrée de MyElectricalData (.tar), « cache.db » (v1) ou "
+             "« myelectricaldata.db » (v2), copié pendant que MyElectricalData est arrêté.")
+BASES = ("cache.db", "myelectricaldata.db")  # v1 puis v2, dont les valeurs priment
+ADDONS = ("myelectricaldata", "enedisgateway2mqtt")  # dans le nom de l'archive de l'add-on
 
 
 @dataclass
@@ -64,6 +71,63 @@ def _nombre(v: Any) -> float | None:
     except (TypeError, ValueError, OverflowError):
         return None
     return n if math.isfinite(n) else None
+
+
+def lire_fichier(chemin: Path, aujourd_hui: date, prm: str | None = None) -> DonneesMed:
+    """Base de MyElectricalData, ou sauvegarde Home Assistant de son add-on, qui contient cette base."""
+    if not tarfile.is_tarfile(chemin):
+        return lire_base(chemin, aujourd_hui, prm)
+    with tempfile.TemporaryDirectory(prefix="med-", dir=chemin.parent) as dossier:
+        try:
+            with tarfile.open(chemin) as t:
+                trouve = _extraire(t, Path(dossier))
+        except (tarfile.TarError, EOFError, OSError, zlib.error):
+            raise ValueError("Sauvegarde illisible : téléchargement incomplet ? Recommencez-le.") from None
+        bases = [Path(dossier) / n for n in BASES if (Path(dossier) / n).exists()]
+        if not bases:
+            raise ValueError({
+                "chiffree": "Cette sauvegarde est chiffrée. Téléchargez-la depuis Home Assistant (Paramètres › Système › "
+                            "Sauvegardes) : il la déchiffre, puis choisissez le fichier obtenu.",
+                "postgres": "Cet add-on range ses données dans PostgreSQL : sa sauvegarde ne peut pas être lue ici. Copiez "
+                            "plutôt les années depuis sa page Consommation.",
+            }.get(trouve, f"Aucune base de MyElectricalData dans cette sauvegarde. {AIDE_BASE}"))
+        total, erreur = DonneesMed(), None
+        for b in bases:
+            try:
+                d = lire_base(b, aujourd_hui, prm)
+            except ValueError as e:  # l'autre base peut suffire : une v2 toute neuve est vide
+                erreur = e
+                continue
+            total.jours.update(d.jours)
+            total.ecartes += d.ecartes
+        if not total.jours:
+            raise erreur or ValueError("Aucun jour de consommation dans cette sauvegarde")
+        return total
+
+
+def _extraire(archive: tarfile.TarFile, dossier: Path) -> str:
+    """Copie les bases trouvées dans « dossier », sous leur seul nom ; sinon, la raison : chiffree, postgres ou rien."""
+    raison = ""
+    for m in archive:
+        nom = m.name.rsplit("/", 1)[-1]
+        if not m.isfile():
+            continue
+        f = archive.extractfile(m)
+        if nom in BASES:
+            with (dossier / nom).open("wb") as s:
+                shutil.copyfileobj(f, s, 1 << 20)
+        elif "/postgres/" in f"/{m.name}" and nom == "PG_VERSION":
+            raison = raison or "postgres"
+        elif nom.endswith((".tar", ".tar.gz")) and any(a in nom for a in ADDONS):
+            # Archive de l'add-on, dans la sauvegarde. Chiffrée, elle n'a pas l'en-tête d'un .tar ou d'un .gz
+            debut = f.read(512)
+            f.seek(0)
+            if debut[:2] != b"\x1f\x8b" and debut[257:262] != b"ustar":
+                raison = "chiffree"
+                continue
+            with tarfile.open(fileobj=f, mode="r|*") as t:
+                raison = _extraire(t, dossier) or raison
+    return raison
 
 
 def lire_base(chemin: Path, aujourd_hui: date, prm: str | None = None) -> DonneesMed:

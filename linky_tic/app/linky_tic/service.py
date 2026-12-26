@@ -679,12 +679,12 @@ class Service:
             self.import_en_cours = False
 
     async def importer_med(self, source: str | Path, attendre: bool = False) -> dict:
-        """Totaux journaliers de MyElectricalData (texte copié, ou chemin de sa base) : ils remplissent les jours sans aucune mesure.
+        """Totaux journaliers de MyElectricalData (texte copié, ou chemin de sa base ou de sa sauvegarde) : ils remplissent les jours sans aucune mesure.
 
         Sans heure ni tarif : en option Base, la répartition et le coût sont connus ; en HC/HP et en Tempo, seul le total
         du jour l'est. Les jours calculés d'après des relevés sont seulement comparés, jamais modifiés."""
         if isinstance(source, Path):
-            d = await asyncio.to_thread(import_med.lire_base, source, aujourd_hui(), self.prm)
+            d = await asyncio.to_thread(import_med.lire_fichier, source, aujourd_hui(), self.prm)
         else:
             d = import_med.lire(source, aujourd_hui())
         await self.base.noter_journaliers(d.jours)

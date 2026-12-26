@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 **Русский** · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.2
+
+- **MyElectricalData из резервной копии**: выберите сразу резервную копию дополнения MyElectricalData из Home Assistant (`.tar`, без шифрования). Linky TIC сам найдёт в ней базу версии 1 или 2. Для версии 2 это необходимо: её файл лежит в закрытой папке, недоступной через общие папки.
+
 ## 2.2.1
 
 - **MyElectricalData, все годы сразу**: выберите файл базы, `cache.db` (версия 1) или `myelectricaldata.db` (версия 2), в **Système › État › Importer l'historique MyElectricalData**. Файл читается и затем удаляется, берутся только итоги за день.

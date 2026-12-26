@@ -1,7 +1,10 @@
 """Historique collé depuis MyElectricalData : lecture du texte, jours sans mesure remplis, jours mesurés intacts."""
 import asyncio
+import io
 import json
+import secrets
 import sqlite3
+import tarfile
 from contextlib import closing
 from datetime import date, timedelta
 from pathlib import Path
@@ -131,13 +134,76 @@ def test_bases_refusees(tmp_path):
         import_med.lire_base(f, AUJ)
 
 
+def _tar(chemin, fichiers, mode="w"):
+    with tarfile.open(chemin, mode) as t:
+        for nom, contenu in fichiers.items():
+            i = tarfile.TarInfo(nom)
+            i.size = len(contenu)
+            t.addfile(i, io.BytesIO(contenu))
+    return chemin
+
+
+def _sauvegarde(tmp_path, fichiers, slug="db21ed7f_enedisgateway2mqtt", compressee=True):
+    """Sauvegarde Home Assistant : une archive par add-on, dans une archive qui contient backup.json."""
+    ext = ".tar.gz" if compressee else ".tar"
+    dedans = _tar(tmp_path / "dedans", fichiers, "w:gz" if compressee else "w").read_bytes()
+    autre = _tar(tmp_path / "autre", {"data/cache.db": b"base d'un autre add-on"}, "w:gz").read_bytes()
+    return _tar(tmp_path / "sauvegarde.tar", {"./backup.json": b"{}", "a0d7b954_autre.tar.gz": autre, f"{slug}{ext}": dedans})
+
+
+def _base_v2(chemin, jours):
+    with closing(sqlite3.connect(chemin)) as c:
+        c.execute("CREATE TABLE consumption_data (usage_point_id TEXT, date DATE, granularity TEXT, value INTEGER)")
+        c.executemany("INSERT INTO consumption_data VALUES ('00000000000001', ?, 'daily', ?)", [(str(j), v) for j, v in jours.items()])
+        c.commit()
+    return chemin
+
+
+@pytest.mark.parametrize("compressee", [True, False])
+def test_sauvegarde_v1_et_v2(tmp_path, compressee):
+    """Les deux bases sont réunies ; pour un même jour, la v2 prime."""
+    v1 = _base_v1(tmp_path / "v1", {"00000000000001": 27150}).read_bytes()
+    v2 = _base_v2(tmp_path / "v2", {date(2023, 12, 31): 30000, date(2025, 1, 1): 31000}).read_bytes()
+    s = _sauvegarde(tmp_path, {"data/options.json": b"{}", "data/myelectricaldata.db": v2,
+                               "config/myelectricaldata/cache.db": v1}, compressee=compressee)
+    avant = sorted(p.name for p in tmp_path.iterdir())
+    d = import_med.lire_fichier(s, AUJ)
+    assert len(d.jours) == 731 and d.jours[date(2023, 12, 31)] == 30.0 and d.jours[date(2022, 1, 1)] == 27.15
+    assert sorted(p.name for p in tmp_path.iterdir()) == avant  # rien ne reste de l'extraction
+
+
+def test_sauvegarde_avec_une_base_vide(tmp_path):
+    v1 = _base_v1(tmp_path / "v1", {"00000000000001": 27150}).read_bytes()
+    v2 = _base_v2(tmp_path / "v2", {}).read_bytes()
+    assert len(import_med.lire_fichier(_sauvegarde(tmp_path, {"data/myelectricaldata.db": v2, "config/x/cache.db": v1}), AUJ).jours) == 730
+    with pytest.raises(ValueError, match="Aucun jour"):
+        import_med.lire_fichier(_sauvegarde(tmp_path, {"data/myelectricaldata.db": v2}), AUJ)
+
+
+def test_sauvegardes_refusees(tmp_path):
+    with pytest.raises(ValueError, match="Aucune base"):  # la base d'un autre add-on n'est pas prise
+        import_med.lire_fichier(_sauvegarde(tmp_path, {"data/x": b"x"}), AUJ)
+    with pytest.raises(ValueError, match="PostgreSQL"):
+        import_med.lire_fichier(_sauvegarde(tmp_path, {"data/postgres/PG_VERSION": b"17"}, "7b720916_myelectricaldata_new"), AUJ)
+    for contenu in (b"SecureTar\x02" + bytes(range(256)) * 9, bytes(range(256)) * 9, b""):
+        with pytest.raises(ValueError, match="chiffrée"):
+            import_med.lire_fichier(_tar(tmp_path / "c.tar", {"./backup.json": b"{}", "x_myelectricaldata.tar.gz": contenu}), AUJ)
+    entiere = _sauvegarde(tmp_path, {"data/myelectricaldata.db": secrets.token_bytes(200000)}).read_bytes()
+    (tmp_path / "coupee.tar").write_bytes(entiere[:len(entiere) // 2])
+    with pytest.raises(ValueError, match="illisible"):
+        import_med.lire_fichier(tmp_path / "coupee.tar", AUJ)
+    with pytest.raises(ValueError, match="pas une base"):
+        (tmp_path / "texte").write_bytes(b"bonjour")
+        import_med.lire_fichier(tmp_path / "texte", AUJ)
+
+
 def test_base_envoyee_par_la_page(tmp_path):
     """Envoi du fichier : lu, puis effacé, y compris quand il est refusé."""
     recus = []
 
     async def importer(source):
         recus.append((source, source.stat().st_size if isinstance(source, Path) else None))
-        return {"jours_lus": len(import_med.lire_base(source, AUJ).jours)} if isinstance(source, Path) else {"texte": source}
+        return {"jours_lus": len(import_med.lire_fichier(source, AUJ).jours)} if isinstance(source, Path) else {"texte": source}
 
     async def essai():
         s = svc.Service(Config(), FausseBase(), FauxHA())

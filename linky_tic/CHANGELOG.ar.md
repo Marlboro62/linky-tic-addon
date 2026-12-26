@@ -4,6 +4,10 @@
 
 <div dir="rtl">
 
+## 2.2.2
+
+- **MyElectricalData من نسخة احتياطية**: اختر مباشرة النسخة الاحتياطية لإضافة MyElectricalData من Home Assistant (`.tar`، غير مشفّرة). يعثر Linky TIC وحده على قاعدة البيانات فيها، الإصدار 1 أو 2. كان هذا ضروريًا للإصدار 2، فملفه في مجلد خاص لا تُظهره أي مشاركة.
+
 ## 2.2.1
 
 - **MyElectricalData، كل السنوات دفعة واحدة**: اختر ملف قاعدة بياناته، `cache.db` (الإصدار 1) أو `myelectricaldata.db` (الإصدار 2)، في **Système › État › Importer l'historique MyElectricalData**. يُقرأ الملف ثم يُحذف، وتُؤخذ مجاميع الأيام فقط.
