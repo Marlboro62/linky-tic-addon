@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.3
+
+- **MyElectricalData, ein einzelnes Jahr entfernen**: Wählen Sie in der Importkarte das zu entfernende Jahr oder alle. Nützlich, wenn das erste Jahr nur wenige Tage enthält. Ihre gemessenen Tage ändern sich nicht.
+
 ## 2.2.2
 
 - **MyElectricalData aus einer Sicherung**: Wählen Sie direkt die Home-Assistant-Sicherung des Add-ons MyElectricalData (`.tar`, unverschlüsselt). Linky TIC findet darin selbst die Datenbank, Version 1 oder 2. Für Version 2 war das nötig: Ihre Datei liegt in einem privaten Ordner, den keine Freigabe zeigt.

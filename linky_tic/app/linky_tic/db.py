@@ -174,9 +174,10 @@ class Base:
         async with self.pool.acquire() as c:
             return {r["jour"]: r["kwh"] for r in await c.fetch("SELECT jour, kwh FROM conso_journaliere ORDER BY jour")}
 
-    async def oublier_journaliers(self) -> None:
+    async def oublier_journaliers(self, annee: int | None = None) -> None:
+        """Totaux importés : ceux d'une année, ou tous."""
         async with self.pool.acquire() as c:
-            await c.execute("DELETE FROM conso_journaliere")
+            await c.execute("DELETE FROM conso_journaliere WHERE $1::int IS NULL OR extract(year FROM jour) = $1::int", annee)
 
     async def remplir_jours(self, lignes: list[tuple[date, float, dict | None, float | None]]) -> None:
         """Jours sans mesure : (jour, kWh, répartition, coût) d'après les totaux importés. Un jour calculé d'après des
