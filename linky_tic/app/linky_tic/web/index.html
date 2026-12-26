@@ -587,7 +587,8 @@
       <textarea id="med-texte" rows="4" spellcheck="false" autocomplete="off" aria-label="Données copiées depuis MyElectricalData" placeholder="Collez ici" style="width:100%;box-sizing:border-box"></textarea>
       <div class="barre-outils">
         <button id="med-importer">Importer</button>
-        <button id="med-retirer" class="secondaire" hidden>Retirer ces données</button> <span class="note" id="med-msg"></span>
+        <span id="med-retrait" hidden><select id="med-annee" aria-label="Années à retirer"></select>
+          <button id="med-retirer" class="secondaire">Retirer</button></span> <span class="note" id="med-msg"></span>
       </div>
       <div id="med-rapport"></div>
     </div>

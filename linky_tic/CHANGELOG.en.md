@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.3
+
+- **MyElectricalData, remove a single year**: in the import card, choose the year to remove, or all of them. Useful when the first year has only a few days. Your measured days do not change.
+
 ## 2.2.2
 
 - **MyElectricalData, from a backup**: choose the Home Assistant backup of the MyElectricalData add-on directly (`.tar`, not encrypted). Linky TIC finds the database in it, version 1 or 2. Version 2 needed this: its file is in a private folder that no share exposes.

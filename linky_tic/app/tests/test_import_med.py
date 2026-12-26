@@ -264,12 +264,19 @@ def test_seuls_les_jours_sans_mesure_sont_remplis(dsn, monkeypatch, option):
             await s.recalculer_tout()
             j = (await base.jours(date(2023, 6, 1), date(2023, 6, 1)))[0]
             assert j["total_kwh"] == 27.15 and j["cout"] == (8.145 if option == "BASE" else None)
-            assert (await s.bilan_med())["du"] == date(2022, 12, 1)
+            bilan = await s.bilan_med()
+            assert bilan["du"] == date(2022, 12, 1) and bilan["annees"][2022] == 31 and sum(bilan["annees"].values()) == bilan["jours"]
             # Bilans et publication acceptent ces jours sans répartition
             await s.publier()
             assert (await s.jours_modele(date(2023, 6, 1), date(2023, 6, 1)))[date(2023, 6, 1)].total == 27.15
             # Un jour mesuré ensuite reprend la main
             await base.ajouter_releves("easf01", [], "x")
+            # Une seule année retirée : les autres jours importés et les jours mesurés restent
+            avant_retrait = {j["jour"] for j in await base.jours(*tout) if j["total_kwh"] is not None}
+            await s.oublier_med(2022, attendre=True)
+            reste = {j["jour"] for j in await base.jours(*tout) if j["total_kwh"] is not None}
+            assert reste == {j for j in avant_retrait if j.year != 2022 or j in set(avant)}
+            assert 2022 not in (await s.bilan_med())["annees"]
             await s.oublier_med(attendre=True)
             fin = {j["jour"] for j in await base.jours(*tout) if j["total_kwh"] is not None}
             assert fin == set(avant) and await s.bilan_med() is None
