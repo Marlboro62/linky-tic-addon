@@ -2,6 +2,12 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0
+
+- **Historial de MyElectricalData**: recupere los años guardados por MyElectricalData. Copie allí un año con la flecha pequeña de su tarjeta y péguelo en **Système › État › Importer l'historique MyElectricalData**.
+- **Sus mediciones nunca cambian**: solo se rellenan los días sin ninguna medición, y puede retirarlo todo con un clic. Con la opción Base, el coste se calcula con sus precios. Con HC/HP (horas valle/punta) y Tempo, solo se conoce el total del día.
+- **Diferencia indicada**: tras la importación, la página compara los días ya medidos con MyElectricalData e indica los kWh de menos o de más.
+
 ## 2.1.7
 
 - **Total de producción demasiado alto**: si el contador de los paneles pasa un instante por cero (una suma de sensores no disponibles, por ejemplo), Home Assistant puede contar todo su total como producción. El complemento descarta ahora esas horas, imposibles para una vivienda, y lo indica en el registro.

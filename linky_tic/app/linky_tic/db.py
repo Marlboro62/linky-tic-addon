@@ -161,6 +161,44 @@ class Base:
             r = await c.fetchrow("SELECT instant, valeur FROM releve WHERE grandeur = $1 ORDER BY instant DESC LIMIT 1", grandeur)
         return (r["instant"], r["valeur"]) if r else None
 
+    # ------------------------------------------------------------------ totaux journaliers importés (MyElectricalData)
+
+    async def noter_journaliers(self, jours: dict[date, float]) -> None:
+        """Totaux journaliers importés ; un jour déjà importé est remplacé."""
+        async with self.pool.acquire() as c:
+            await c.executemany(
+                "INSERT INTO conso_journaliere (jour, kwh) VALUES ($1, $2) "
+                "ON CONFLICT (jour) DO UPDATE SET kwh = EXCLUDED.kwh, maj = now()", list(jours.items()))
+
+    async def journaliers(self) -> dict[date, float]:
+        async with self.pool.acquire() as c:
+            return {r["jour"]: r["kwh"] for r in await c.fetch("SELECT jour, kwh FROM conso_journaliere ORDER BY jour")}
+
+    async def oublier_journaliers(self) -> None:
+        async with self.pool.acquire() as c:
+            await c.execute("DELETE FROM conso_journaliere")
+
+    async def remplir_jours(self, lignes: list[tuple[date, float, dict | None, float | None]]) -> None:
+        """Jours sans mesure : (jour, kWh, répartition, coût) d'après les totaux importés. Un jour calculé d'après des
+        relevés n'est jamais modifié ; un total retiré de l'import disparaît."""
+        async with self.pool.acquire() as c, c.transaction():
+            await c.execute(
+                "UPDATE jour SET total_kwh = NULL, hc_kwh = NULL, hp_kwh = NULL, detail = NULL, cout = NULL, cout_hc = NULL, "
+                "cout_hp = NULL, complet = false, source_total = NULL, maj = now() "
+                "WHERE source_total = 'med' AND jour <> ALL($1::date[])", [l[0] for l in lignes])
+            await c.executemany(
+                """
+                INSERT INTO jour (jour, total_kwh, hc_kwh, hp_kwh, detail, cout, cout_hc, cout_hp, complet, source_total, maj)
+                VALUES ($1, $2::float8, CASE WHEN $3::jsonb IS NULL THEN NULL ELSE 0 END,
+                        CASE WHEN $3::jsonb IS NULL THEN NULL ELSE $2::float8 END, $3::jsonb, $4::float8,
+                        CASE WHEN $4::float8 IS NULL THEN NULL ELSE 0 END, $4::float8, true, 'med', now())
+                ON CONFLICT (jour) DO UPDATE SET
+                  total_kwh = EXCLUDED.total_kwh, hc_kwh = EXCLUDED.hc_kwh, hp_kwh = EXCLUDED.hp_kwh, detail = EXCLUDED.detail,
+                  cout = EXCLUDED.cout, cout_hc = EXCLUDED.cout_hc, cout_hp = EXCLUDED.cout_hp, complet = true,
+                  source_total = 'med', maj = now()
+                WHERE jour.total_kwh IS NULL OR jour.source_total = 'med'
+                """, lignes)
+
     async def compter(self) -> dict[str, int]:
         async with self.pool.acquire() as c:
             rows = await c.fetch("SELECT grandeur, count(*) AS n FROM releve GROUP BY grandeur ORDER BY grandeur")
@@ -281,6 +319,7 @@ class Base:
                   pmax_heure = COALESCE(EXCLUDED.pmax_heure, jour.pmax_heure),
                   pmax_depasse = COALESCE(EXCLUDED.pmax_depasse, jour.pmax_depasse),
                   complet = EXCLUDED.complet OR (EXCLUDED.total_kwh IS NULL AND jour.complet),
+                  source_total = CASE WHEN EXCLUDED.total_kwh IS NULL THEN jour.source_total END,
                   maj = now()
                 """,
                 [

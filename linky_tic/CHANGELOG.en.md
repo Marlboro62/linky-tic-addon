@@ -2,6 +2,12 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.0
+
+- **MyElectricalData history**: recover the years kept by MyElectricalData. Copy a year there with the small arrow on its card, then paste it in **Système › État › Importer l'historique MyElectricalData**.
+- **Your measurements never change**: only days without any measurement are filled, and you can remove everything in one click. With the Base option, the cost is computed with your prices. With HC/HP (off-peak/peak) and Tempo, only the daily total is known.
+- **Differences shown**: after the import, the page compares the days already measured with MyElectricalData and shows the missing or extra kWh.
+
 ## 2.1.7
 
 - **Production total too high**: if the panels' meter briefly goes through zero (a sum of unavailable sensors, for example), Home Assistant may count its whole total as production. The add-on now discards these hours, which are impossible for a home, and reports them in the log.

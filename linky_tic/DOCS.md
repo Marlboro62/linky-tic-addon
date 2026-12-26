@@ -27,6 +27,17 @@ Dans l'espace client EDF, « Télécharger mes données » fournit une archive `
 - **Raccord** : l'historique se raccorde sans saut à vos premiers relevés ZLinky, qui ne sont jamais remplacés.
 - **Sauvegarde** : les fichiers ne quittent pas l'add-on ; les données importées sont dans la base, donc dans les sauvegardes HA.
 
+## Historique de MyElectricalData
+
+Vous utilisiez MyElectricalData ? Ses anciennes années peuvent être reprises, au total par jour.
+1. Dans MyElectricalData, page Consommation, cliquez sur la **petite flèche de la carte d'une année** : elle copie la consommation de chaque jour. Le bouton « Export JSON » du haut ne copie que les totaux annuels.
+2. Collez dans l'onglet **État**, carte « Importer l'historique MyElectricalData », puis cliquez sur **Importer**. Recommencez pour chaque année.
+
+- **Jours remplis** : seulement ceux sans aucune mesure. Les relevés du ZLinky et les imports EDF ou Enedis ne sont jamais modifiés.
+- **Coût** : en option Base, il est calculé avec vos prix. En HC/HP et en Tempo, ni la répartition ni le coût ne sont connus.
+- **Tableau de bord Énergie** : ces jours n'y sont pas envoyés, car il lui faut des valeurs par heure.
+- **Retirer** : le bouton « Retirer ces données » efface l'import, sans toucher au reste.
+
 ## Calculs
 
 - **Jour** : de minuit à minuit, heure de Paris, comme Enedis. La consommation d'un index sur une journée est sa différence entre les deux minuits, interpolée entre les relevés qui les encadrent.

@@ -59,6 +59,8 @@ function barresEmpilees(el, jours, { hauteur } = {}) {
       y -= h;
       s += `<rect x="${x}" y="${y}" width="${lb}" height="${h}" fill="${t === "HC" ? `url(#${pid}${c})` : VAR(c, t)}" rx="1.5" data-bulle="${i}"/>`;
     }
+    // Total sans répartition HC/HP (importé de MyElectricalData) : barre neutre
+    if (j.total_kwh && j.hc_kwh === null) { y -= ech(j.total_kwh); s += `<rect x="${x}" y="${y}" width="${lb}" height="${ech(j.total_kwh)}" fill="var(--doux)" rx="1.5" data-bulle="${i}"/>`; }
     if (!j.total_kwh) s += `<rect x="${x}" y="${H - b - 2}" width="${lb}" height="2" fill="var(--bord)"/>`;
     // Jour en cours entouré ; liseré de la couleur Tempo du jour sous la barre
     if (auj && j.total_kwh) s += `<rect x="${x - 2}" y="${y - 2}" width="${lb + 4}" height="${H - b - y + 4}" rx="3" fill="none" stroke="var(--accent)" stroke-width="2" pointer-events="none"/>`;
@@ -305,7 +307,7 @@ function val(j, k) {
 }
 function somme(a, b, k = "total") {
   let s = 0, n = 0;
-  for (const j of CONSO.jours) if (j.jour >= a && j.jour <= b && j.total_kwh !== null) { s += val(j, k); n++; }
+  for (const j of CONSO.jours) if (j.jour >= a && j.jour <= b && (enEuro() ? j.cout : j.total_kwh) !== null) { s += val(j, k); n++; }
   return { s, n };
 }
 
@@ -401,7 +403,7 @@ function anneau(hc, hp) {
   const arcHc = hc <= 0 ? "" : hp <= 0 ? `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--hc)" stroke-width="34"/>`
     : `<path d="M${cx},${cy - r} A${r},${r} 0 ${grand} 1 ${x},${y}" fill="none" stroke="var(--hc)" stroke-width="34"/>`;
   return `<svg class="anneau" viewBox="0 0 220 220"><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--hp)" stroke-width="34"/>${arcHc}
-    <text x="${cx}" y="${cy - 4}" text-anchor="middle" font-size="22" font-weight="700">${nf((hc / t) * 100, 1)} %</text>
+    <text x="${cx}" y="${cy - 4}" text-anchor="middle" font-size="22" font-weight="700">${hc + hp ? `${nf((hc / t) * 100, 1)} %` : "—"}</text>
     <text x="${cx}" y="${cy + 18}" text-anchor="middle" font-size="12" style="fill:var(--doux)">heures creuses</text></svg>`;
 }
 
@@ -438,12 +440,13 @@ function cartesPeriodes(P) {
     const cur = somme(p.debut, p.finEff), hc = somme(p.debut, p.finEff, "hc").s, hp = somme(p.debut, p.finEff, "hp").s;
     const prec = somme(anMoins1(p.debut), anMoins1(p.finEff)), attendus = nbJours(p.debut, p.finEff);
     const evo = prec.n >= attendus * 0.9 && prec.s > 0 ? ((cur.s - prec.s) / prec.s) * 100 : null;
-    const kwh = U ? (() => { const s = CONSO.unite; CONSO.unite = "kwh"; const v = somme(p.debut, p.finEff).s; CONSO.unite = s; return v; })() : null;
+    const kwh = U ? (() => { const s = CONSO.unite; CONSO.unite = "kwh"; const v = CONSO.jours.reduce((t, j) => t + (j.jour >= p.debut && j.jour <= p.finEff && j.cout !== null ? j.total_kwh || 0 : 0), 0); CONSO.unite = s; return v; })() : null;
+    const seuls = CONSO.jours.filter((j) => j.jour >= p.debut && j.jour <= p.finEff && j.total_kwh !== null && j.hc_kwh === null).length;
     return `<div class="periode" style="--c:${p.c}"><h3>⚡ ${esc(p.nom)}</h3>
       <div class="dates">📅 ${jourFr(p.debut, { day: "2-digit", month: "2-digit", year: "numeric" })} → ${jourFr(p.finEff, { day: "2-digit", month: "2-digit", year: "numeric" })}</div>
-      <div class="total">${fmtU(cur.s, U ? 2 : 1)}</div>
+      <div class="total">${U && !cur.n ? "—" : fmtU(cur.s, U ? 2 : 1)}</div>
       ${evo !== null ? `<div class="${evo > 0 ? "hausse" : "baisse"}">${evo > 0 ? "↗ +" : "↘ "}${nf(evo, 1)} % <span class="note">vs même période N-1</span></div>` : `<div class="note">pas de comparaison N-1 (données incomplètes)</div>`}
-      <div class="detail">${ETAT?.option === "BASE" ? "" : `HC ${fmtU(hc)} · HP ${fmtU(hp)}<br>`}
+      <div class="detail">${ETAT?.option === "BASE" ? "" : hc + hp || !seuls ? `HC ${fmtU(hc)} · HP ${fmtU(hp)}<br>` : ""}${seuls ? `Sans HC/HP ni coût : ${seuls} jour${seuls > 1 ? "s" : ""}<br>` : ""}
         ${U ? `Prix moyen : ${kwh ? nf(cur.s / kwh, 4) : "—"} €/kWh` : `Moyenne : ${nf(cur.s / Math.max(1, cur.n), 2)} kWh/jour`}<br>
         ${cur.n} jour${cur.n > 1 ? "s" : ""} de données sur ${attendus}</div></div>`;
   }).join("");
@@ -1375,6 +1378,7 @@ async function etat() {
       : `PM${s.pointe_mobile} · préavis ${s.preavis_pointe_mobile}`),
     ligne("STGE : organe de coupure", s.organe_coupure), ligne("STGE : dépassement de puissance", s.depassement_puissance ? "oui" : "non"),
   ].join("");
+  medUI(e.historique_med);
   const r = e.releves || {};
   $("#e-base").innerHTML = [
     ...(e.taille_base ? [
@@ -1437,6 +1441,38 @@ $("#enedis-importer").onclick = async () => {
       <div><span>Fichiers lus</span><span>${r.fichiers.map(esc).join(", ") || "—"}</span></div></div>`
       + (r.avertissements.length ? `<ul class="note">${r.avertissements.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : "");
   } catch (e) { $("#enedis-msg").textContent = e.message; }
+};
+// Totaux journaliers de MyElectricalData : années collées à la suite ou l'une après l'autre
+function medUI(m) {
+  $("#med-retirer").hidden = !m;
+  $("#med-msg").textContent = m ? `${m.jours.toLocaleString("fr-FR")} jours enregistrés, du ${dateFr(m.du)} au ${dateFr(m.au)}` : "";
+}
+$("#med-importer").onclick = async () => {
+  const texte = $("#med-texte").value.trim();
+  if (!texte) { $("#med-msg").textContent = "Collez d'abord les données copiées depuis MyElectricalData."; return; }
+  $("#med-importer").disabled = true;
+  $("#med-msg").textContent = "Lecture…";
+  try {
+    const r = await api("api/import/med", { method: "POST", headers: { "Content-Type": "text/plain" }, body: texte });
+    $("#med-texte").value = "";
+    const n = (v) => v.toLocaleString("fr-FR"), manque = r.ecart_kwh > 0 ? "de moins" : "de plus";
+    $("#med-rapport").innerHTML = `<div class="grille-infos">
+      <div><span>Période lue</span><span>${dateFr(r.du)} → ${dateFr(r.au)} · ${n(r.jours_lus)} jour(s)</span></div>
+      <div><span>Jours remplis</span><span>${n(r.jours_repris)}${r.repartition ? "" : " · total seulement"}</span></div>
+      <div><span>Jours déjà mesurés</span><span>${n(r.jours_mesures)}, non modifiés</span></div>
+      ${r.jours_compares ? `<div><span>Écart sur ces jours</span><span>${Math.abs(r.ecart_kwh) < 1 ? "aucun" : `Linky TIC compte ${nf(Math.abs(r.ecart_kwh), 1)} kWh ${manque}, ${n(r.jours_ecart)} jour(s) à plus de 1 kWh`}</span></div>` : ""}
+      ${r.ecartes ? `<div><span>Jours écartés</span><span>${n(r.ecartes)}, vides ou impossibles</span></div>` : ""}
+      ${r.repartition && r.sans_prix ? `<div><span>Jours sans coût</span><span>${n(r.sans_prix)}, aucun prix à cette date</span></div>` : ""}</div>`;
+    await etat();
+  } catch (e) { $("#med-msg").textContent = e.message; } finally { $("#med-importer").disabled = false; }
+};
+$("#med-retirer").onclick = async () => {
+  if (!confirm("Retirer l'historique importé de MyElectricalData ? Vos jours mesurés ne changent pas.")) return;
+  try {
+    await api("api/import/med", { method: "DELETE" });
+    $("#med-rapport").innerHTML = "";
+    await etat();
+  } catch (e) { $("#med-msg").textContent = e.message; }
 };
 $("#e-import").onclick = async () => {
   if (!confirm("Relire tout l'historique de Home Assistant ? Les relevés déjà en base sont conservés.")) return;

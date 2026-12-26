@@ -2,6 +2,12 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 2.2.0
+
+- **Historique MyElectricalData** : récupérez les années gardées par MyElectricalData. Copiez-y une année avec la petite flèche de sa carte, puis collez-la dans **Système › État › Importer l'historique MyElectricalData**.
+- **Vos mesures ne changent jamais** : seuls les jours sans aucune mesure sont remplis, et vous pouvez tout retirer d'un clic. En option Base, le coût est calculé avec vos prix. En HC/HP et en Tempo, seul le total du jour est connu.
+- **Écart signalé** : après l'import, la page compare les jours déjà mesurés avec MyElectricalData et indique les kWh en moins ou en plus.
+
 ## 2.1.7
 
 - **Total de production trop élevé** : si le compteur des panneaux passe un instant par zéro (somme de capteurs indisponibles, par exemple), Home Assistant peut compter tout son total comme une production. L'add-on écarte maintenant ces heures impossibles pour une maison et le signale dans le journal.

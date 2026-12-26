@@ -56,6 +56,18 @@ class FausseBase:
         self.c = {k: v for k, v in self.c.items() if v[1] != source}
         return n
 
+    async def noter_journaliers(self, jours):
+        self.__dict__.setdefault("med", {}).update(jours)
+
+    async def journaliers(self):
+        return dict(self.__dict__.get("med", {}))
+
+    async def oublier_journaliers(self):
+        self.med = {}
+
+    async def remplir_jours(self, lignes):
+        pass  # vérifié sur une vraie base : test_import_med.py
+
     async def completer_pmax(self, pmax):
         for j, va in pmax.items():
             if j in self.j and self.j[j]["pmax_va"] is None:
