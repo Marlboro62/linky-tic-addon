@@ -16,8 +16,14 @@
 - **Warnung „ZLinky muet“**: wird erst nach 15 Minuten ohne jeden Wert gesendet, mit der richtigen Uhrzeit.
 - **Kein Wert vom ZLinky**: Sind die Entitätsnamen oder das Topic falsch, zeigt die Oberfläche das an („À configurer“) statt „hors ligne“ (offline).
 - **Hilfe und Kontakt** (**Réglages › Aide et contact**): ein Problem melden, eine Idee vorschlagen oder eine Frage stellen.
-- **Verlauf aus MyElectricalData**: Der Import aus 2.2.0 befindet sich unter **Réglages › Données et sauvegardes**.
+- **Verlauf aus MyElectricalData**: Der Import aus 2.2.1 befindet sich unter **Réglages › Données et sauvegardes**.
 - **VictoriaMetrics, einmalig zu tun**: Die Summen waren zu hoch. Öffnen Sie **Réglages › Exports › Effacer et tout renvoyer**, um sie zu korrigieren. Das Löschen ist endgültig: Punkte, die älter als der Verlauf des Add-ons sind, gehen verloren.
+
+## 2.2.1
+
+- **MyElectricalData, alle Jahre auf einmal**: Wählen Sie die Datenbankdatei, `cache.db` (Version 1) oder `myelectricaldata.db` (Version 2), unter **Système › État › Importer l'historique MyElectricalData**. Die Datei wird gelesen und dann gelöscht, nur die Tagessummen werden übernommen.
+- **Ein Jahr einfügen** bleibt möglich. Der kleine Pfeil in MyElectricalData kopiert nichts, wenn die Seite über `http://` geöffnet ist: Verwenden Sie dann die Datei.
+- **Große Dateien**: Über das Menü von Home Assistant wurden Uploads über 16 MB abgelehnt (Wiederherstellung, Importe). Das ist behoben.
 
 ## 2.2.0
 

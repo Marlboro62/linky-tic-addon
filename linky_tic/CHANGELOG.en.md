@@ -16,8 +16,14 @@
 - **“ZLinky muet” alert**: only sent after 15 minutes without any value, and with the correct time.
 - **No value from the ZLinky**: if the entity names or the topic are wrong, the interface says so (“À configurer”) instead of showing “hors ligne” (offline).
 - **Help and contact** (**Réglages › Aide et contact**): report a problem, suggest an idea or ask a question.
-- **MyElectricalData history**: the import added in 2.2.0 is in **Réglages › Données et sauvegardes**.
+- **MyElectricalData history**: the import added in 2.2.1 is in **Réglages › Données et sauvegardes**.
 - **VictoriaMetrics, to do once**: sums were too high. Open **Réglages › Exports › Effacer et tout renvoyer** to correct them. Deletion is permanent: points older than the add-on's history will be lost.
+
+## 2.2.1
+
+- **MyElectricalData, every year at once**: choose its database file, `cache.db` (version 1) or `myelectricaldata.db` (version 2), in **Système › État › Importer l'historique MyElectricalData**. The file is read and then deleted, and only the daily totals are used.
+- **Pasting a year** still works. The small arrow in MyElectricalData copies nothing when its page is opened over `http://`: use the file instead.
+- **Large files**: from the Home Assistant menu, uploads over 16 MB were refused (restore, imports). This is fixed.
 
 ## 2.2.0
 

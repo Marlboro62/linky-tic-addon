@@ -16,6 +16,7 @@ services:
 # Valeurs par défaut non répétées : stage stable, startup application, boot auto, ingress_port 8099.
 # Surveillance : HEALTHCHECK du Dockerfile (/api/sante), suivi par le watchdog du Supervisor.
 ingress: true
+ingress_stream: true  # sans lui, le Supervisor refuse les envois de plus de 16 Mo (sauvegarde, base de MyElectricalData)
 ports:
   8100/tcp: null
   5432/tcp: null
