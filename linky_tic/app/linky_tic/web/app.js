@@ -1442,19 +1442,22 @@ $("#enedis-importer").onclick = async () => {
       + (r.avertissements.length ? `<ul class="note">${r.avertissements.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : "");
   } catch (e) { $("#enedis-msg").textContent = e.message; }
 };
-// Totaux journaliers de MyElectricalData : années collées à la suite ou l'une après l'autre
+// Totaux journaliers de MyElectricalData : fichier de sa base, ou années collées
 function medUI(m) {
   $("#med-retirer").hidden = !m;
   $("#med-msg").textContent = m ? `${m.jours.toLocaleString("fr-FR")} jours enregistrés, du ${dateFr(m.du)} au ${dateFr(m.au)}` : "";
 }
 $("#med-importer").onclick = async () => {
-  const texte = $("#med-texte").value.trim();
-  if (!texte) { $("#med-msg").textContent = "Collez d'abord les données copiées depuis MyElectricalData."; return; }
+  const texte = $("#med-texte").value.trim(), f = $("#med-fichier").files[0];
+  if (!texte && !f) { $("#med-msg").textContent = "Choisissez le fichier de MyElectricalData, ou collez une année."; return; }
+  if (texte && f) { $("#med-msg").textContent = "Choisissez un fichier ou collez une année, pas les deux."; return; }
+  const corps = new FormData();
+  if (f) corps.append("fichier", f, f.name);
   $("#med-importer").disabled = true;
   $("#med-msg").textContent = "Lecture…";
   try {
-    const r = await api("api/import/med", { method: "POST", headers: { "Content-Type": "text/plain" }, body: texte });
-    $("#med-texte").value = "";
+    const r = await api("api/import/med", f ? { method: "POST", body: corps } : { method: "POST", headers: { "Content-Type": "text/plain" }, body: texte });
+    $("#med-texte").value = $("#med-fichier").value = "";
     const n = (v) => v.toLocaleString("fr-FR"), manque = r.ecart_kwh > 0 ? "de moins" : "de plus";
     $("#med-rapport").innerHTML = `<div class="grille-infos">
       <div><span>Période lue</span><span>${dateFr(r.du)} → ${dateFr(r.au)} · ${n(r.jours_lus)} jour(s)</span></div>

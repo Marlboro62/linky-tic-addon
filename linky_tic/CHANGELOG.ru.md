@@ -2,6 +2,12 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 **Русский** · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.1
+
+- **MyElectricalData, все годы сразу**: выберите файл базы, `cache.db` (версия 1) или `myelectricaldata.db` (версия 2), в **Système › État › Importer l'historique MyElectricalData**. Файл читается и затем удаляется, берутся только итоги за день.
+- **Вставить год** по-прежнему можно. Маленькая стрелка в MyElectricalData ничего не копирует, если страница открыта по `http://`: тогда используйте файл.
+- **Большие файлы**: через меню Home Assistant отклонялись файлы больше 16 МБ (восстановление, импорт). Исправлено.
+
 ## 2.2.0
 
 - **История MyElectricalData**: перенесите годы, сохранённые в MyElectricalData. Скопируйте там год маленькой стрелкой на его карточке и вставьте в **Système › État › Importer l'historique MyElectricalData**.

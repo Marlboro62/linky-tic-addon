@@ -572,13 +572,16 @@
     </div>
     <div class="carte">
       <h2>Importer l'historique MyElectricalData</h2>
-      <p class="note">Vous utilisiez MyElectricalData ? Récupérez les années qu'il a gardées. Dans sa page Consommation,
-        cliquez sur la <b>petite flèche de la carte d'une année</b> : elle copie la consommation de chaque jour. Collez-la
-        ici, puis faites de même pour les autres années, à la suite ou l'une après l'autre. Le bouton « Export JSON » du
-        haut ne suffit pas : il ne copie que les totaux annuels.<br>
+      <p class="note">Vous utilisiez MyElectricalData ? Récupérez toutes les années qu'il a gardées, avec le fichier de sa base :
+        <code>cache.db</code> (version 1) ou <code>myelectricaldata.db</code> (version 2). Arrêtez MyElectricalData avant de
+        le copier. Le fichier est lu puis effacé : seuls les totaux par jour sont repris.<br>
         Seuls les jours <b>sans aucune mesure</b> sont remplis : vos relevés ne changent jamais. En option Base, le coût est
         calculé avec vos prix. En HC/HP et en Tempo, seul le total du jour est connu, sans répartition ni coût. Ces jours
         n'entrent pas dans les statistiques du tableau de bord Énergie de Home Assistant.</p>
+      <div class="barre-outils"><input type="file" id="med-fichier" accept=".db,.sqlite,.sqlite3" aria-label="Base de MyElectricalData"></div>
+      <p class="note">Ou, sans le fichier : dans la page Consommation de MyElectricalData, cliquez sur la <b>petite flèche de la
+        carte d'une année</b> et collez ici, une ou plusieurs années. La flèche ne copie rien si la page est ouverte en
+        <code>http://</code>. Le bouton « Export JSON » ne suffit pas : il ne copie que les totaux annuels.</p>
       <textarea id="med-texte" rows="4" spellcheck="false" autocomplete="off" aria-label="Données copiées depuis MyElectricalData" placeholder="Collez ici" style="width:100%;box-sizing:border-box"></textarea>
       <div class="barre-outils">
         <button id="med-importer">Importer</button>

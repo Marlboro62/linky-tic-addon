@@ -4,6 +4,12 @@
 
 <div dir="rtl">
 
+## 2.2.1
+
+- **MyElectricalData، كل السنوات دفعة واحدة**: اختر ملف قاعدة بياناته، `cache.db` (الإصدار 1) أو `myelectricaldata.db` (الإصدار 2)، في **Système › État › Importer l'historique MyElectricalData**. يُقرأ الملف ثم يُحذف، وتُؤخذ مجاميع الأيام فقط.
+- **لصق سنة** ما زال ممكنًا. السهم الصغير في MyElectricalData لا ينسخ شيئًا إذا كانت صفحته مفتوحة عبر `http://`: استخدم الملف عندئذ.
+- **الملفات الكبيرة**: من قائمة Home Assistant كان يُرفض كل إرسال يتجاوز 16 ميغابايت (الاستعادة والاستيراد). تم إصلاح ذلك.
+
 ## 2.2.0
 
 - **سجل MyElectricalData**: استرجع السنوات المحفوظة في MyElectricalData. انسخ هناك سنة بالسهم الصغير على بطاقتها، ثم الصقها في **Système › État › Importer l'historique MyElectricalData**.

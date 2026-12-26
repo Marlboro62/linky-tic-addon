@@ -29,9 +29,15 @@ Dans l'espace client EDF, « Télécharger mes données » fournit une archive `
 
 ## Historique de MyElectricalData
 
-Vous utilisiez MyElectricalData ? Ses anciennes années peuvent être reprises, au total par jour.
-1. Dans MyElectricalData, page Consommation, cliquez sur la **petite flèche de la carte d'une année** : elle copie la consommation de chaque jour. Le bouton « Export JSON » du haut ne copie que les totaux annuels.
-2. Collez dans l'onglet **État**, carte « Importer l'historique MyElectricalData », puis cliquez sur **Importer**. Recommencez pour chaque année.
+Vous utilisiez MyElectricalData ? Ses anciennes années peuvent être reprises, au total par jour. Faites d'abord une sauvegarde.
+
+**Avec le fichier de sa base** (toutes les années d'un coup) :
+1. Arrêtez MyElectricalData, puis copiez son fichier sur votre PC : `cache.db`, à côté de son `config.yaml` (version 1), ou `myelectricaldata.db` (version 2).
+2. Choisissez-le dans l'onglet **État**, carte « Importer l'historique MyElectricalData », puis cliquez sur **Importer**.
+
+Ce fichier contient aussi vos jetons d'accès : ne le partagez pas. L'add-on n'y lit que la consommation par jour, puis efface sa copie. S'il contient plusieurs compteurs, seul celui de Linky TIC est repris.
+
+**Sans le fichier** : dans la page Consommation de MyElectricalData, cliquez sur la **petite flèche de la carte d'une année**, puis collez dans la même carte. La flèche ne copie rien si la page est ouverte en `http://`. Le bouton « Export JSON » du haut ne copie que les totaux annuels.
 
 - **Jours remplis** : seulement ceux sans aucune mesure. Les relevés du ZLinky et les imports EDF ou Enedis ne sont jamais modifiés.
 - **Coût** : en option Base, il est calculé avec vos prix. En HC/HP et en Tempo, ni la répartition ni le coût ne sont connus.

@@ -5,8 +5,10 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import tempfile
 from datetime import date, datetime, timedelta
 from importlib import resources
+from pathlib import Path
 from typing import Any
 
 from aiohttp import web
@@ -503,10 +505,22 @@ def application(service: Service) -> web.Application:
             raise web.HTTPBadRequest(text=f"Fichiers illisibles : {e}") from None
 
     async def import_med(req: web.Request) -> web.Response:
-        """Années copiées depuis MyElectricalData (texte JSON collé)."""
+        """Base de MyElectricalData (cache.db ou myelectricaldata.db, en multipart), ou années copiées (texte JSON collé)."""
         if service.import_en_cours:
             raise web.HTTPConflict(text="Un import ou un recalcul est déjà en cours")
         try:
+            if req.content_type == "multipart/form-data":
+                # Le fichier contient aussi des jetons d'accès : copié à part le temps de la lecture, puis effacé
+                with tempfile.TemporaryDirectory(prefix="med-") as dossier:
+                    base = Path(dossier) / "med.db"
+                    async for partie in await req.multipart():
+                        if partie.filename and not base.exists():
+                            with base.open("wb") as f:
+                                while bloc := await partie.read_chunk(1 << 20):
+                                    f.write(bloc)
+                    if not base.exists():
+                        raise ValueError("Aucun fichier reçu")
+                    return repondre(await service.importer_med(base))
             return repondre(await service.importer_med(await req.text()))
         except ValueError as e:
             raise web.HTTPBadRequest(text=str(e)) from None
