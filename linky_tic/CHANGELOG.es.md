@@ -16,8 +16,12 @@
 - **Alerta «ZLinky muet»**: solo se envía tras 15 minutos sin ningún valor, y con la hora correcta.
 - **Ningún valor del ZLinky**: si los nombres de las entidades o el topic son incorrectos, la interfaz lo indica («À configurer») en lugar de mostrar «hors ligne» (sin conexión).
 - **Ayuda y contacto** (**Réglages › Aide et contact**): avisar de un problema, proponer una idea o hacer una pregunta.
-- **Historial de MyElectricalData**: la importación de la 2.2.2 está en **Réglages › Données et sauvegardes**.
+- **Historial de MyElectricalData**: la importación de la 2.2.3 está en **Réglages › Données et sauvegardes**.
 - **VictoriaMetrics, por hacer una vez**: las sumas eran demasiado altas. Abra **Réglages › Exports › Effacer et tout renvoyer** para corregirlas. El borrado es definitivo: los puntos anteriores al historial del complemento se perderán.
+
+## 2.2.3
+
+- **MyElectricalData, quitar un solo año**: en la tarjeta de importación, elija el año que desea quitar, o todos. Es útil cuando el primer año solo tiene unos días. Sus días medidos no cambian.
 
 ## 2.2.2
 

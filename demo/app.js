@@ -1571,7 +1571,11 @@ $("#enedis-importer").onclick = async () => {
 };
 // Totaux journaliers de MyElectricalData : fichier de sa base, ou années collées
 function medUI(m) {
-  $("#med-retirer").hidden = !m;
+  $("#med-retrait").hidden = !m;
+  const choix = $("#med-annee").value, annees = Object.entries((m && m.annees) || {}).reverse();
+  $("#med-annee").innerHTML = `<option value="">Toutes les années importées</option>` +
+    annees.map(([a, n]) => `<option value="${a}">${a} (${n} jour${n > 1 ? "s" : ""})</option>`).join("");
+  $("#med-annee").value = annees.some(([a]) => a === choix) ? choix : ""; // la page se rafraîchit : garder le choix en cours
   $("#med-msg").textContent = m ? `${m.jours.toLocaleString("fr-FR")} jours enregistrés, du ${dateFr(m.du)} au ${dateFr(m.au)}` : "";
 }
 $("#med-importer").onclick = async () => {
@@ -1597,9 +1601,10 @@ $("#med-importer").onclick = async () => {
   } catch (e) { $("#med-msg").textContent = e.message; } finally { $("#med-importer").disabled = false; }
 };
 $("#med-retirer").onclick = async () => {
-  if (!confirm("Retirer l'historique importé de MyElectricalData ? Vos jours mesurés ne changent pas.")) return;
+  const a = $("#med-annee").value;
+  if (!confirm(`Retirer ${a ? `l'année ${a} importée` : "tout l'historique importé"} de MyElectricalData ? Vos jours mesurés ne changent pas.`)) return;
   try {
-    await api("api/import/med", { method: "DELETE" });
+    await api(`api/import/med${a ? `?annee=${a}` : ""}`, { method: "DELETE" });
     $("#med-rapport").innerHTML = "";
     await etat();
   } catch (e) { $("#med-msg").textContent = e.message; }

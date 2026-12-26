@@ -62,7 +62,7 @@ class FausseBase:
     async def journaliers(self):
         return dict(self.__dict__.get("med", {}))
 
-    async def oublier_journaliers(self):
+    async def oublier_journaliers(self, annee=None):
         self.med = {}
 
     async def remplir_jours(self, lignes):

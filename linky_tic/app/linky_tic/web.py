@@ -533,7 +533,10 @@ def application(service: Service) -> web.Application:
     async def import_med_retirer(req: web.Request) -> web.Response:
         if service.import_en_cours:
             raise web.HTTPConflict(text="Un import ou un recalcul est déjà en cours")
-        await service.oublier_med()
+        annee = req.query.get("annee", "")
+        if annee and not (annee.isascii() and annee.isdigit() and len(annee) == 4):
+            raise web.HTTPBadRequest(text="Année invalide")
+        await service.oublier_med(int(annee) if annee else None)
         return repondre({"ok": True})
 
     async def production_vue(req: web.Request) -> web.Response:

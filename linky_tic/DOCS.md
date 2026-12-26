@@ -44,7 +44,7 @@ Ce fichier contient aussi vos jetons d'accès : ne le partagez pas. L'add-on n'y
 - **Jours remplis** : seulement ceux sans aucune mesure. Les relevés du ZLinky et les imports EDF ou Enedis ne sont jamais modifiés.
 - **Coût** : en option Base, il est calculé avec vos prix. En HC/HP et en Tempo, ni la répartition ni le coût ne sont connus.
 - **Tableau de bord Énergie** : ces jours n'y sont pas envoyés, car il lui faut des valeurs par heure.
-- **Retirer** : le bouton « Retirer ces données » efface l'import, sans toucher au reste.
+- **Retirer** : choisissez une année, ou toutes, puis cliquez sur **Retirer**. Utile pour une première année presque vide. Vos jours mesurés ne changent pas.
 
 ## Calculs
 

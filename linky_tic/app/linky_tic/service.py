@@ -784,16 +784,17 @@ class Service:
         await self._apres_journaliers(attendre)
         return rapport
 
-    async def oublier_med(self, attendre: bool = False) -> None:
-        """Retire les totaux importés de MyElectricalData ; les jours mesurés ne changent pas."""
-        await self.base.oublier_journaliers()
+    async def oublier_med(self, annee: int | None = None, attendre: bool = False) -> None:
+        """Retire les totaux importés de MyElectricalData, tous ou ceux d'une année ; les jours mesurés ne changent pas."""
+        await self.base.oublier_journaliers(annee)
         await self._remplir_journaliers()
-        self.noter("Historique MyElectricalData retiré")
+        self.noter(f"Historique MyElectricalData retiré{f' : année {annee}' if annee else ''}")
         await self._apres_journaliers(attendre)
 
     async def bilan_med(self) -> dict | None:
         jours = await self.base.journaliers()
-        return {"jours": len(jours), "du": min(jours), "au": max(jours)} if jours else None
+        return {"jours": len(jours), "du": min(jours), "au": max(jours),
+                "annees": dict(sorted(Counter(j.year for j in jours).items(), reverse=True))} if jours else None
 
     async def _remplir_journaliers(self) -> None:
         """Jours sans mesure ← totaux importés, au prix de la grille en option Base (seul cas où le tarif est connu)."""

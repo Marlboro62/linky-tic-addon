@@ -688,7 +688,8 @@
       <textarea id="med-texte" rows="4" spellcheck="false" autocomplete="off" aria-label="Données copiées depuis MyElectricalData" placeholder="Collez ici" style="width:100%;box-sizing:border-box"></textarea>
       <div class="barre-outils">
         <button id="med-importer">Importer</button>
-        <button id="med-retirer" class="secondaire" hidden>Retirer ces données</button> <span class="note" id="med-msg"></span>
+        <span id="med-retrait" hidden><select id="med-annee" aria-label="Années à retirer"></select>
+          <button id="med-retirer" class="secondaire">Retirer</button></span> <span class="note" id="med-msg"></span>
       </div>
       <div id="med-rapport"></div>
     </details>
@@ -757,8 +758,8 @@
       <div id="sauv-etat" class="etat-export" hidden></div>
       <details class="note sauv-aide"><summary>Comment préparer un NAS, un PC Windows, un hébergeur ou Google Drive ?</summary>
         <p>Linky TIC se connecte directement à chaque appareil : il n'y a rien à régler dans Home Assistant.</p>
-        <ul>
 <script src="demo-en-ligne.js"></script>
+        <ul>
           <li><b>CIFS / SMB</b> (Synology, OpenMediaVault, Windows…) : ouvrez le dossier dans l'Explorateur Windows et copiez son adresse,
             par exemple <code>\\192.168.1.22\HomeAssistant\Addons\linky_tic</code>, puis un utilisateur du NAS qui peut y écrire.</li>
           <li><b>Windows</b> : clic droit sur un dossier › Propriétés › Partage › Partage avancé, avec le droit Modifier pour votre compte.
