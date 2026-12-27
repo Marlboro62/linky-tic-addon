@@ -17,9 +17,12 @@
 - **Aucune valeur du ZLinky** : si les noms des entités ou le topic sont faux, l'interface le dit (« À configurer »), au lieu d'afficher « hors ligne ».
 - **Aide et contact** (**Réglages**) : signaler un problème, proposer une idée ou poser une question.
 - **Historique MyElectricalData** : l'import de la 2.2.3 est dans **Réglages › Données et sauvegardes**.
+- **VictoriaMetrics, à faire une fois** : les sommes étaient trop élevées. Ouvrez **Réglages › Exports › Effacer et tout renvoyer** pour les corriger. L'effacement est définitif : les points plus anciens que l'historique de l'add-on seront perdus.
+
+## 2.2.8
+
 - **Version du ZLinky** : après une mise à jour du firmware, l'add-on pouvait encore afficher l'ancienne version. Il lit maintenant aussi l'entité « Mise à jour » de Home Assistant.
 - **Puissance max d'hier** : la valeur 0 d'un ZLinky tout juste installé n'est plus prise pour un maximum.
-- **VictoriaMetrics, à faire une fois** : les sommes étaient trop élevées. Ouvrez **Réglages › Exports › Effacer et tout renvoyer** pour les corriger. L'effacement est définitif : les points plus anciens que l'historique de l'add-on seront perdus.
 
 ## 2.2.7
 
