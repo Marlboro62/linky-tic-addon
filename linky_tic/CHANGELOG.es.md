@@ -2,6 +2,11 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.6
+
+- **Recuadro «Ayer»**: ahora muestra siempre el día anterior, aunque esté incompleto, y lo indica. Antes mostraba el último día completo.
+- **Total de un día**: un día incompleto (instalación del ZLinky, avería…) se corrige en « Corriger la base » con el total de Enedis. La corrección se puede retirar.
+
 ## 2.2.5
 
 - **Firmware del ZLinky**: la versión instalada aparece en la parte superior de la página. Una ventana le avisa cuando LiXee publica una nueva versión estable. La actualización se inicia en Zigbee2MQTT o ZHA: Linky TIC nunca modifica su ZLinky.

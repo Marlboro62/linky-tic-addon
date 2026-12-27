@@ -200,6 +200,33 @@ class Base:
                 WHERE jour.total_kwh IS NULL OR jour.source_total = 'med'
                 """, lignes)
 
+    async def totaux_manuels(self) -> dict[date, float]:
+        async with self.pool.acquire() as c:
+            return {r["jour"]: r["total_kwh"] for r in await c.fetch("SELECT jour, total_kwh FROM jour WHERE source_total = 'manuel' ORDER BY jour")}
+
+    async def fixer_totaux(self, lignes: list[tuple[date, float, dict | None, float | None]]) -> None:
+        """Totaux saisis à la main : (jour, kWh, répartition, coût). Ils remplacent la mesure, qui reste dans les relevés."""
+        async with self.pool.acquire() as c:
+            await c.executemany(
+                """
+                INSERT INTO jour (jour, total_kwh, hc_kwh, hp_kwh, detail, cout, cout_hc, cout_hp, complet, source_total, maj)
+                VALUES ($1, $2::float8, CASE WHEN $3::jsonb IS NULL THEN NULL ELSE 0 END,
+                        CASE WHEN $3::jsonb IS NULL THEN NULL ELSE $2::float8 END, $3::jsonb, $4::float8,
+                        CASE WHEN $4::float8 IS NULL THEN NULL ELSE 0 END, $4::float8, true, 'manuel', now())
+                ON CONFLICT (jour) DO UPDATE SET
+                  total_kwh = EXCLUDED.total_kwh, hc_kwh = EXCLUDED.hc_kwh, hp_kwh = EXCLUDED.hp_kwh, detail = EXCLUDED.detail,
+                  cout = EXCLUDED.cout, cout_hc = EXCLUDED.cout_hc, cout_hp = EXCLUDED.cout_hp, complet = true,
+                  source_total = 'manuel', maj = now()
+                """, lignes)
+
+    async def oublier_total(self, jour: date) -> bool:
+        """Total saisi retiré : le jour est vidé, à recalculer d'après les relevés."""
+        async with self.pool.acquire() as c:
+            r = await c.execute(
+                "UPDATE jour SET total_kwh = NULL, hc_kwh = NULL, hp_kwh = NULL, detail = NULL, cout = NULL, cout_hc = NULL, "
+                "cout_hp = NULL, complet = false, source_total = NULL, maj = now() WHERE jour = $1 AND source_total = 'manuel'", jour)
+        return r.endswith(" 1")
+
     async def compter(self) -> dict[str, int]:
         async with self.pool.acquire() as c:
             rows = await c.fetch("SELECT grandeur, count(*) AS n FROM releve GROUP BY grandeur ORDER BY grandeur")
@@ -307,20 +334,21 @@ class Base:
                                   pmax_va, pmax_heure, pmax_depasse, complet, maj)
                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, now())
                 ON CONFLICT (jour) DO UPDATE SET
-                  total_kwh = COALESCE(EXCLUDED.total_kwh, jour.total_kwh),
-                  hc_kwh = COALESCE(EXCLUDED.hc_kwh, jour.hc_kwh),
-                  hp_kwh = COALESCE(EXCLUDED.hp_kwh, jour.hp_kwh),
-                  detail = COALESCE(EXCLUDED.detail, jour.detail),
-                  cout = CASE WHEN EXCLUDED.total_kwh IS NULL THEN jour.cout ELSE EXCLUDED.cout END,
-                  cout_hc = CASE WHEN EXCLUDED.total_kwh IS NULL THEN jour.cout_hc ELSE EXCLUDED.cout_hc END,
-                  cout_hp = CASE WHEN EXCLUDED.total_kwh IS NULL THEN jour.cout_hp ELSE EXCLUDED.cout_hp END,
+                  total_kwh = CASE WHEN EXCLUDED.total_kwh IS NULL OR jour.source_total = 'manuel' THEN jour.total_kwh ELSE EXCLUDED.total_kwh END,
+                  hc_kwh = CASE WHEN jour.source_total = 'manuel' THEN jour.hc_kwh ELSE COALESCE(EXCLUDED.hc_kwh, jour.hc_kwh) END,
+                  hp_kwh = CASE WHEN jour.source_total = 'manuel' THEN jour.hp_kwh ELSE COALESCE(EXCLUDED.hp_kwh, jour.hp_kwh) END,
+                  detail = CASE WHEN jour.source_total = 'manuel' THEN jour.detail ELSE COALESCE(EXCLUDED.detail, jour.detail) END,
+                  cout = CASE WHEN EXCLUDED.total_kwh IS NULL OR jour.source_total = 'manuel' THEN jour.cout ELSE EXCLUDED.cout END,
+                  cout_hc = CASE WHEN EXCLUDED.total_kwh IS NULL OR jour.source_total = 'manuel' THEN jour.cout_hc ELSE EXCLUDED.cout_hc END,
+                  cout_hp = CASE WHEN EXCLUDED.total_kwh IS NULL OR jour.source_total = 'manuel' THEN jour.cout_hp ELSE EXCLUDED.cout_hp END,
                   couleur = COALESCE(EXCLUDED.couleur, jour.couleur),
                   source_couleur = COALESCE(EXCLUDED.source_couleur, jour.source_couleur),
                   pmax_va = COALESCE(EXCLUDED.pmax_va, jour.pmax_va),
                   pmax_heure = COALESCE(EXCLUDED.pmax_heure, jour.pmax_heure),
                   pmax_depasse = COALESCE(EXCLUDED.pmax_depasse, jour.pmax_depasse),
-                  complet = EXCLUDED.complet OR (EXCLUDED.total_kwh IS NULL AND jour.complet),
-                  source_total = CASE WHEN EXCLUDED.total_kwh IS NULL THEN jour.source_total END,
+                  complet = CASE WHEN jour.source_total = 'manuel' THEN true
+                                 ELSE EXCLUDED.complet OR (EXCLUDED.total_kwh IS NULL AND jour.complet) END,
+                  source_total = CASE WHEN EXCLUDED.total_kwh IS NULL OR jour.source_total = 'manuel' THEN jour.source_total END,
                   maj = now()
                 """,
                 [
