@@ -97,3 +97,12 @@ def test_ecoute_sur_un_broker(boucle_selecteur, monkeypatch):  # noqa: F811
     asyncio.run(scenario())
     assert etats and etats[0] is True
     assert len(recus) == 1 and recus[0]["easf01"] == "14252.329"
+
+
+def test_triphase_lit_la_puissance_totale():
+    """En triphasé, « apparent_power » n'est que la phase 1 : c'est le total qui compte."""
+    v = smq.lire({"apparent_power": 500, "apparent_power_ph_b": 700, "apparent_power_ph_c": 0, "total_apparent_power": 1200})
+    assert v["sinsts"] == "1200" and v["triphase"] == "1"
+    assert "sinsts" not in smq.lire({"apparent_power": 500, "active_power_max_ph_b": 700})  # total inconnu : rien de faux
+    mono = smq.lire({"apparent_power": 500, "apparent_power_ph_b": None, "active_power_max_ph_b": 0, "total_apparent_power": 0})
+    assert mono == {"sinsts": "500"}

@@ -2,6 +2,11 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 2.3.0-beta2
+
+- **Déménagement** : indiquez votre date d'arrivée dans l'onglet **Consommation › Années**, « J'habite ici depuis le ». Rien n'est compté, attendu ni estimé avant ce jour. Jusqu'ici, le premier mois était estimé en entier.
+- **Compteur triphasé** : la puissance instantanée lue dans Zigbee2MQTT est maintenant celle des trois phases, et non de la première. Le conseil sur la puissance souscrite n'est plus donné : le ZLinky ne fournit que le maximum de chaque phase. Vos kWh et vos coûts étaient déjà justes.
+
 ## 2.3.0-beta1
 
 - **Historique MyElectricalData** : reprenez ses anciennes années, au total par jour, dans **Réglages › Données et sauvegardes**. Choisissez une sauvegarde de son add-on (`.tar`, non chiffrée) ou sa base (`cache.db`, `myelectricaldata.db`), ou collez une année. Une seule année peut être retirée. Vos jours mesurés ne changent jamais.
@@ -160,6 +165,11 @@
 
 - **Étiquette énergie estimée** (**Mes données › Étiquette énergie**) : une note de A à G d'après vos 12 derniers mois de consommation, votre surface, votre chauffage (électrique, pompe à chaleur, bois, gaz, fioul…) et votre eau chaude. Barème officiel du DPE, mais **ce n'est pas un DPE**.
 - **Où va votre électricité** : part estimée du chauffage, de l'eau chaude et du reste, et comparaison avec les années précédentes.
+
+## 2.2.4
+
+- **Déménagement** : indiquez votre date d'arrivée dans l'onglet **Consommation**, « J'habite ici depuis le ». Rien n'est compté, attendu ni estimé avant ce jour. Jusqu'ici, le premier mois était estimé en entier.
+- **Compteur triphasé** : la puissance instantanée lue dans Zigbee2MQTT est maintenant celle des trois phases, et non de la première. Le conseil sur la puissance souscrite n'est plus donné : le ZLinky ne fournit que le maximum de chaque phase. Vos kWh et vos coûts étaient déjà justes.
 
 ## 2.2.3
 

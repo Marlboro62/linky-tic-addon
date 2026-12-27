@@ -2,6 +2,11 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.3.0-beta2
+
+- **Umzug**: Geben Sie Ihr Einzugsdatum im Reiter **Consommation › Années** ein („J'habite ici depuis le“). Vor diesem Tag wird nichts gezählt, erwartet oder geschätzt. Bisher wurde der erste Monat als voller Monat geschätzt.
+- **Dreiphasiger Zähler**: Die aus Zigbee2MQTT gelesene Momentanleistung ist jetzt die aller drei Phasen, nicht nur der ersten. Eine Empfehlung zur Anschlussleistung entfällt: Der ZLinky liefert nur das Maximum jeder einzelnen Phase. Ihre kWh und Kosten waren bereits richtig.
+
 ## 2.3.0-beta1
 
 - **MyElectricalData-Verlauf**: Übernehmen Sie frühere Jahre als Tagessummen unter **Réglages › Données et sauvegardes**. Wählen Sie eine Sicherung des Add-ons (`.tar`, unverschlüsselt) oder seine Datenbank (`cache.db`, `myelectricaldata.db`), oder fügen Sie ein Jahr ein. Ein einzelnes Jahr lässt sich entfernen. Ihre gemessenen Tage ändern sich nie.
@@ -160,6 +165,11 @@
 
 - **Geschätztes Energielabel** (**Mes données › Étiquette énergie**): eine Note von A bis G aus den letzten 12 Monaten Verbrauch, der Wohnfläche, der Heizung (Strom, Wärmepumpe, Holz, Gas, Öl…) und dem Warmwasser. Offizielle französische DPE-Skala, aber **kein DPE**.
 - **Wohin Ihr Strom geht**: geschätzter Anteil von Heizung, Warmwasser und Rest, im Vergleich zu den Vorjahren.
+
+## 2.2.4
+
+- **Umzug**: Geben Sie Ihr Einzugsdatum im Reiter **Consommation** ein („J'habite ici depuis le“). Vor diesem Tag wird nichts gezählt, erwartet oder geschätzt. Bisher wurde der erste Monat als voller Monat geschätzt.
+- **Dreiphasiger Zähler**: Die aus Zigbee2MQTT gelesene Momentanleistung ist jetzt die aller drei Phasen, nicht nur der ersten. Eine Empfehlung zur Anschlussleistung entfällt: Der ZLinky liefert nur das Maximum jeder einzelnen Phase. Ihre kWh und Kosten waren bereits richtig.
 
 ## 2.2.3
 

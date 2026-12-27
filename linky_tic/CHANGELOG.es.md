@@ -2,6 +2,11 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.3.0-beta2
+
+- **Mudanza**: indique su fecha de llegada en la pestaña **Consommation › Années** («J'habite ici depuis le»). Nada se cuenta, se espera ni se estima antes de ese día. Hasta ahora, el primer mes se estimaba completo.
+- **Contador trifásico**: la potencia instantánea leída en Zigbee2MQTT es ahora la de las tres fases, no solo la de la primera. Ya no se da consejo sobre la potencia contratada: el ZLinky solo proporciona el máximo de cada fase. Sus kWh y sus costes ya eran correctos.
+
 ## 2.3.0-beta1
 
 - **Historial de MyElectricalData**: recupere sus años anteriores, como totales diarios, en **Réglages › Données et sauvegardes**. Elija una copia de seguridad de su complemento (`.tar`, sin cifrar) o su base (`cache.db`, `myelectricaldata.db`), o pegue un año. Se puede quitar un solo año. Sus días medidos nunca cambian.
@@ -160,6 +165,11 @@
 
 - **Etiqueta energética estimada** (**Mes données › Étiquette énergie**): una nota de A a G según tus últimos 12 meses de consumo, la superficie, la calefacción (eléctrica, bomba de calor, leña, gas, gasóleo…) y el agua caliente. Usa la escala oficial del DPE francés, pero **no es un DPE**.
 - **Adónde va tu electricidad**: parte estimada de la calefacción, el agua caliente y el resto, comparada con años anteriores.
+
+## 2.2.4
+
+- **Mudanza**: indique su fecha de llegada en la pestaña **Consommation** («J'habite ici depuis le»). Nada se cuenta, se espera ni se estima antes de ese día. Hasta ahora, el primer mes se estimaba completo.
+- **Contador trifásico**: la potencia instantánea leída en Zigbee2MQTT es ahora la de las tres fases, no solo la de la primera. Ya no se da consejo sobre la potencia contratada: el ZLinky solo proporciona el máximo de cada fase. Sus kWh y sus costes ya eran correctos.
 
 ## 2.2.3
 

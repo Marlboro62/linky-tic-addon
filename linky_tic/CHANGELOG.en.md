@@ -2,6 +2,11 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.3.0-beta2
+
+- **Moving home**: enter your move-in date in the **Consommation › Années** tab (“J'habite ici depuis le”). Nothing is counted, expected or estimated before that day. Until now, the first month was estimated as a full month.
+- **Three-phase meter**: the instantaneous power read from Zigbee2MQTT is now that of all three phases, not just the first. Advice on the subscribed power is no longer given: the ZLinky only provides the maximum of each phase. Your kWh and costs were already correct.
+
 ## 2.3.0-beta1
 
 - **MyElectricalData history**: recover its past years, as daily totals, in **Réglages › Données et sauvegardes**. Choose a backup of its add-on (`.tar`, not encrypted) or its database (`cache.db`, `myelectricaldata.db`), or paste a year. A single year can be removed. Your measured days never change.
@@ -160,6 +165,11 @@
 
 - **Estimated energy label** (**Mes données › Étiquette énergie**): an A to G rating from your last 12 months of consumption, floor area, heating (electric, heat pump, wood, gas, oil…) and hot water. It uses the official French DPE scale, but **it is not a DPE**.
 - **Where your electricity goes**: estimated share of heating, hot water and the rest, compared with previous years.
+
+## 2.2.4
+
+- **Moving home**: enter your move-in date in the **Consommation** tab (“J'habite ici depuis le”). Nothing is counted, expected or estimated before that day. Until now, the first month was estimated as a full month.
+- **Three-phase meter**: the instantaneous power read from Zigbee2MQTT is now that of all three phases, not just the first. Advice on the subscribed power is no longer given: the ZLinky only provides the maximum of each phase. Your kWh and costs were already correct.
 
 ## 2.2.3
 
