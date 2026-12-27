@@ -46,6 +46,7 @@
   <div class="pastilles">
     <span class="tic" id="p-tic" hidden><i></i><span></span></span>
     <span class="pastille version" id="m-version" role="img" hidden><b></b><span class="piste"></span></span>
+    <button class="pastille version" id="m-firmware" type="button" hidden><b></b><span class="piste"></span></button>
     <span class="capsule" id="p-tempo" hidden><span id="p-jour"></span><span class="fleche" aria-hidden="true">→</span><span id="p-demain"></span></span>
     <span class="pastille ROUGE" id="p-rouge" hidden></span>
     <span class="pastille neutre" id="p-tarif">—</span>
@@ -54,6 +55,13 @@
     <button class="theme" id="theme" type="button"></button>
   </div>
 </header>
+<dialog id="fw-fenetre" aria-labelledby="fw-titre">
+  <h2 id="fw-titre">Mise à jour du ZLinky disponible</h2>
+  <p id="fw-texte"></p>
+  <p class="note" id="fw-aide"></p>
+  <div class="barre-outils"><a class="bouton" id="fw-lien" target="_blank" rel="noopener">Voir les nouveautés</a>
+    <button id="fw-fermer" class="secondaire" type="button">Fermer</button></div>
+</dialog>
 <nav>
   <button data-onglet="accueil" class="actif"><svg class="ic" aria-hidden="true"><use href="#i-accueil"/></svg><span>Tableau de bord</span></button>
   <div class="groupe">

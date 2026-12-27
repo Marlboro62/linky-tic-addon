@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.5
+
+- **ZLinky-Firmware**: Die installierte Version steht oben auf der Seite. Ein Fenster informiert Sie, wenn LiXee eine neue stabile Version veröffentlicht. Das Update wird in Zigbee2MQTT oder ZHA gestartet: Linky TIC verändert Ihren ZLinky nie.
+
 ## 2.2.4
 
 - **Umzug**: Geben Sie Ihr Einzugsdatum im Reiter **Consommation** ein („J'habite ici depuis le“). Vor diesem Tag wird nichts gezählt, erwartet oder geschätzt. Bisher wurde der erste Monat als voller Monat geschätzt.
