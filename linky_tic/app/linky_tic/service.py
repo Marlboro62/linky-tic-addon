@@ -9,6 +9,7 @@ import os
 import re
 import logging
 import secrets
+import time
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -22,6 +23,7 @@ from .decoupage import bornes_jour, jour_local, nettoyer
 from .ha import ClientHA, ErreurHA
 from .historique import etats_avec_restauration, facteur_unite, nombre, releves_historique, releves_statistiques
 from . import exports as exp
+from . import firmware as fw
 from . import import_edf
 from . import import_enedis
 from . import import_med
@@ -119,6 +121,8 @@ class Service:
         self._teleinfo_demain: tuple[date, str | None] | None = None  # (jour Tempo de la lecture, couleur du suivant)
         self._rte_en_echec = False
         self.versions_publiees: list[str] = []
+        self.firmware: int | None = 17 if cfg.mode_demo else None  # version du ZLinky (fictive en démo)
+        self.firmwares_publies: list[int] = []
         self.catalogue = Catalogue(Path(cfg.cache_catalogue) if cfg.cache_catalogue else None)
 
     # ------------------------------------------------------------------ option tarifaire du compteur
@@ -442,8 +446,9 @@ class Service:
         instant = maintenant()
         if valeurs.get("triphase"):
             self.triphase_detecte = True
+        self.firmware = fw.numero(valeurs.get("firmware")) or self.firmware
         for g, etat in valeurs.items():
-            if g == "triphase":
+            if g in ("triphase", "firmware"):
                 continue
             if not self.cfg.entite(g) and g not in ("prm", "pref", "eait"):
                 continue
@@ -805,6 +810,35 @@ class Service:
                 log.debug("Versions publiées illisibles : %s", e)
                 attente = 3600
             await asyncio.sleep(attente)
+
+    async def lire_firmware(self) -> None:
+        """Version du ZLinky dans le registre des appareils de Home Assistant (en source MQTT, elle vient du message)."""
+        if self.cfg.mode_demo or self.cfg.source == "mqtt" or not self.ha.connecte.is_set():
+            return
+        entites = {e["entity_id"]: e.get("device_id") for e in await self.ha.commande("config/entity_registry/list", delai=30)}
+        ids = {entites.get(self.cfg.entite(g) or "") for g in ("sinsts", "east", "easf01", "prm")} - {None}
+        for a in await self.ha.commande("config/device_registry/list", delai=30) if ids else []:
+            if a["id"] in ids and (n := fw.du_registre(a)):
+                self.firmware = n
+                return
+
+    async def boucle_firmware(self) -> None:
+        """Version installée toutes les 10 minutes, versions publiées par LiXee toutes les 6 heures."""
+        lues, essais = 0.0, 0
+        while True:
+            essais += 1
+            try:
+                await self.lire_firmware()
+            except Exception as e:  # noqa: BLE001 : simple indication
+                log.debug("Version du ZLinky illisible : %s", e)
+            if not lues or time.monotonic() - lues > 6 * 3600:
+                try:
+                    self.firmwares_publies = await fw.telecharger()
+                    lues = time.monotonic()
+                except Exception as e:  # noqa: BLE001 : simple indication, jamais une erreur pour l'utilisateur
+                    log.debug("Versions du ZLinky illisibles : %s", e)
+            # Au démarrage, Home Assistant ou Internet peut manquer : quelques essais rapprochés
+            await asyncio.sleep(600 if (self.firmware and lues) or essais > 5 else 60)
 
     async def boucle_catalogue(self) -> None:
         while True:
@@ -1906,5 +1940,6 @@ class Service:
             "import_en_cours": self.import_en_cours,
             "version": __version__,
             "maj": versions.retard(__version__, self.versions_publiees),
+            "firmware": fw.resume(self.firmware, self.firmwares_publies),
             "mode_demo": self.cfg.mode_demo,
         }

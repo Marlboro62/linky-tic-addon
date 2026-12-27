@@ -2,6 +2,10 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 2.2.5
+
+- **Firmware du ZLinky** : la version installée est affichée en haut de page. Une fenêtre vous prévient quand LiXee publie une nouvelle version stable. La mise à jour se lance dans Zigbee2MQTT ou ZHA : Linky TIC ne modifie jamais votre ZLinky.
+
 ## 2.2.4
 
 - **Déménagement** : indiquez votre date d'arrivée dans l'onglet **Consommation**, « J'habite ici depuis le ». Rien n'est compté, attendu ni estimé avant ce jour. Jusqu'ici, le premier mois était estimé en entier.
