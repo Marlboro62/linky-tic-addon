@@ -36,7 +36,8 @@ class HA(FauxHA):
 
     async def commande(self, type_, delai=300, **donnees):
         if type_ == "config/entity_registry/list":
-            return [{"entity_id": "sensor.lixee_sinsts", "device_id": "z"}, {"entity_id": "sensor.autre", "device_id": "a"}]
+            return [{"entity_id": "sensor.lixee_sinsts", "device_id": "z"}, {"entity_id": "sensor.autre", "device_id": "a"},
+                    {"entity_id": "update.lixee", "device_id": "z"}, {"entity_id": "update.autre", "device_id": "a"}]
         return [{"id": "a", "manufacturer": "LiXee", "sw_version": "4000-0009"}, self.appareil]
 
 
@@ -52,6 +53,20 @@ def test_version_lue_dans_home_assistant():
         assert autre.resume_instantane()["firmware"] is None  # pas un ZLinky
 
     asyncio.run(scenario())
+
+
+@pytest.mark.parametrize("installee, attendu", [
+    (18, 18), ("0x00000012", 18), (17, 17), (16, 17), (-1, 17), (None, 17), ("inconnue", 17)])
+def test_version_de_l_entite_de_mise_a_jour(installee, attendu):
+    """Après une mise à jour, la fiche de l'appareil garde parfois l'ancienne version : la plus récente l'emporte."""
+    class AvecMaj(HA):
+        async def etats(self):
+            return [*await super().etats(), {"entity_id": "update.autre", "state": "off", "attributes": {"installed_version": 40}},
+                    {"entity_id": "update.lixee", "state": "off", "attributes": {"installed_version": installee}}]
+
+    s = svc.Service(Config(), FausseBase(), AvecMaj())
+    asyncio.run(s.lire_firmware())
+    assert s.firmware == attendu
 
 
 def test_version_lue_dans_zigbee2mqtt():
