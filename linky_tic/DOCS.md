@@ -200,7 +200,7 @@ Option `mode_demo` : l'add-on tourne sur un an de **données fictives** (PRM `00
 
 ## Corriger la base
 
-Onglet **État**, carte « Corriger la base » : imposer la couleur Tempo d'un jour (ou revenir à celle du compteur), afficher puis supprimer des relevés aberrants sur une période, recalculer une période. Chaque correction est notée dans le journal et suivie du recalcul des jours concernés.
+Onglet **État**, carte « Corriger la base » : saisir le total d'un jour incomplet (installation du ZLinky, panne ; en option Base le coût suit, en HC/HP et en Tempo le jour n'a plus ni répartition ni coût ; « Retirer » rend la valeur mesurée), imposer la couleur Tempo d'un jour (ou revenir à celle du compteur), afficher puis supprimer des relevés aberrants sur une période, recalculer une période. Chaque correction est notée dans le journal et suivie du recalcul des jours concernés.
 
 **Accès complet** : option `admin_password` et port 5432. pgAdmin ou DBeaver s'y connectent avec l'utilisateur `linky_admin` sur la base `linky_tic`, en lecture-écriture, sur le réseau local uniquement. Téléchargez la base avant toute modification.
 

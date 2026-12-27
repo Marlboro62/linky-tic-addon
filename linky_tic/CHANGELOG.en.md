@@ -2,6 +2,11 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.6
+
+- **"Yesterday" tile**: it now always shows the previous day, even if incomplete, and says so. Before, it showed the last complete day.
+- **Total for a day**: an incomplete day (ZLinky installation, outage…) can be corrected in « Corriger la base » with the total from Enedis. The correction can be removed.
+
 ## 2.2.5
 
 - **ZLinky firmware**: the installed version is shown at the top of the page. A window tells you when LiXee publishes a new stable version. The update is started in Zigbee2MQTT or ZHA: Linky TIC never modifies your ZLinky.

@@ -241,10 +241,12 @@ async function accueil() {
   const [capteur, jours] = await Promise.all([api("api/capteur"), api(`api/jours?direct=1&debut=${iso(new Date(Date.now() - 30 * 864e5))}`)]);
   const a = capteur.attributs;
   const pts = (...l) => l.filter(Boolean).join(" · ");
-  // Format de la carte Linky : -1 signifie « pas de donnée » (base neuve, journée non relevée)
-  const sansDonnee = (v) => (typeof v === "number" && v < 0 ? null : v);
   const evo = (v, txt) => (v ? `<span class="${v > 0 ? "hausse" : "baisse"}">${v > 0 ? "+" : ""}${nf(v, 1)} %</span> ${txt}` : "");
-  const hier = jours.find((j) => j.jour === a.yesterdayDate) || jours.filter((j) => j.complet && j.jour < iso(new Date())).slice(-1)[0];
+  // Hier au calendrier, même incomplet ; sans aucune mesure hier, le dernier jour complet, annoncé comme tel
+  const veille = new Date(); veille.setDate(veille.getDate() - 1);
+  const mesure = jours.find((j) => j.jour === iso(veille) && j.total_kwh !== null);
+  const hier = mesure || jours.filter((j) => j.complet && j.jour < iso(new Date())).slice(-1)[0];
+  const nomHier = mesure || !hier ? "Hier" : "Dernier jour complet";
   const tuile = (ic, l, v, u, s, sp) => `<div class="tuile"><div class="l" data-ic="${ic}">${l}</div><div class="v">${v}<small>${u}</small></div><div class="s">${s || ""}</div>${sp || ""}</div>`;
   const pleins = jours.filter((j) => j.complet).map((j) => j.total_kwh), sp = (n) => spark(pleins.slice(-n), "var(--accent)");
   const moisCout = jours.filter((j) => j.jour >= iso(new Date()).slice(0, 8) + "01").reduce((s, j) => s + (j.cout || 0), 0);
@@ -257,8 +259,9 @@ async function accueil() {
       pts(eur(auj?.cout), auj?.maj ? `à ${heureFr(auj.maj)}` : "")),
     B ? "" : tuile("🌗", "HC / HP aujourd'hui", `${nf(auj?.hc_kwh, 1)} / ${nf(auj?.hp_kwh, 1)}`, "kWh",
       pts(auj?.couleur && !horsTempo() ? `Jour <span class="t-${auj.couleur.toLowerCase()}">${LIB[auj.couleur]}</span>` : "", enCours)),
-    tuile("📅", hier ? "Hier · " + jourFr(hier.jour, { weekday: "long" }) : "Hier", nf(a.yesterday, 2), "kWh", pts(eur(hier?.cout), evo(a.yesterday_evolution, "vs la veille")), sp(14)),
-    ETAT?.option === "BASE" ? "" : tuile("🌗", "HC / HP hier", `${nf(sansDonnee(a.yesterday_HC), 1)} / ${nf(sansDonnee(a.yesterday_HP), 1)}`, "kWh", hier?.couleur ? `Jour <span class="t-${hier.couleur.toLowerCase()}">${LIB[hier.couleur]}</span>` : ""),
+    tuile("📅", hier ? `${nomHier} · ${jourFr(hier.jour, { weekday: "long" })}` : "Hier", nf(hier?.total_kwh, 2), "kWh",
+      pts(eur(hier?.cout), hier?.complet === false ? "⚠️ journée incomplète" : hier?.jour === a.yesterdayDate ? evo(a.yesterday_evolution, "vs la veille") : ""), sp(14)),
+    ETAT?.option === "BASE" ? "" : tuile("🌗", "HC / HP hier", `${nf(hier?.hc_kwh, 1)} / ${nf(hier?.hp_kwh, 1)}`, "kWh", hier?.couleur ? `Jour <span class="t-${hier.couleur.toLowerCase()}">${LIB[hier.couleur]}</span>` : ""),
     tuile("📆", "Semaine en cours", nf(a.current_week, 1), "kWh", `${nf(a.last_week, 1)} kWh la semaine dernière`, sp(7)),
     tuile("🗓️", "Mois en cours", nf(a.current_month, 1), "kWh", pts(eur(moisCout), evo(a.current_month_evolution, "sur un an")), sp(30)),
     tuile("⏪", "Mois dernier", nf(a.last_month, 0), "kWh", evo(a.monthly_evolution, "sur un an")),
@@ -1410,6 +1413,7 @@ document.addEventListener("click", (ev) => {
 async function etat() {
   accesUI().catch((e) => console.error(e));
   notifUI().catch((e) => console.error(e));
+  if (!ETAT?.lecture_seule) totauxCorriges().catch((e) => console.error(e));
   await chargerEtat();
   const e = ETAT, ligne = (l, v) => `<div><span>${l}</span><span>${v ?? "—"}</span></div>`;
   const s = e.stge || {};
@@ -1655,6 +1659,27 @@ $("#f-couleur").addEventListener("submit", async (ev) => {
     await api("api/corrections/couleur", postJson({ jour: f.get("jour"), couleur: c }));
     $("#couleur-msg").textContent = "Enregistrée, jour recalculé.";
   } catch (e) { $("#couleur-msg").textContent = e.message; }
+});
+async function totauxCorriges() {
+  const l = await api("api/corrections/totaux");
+  $("#totaux-liste").innerHTML = l.map((t) => `<span class="note">${dateFr(t.jour)} : <b>${nf(t.kwh, 2)} kWh</b>
+    <button type="button" class="secondaire" data-total="${t.jour}">Retirer</button></span>`).join("");
+}
+async function corrigerTotal(jour, kwh) {
+  try {
+    await api("api/corrections/total", postJson({ jour, kwh }));
+    $("#total-msg").textContent = kwh === null ? "Correction retirée." : "Total enregistré.";
+    await totauxCorriges();
+  } catch (e) { $("#total-msg").textContent = e.message; }
+}
+$("#f-total").addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  const f = new FormData(ev.target);
+  if (confirm(`Fixer le total du ${dateFr(f.get("jour"))} à ${f.get("kwh")} kWh ? Il remplacera la valeur mesurée ; vous pourrez le retirer.`)) corrigerTotal(f.get("jour"), f.get("kwh"));
+});
+$("#totaux-liste").addEventListener("click", (ev) => {
+  const j = ev.target.dataset.total;
+  if (j && confirm(`Revenir à la valeur mesurée pour le ${dateFr(j)} ?`)) corrigerTotal(j, null);
 });
 let PERIODE_RELEVES = null;
 $("#f-releves").addEventListener("submit", async (ev) => {

@@ -685,6 +685,24 @@ def application(service: Service) -> web.Application:
         await service.corriger_couleur(jour, couleur)
         return repondre({"ok": True})
 
+    async def correction_totaux(_req: web.Request) -> web.Response:
+        return repondre([{"jour": j, "kwh": k} for j, k in (await service.base.totaux_manuels()).items()])
+
+    async def correction_total(req: web.Request) -> web.Response:
+        d = await req.json()
+        try:
+            jour = date.fromisoformat(str(d["jour"]))
+            kwh = None if d.get("kwh") is None else float(str(d["kwh"]).replace(",", "."))
+        except (KeyError, ValueError):
+            raise web.HTTPBadRequest(text="Jour (AAAA-MM-JJ) et total en kWh attendus") from None
+        if service.import_en_cours:
+            raise web.HTTPConflict(text="Un import ou un recalcul est en cours")
+        try:
+            await service.corriger_total(jour, kwh)
+        except ValueError as e:
+            raise web.HTTPBadRequest(text=str(e)) from None
+        return repondre({"ok": True})
+
     async def correction_recalculer(req: web.Request) -> web.Response:
         d = await req.json()
         try:
@@ -814,6 +832,8 @@ def application(service: Service) -> web.Application:
     app.router.add_get("/api/mqtt/messages", mqtt_messages)
     app.router.add_get("/api/corrections/releves", correction_releves)
     app.router.add_post("/api/corrections/supprimer", correction_supprimer)
+    app.router.add_get("/api/corrections/totaux", correction_totaux)
+    app.router.add_post("/api/corrections/total", correction_total)
     app.router.add_post("/api/corrections/couleur", correction_couleur)
     app.router.add_post("/api/corrections/recalculer", correction_recalculer)
     app.router.add_get("/api/base/export", base_exporter)
