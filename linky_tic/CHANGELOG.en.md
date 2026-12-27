@@ -17,9 +17,12 @@
 - **No value from the ZLinky**: if the entity names or the topic are wrong, the interface says so (“À configurer”) instead of showing “hors ligne” (offline).
 - **Help and contact** (**Réglages › Aide et contact**): report a problem, suggest an idea or ask a question.
 - **MyElectricalData history**: the import added in 2.2.3 is in **Réglages › Données et sauvegardes**.
+- **VictoriaMetrics, to do once**: sums were too high. Open **Réglages › Exports › Effacer et tout renvoyer** to correct them. Deletion is permanent: points older than the add-on's history will be lost.
+
+## 2.2.7
+
 - **Balance and adjustment**: when the billing period does not start on the 1st of the month, the cost of the last days is now deducted. Before, the balance was too favourable.
 - **Subscribed power**: a value sent in amperes (60 A single-phase, 20 A three-phase) is converted to kVA.
-- **VictoriaMetrics, to do once**: sums were too high. Open **Réglages › Exports › Effacer et tout renvoyer** to correct them. Deletion is permanent: points older than the add-on's history will be lost.
 
 ## 2.2.6
 
