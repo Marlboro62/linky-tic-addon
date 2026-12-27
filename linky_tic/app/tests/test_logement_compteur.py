@@ -3,6 +3,7 @@ import asyncio
 
 import pytest
 
+from linky_tic import puissance as pu
 from linky_tic import service as svc
 from linky_tic import source_mqtt as smq
 from linky_tic.config import Config
@@ -62,5 +63,31 @@ def test_entite_de_la_phase_1_signalee():
         s = svc.Service(c, FausseBase(), HATriphase())
         await s.lire_etats_initiaux()
         assert any("SINSTS (total)" in str(l) for l in s.journal)
+
+    asyncio.run(scenario())
+
+
+@pytest.mark.parametrize(("valeur", "unite", "tri", "attendu"), [
+    (6, "kVA", None, 6), (9, None, False, 9), (12, None, True, 12), (36, "kVA", True, 36), (18, "kVA", None, 18),
+    (60, None, None, 12), (60, "kVA", False, 12), (45, None, None, 9),  # ampères en monophasé
+    (20, None, True, 12), (20, "kVA", None, 12), (60, None, True, 36), (25, None, True, 15),  # ampères par phase
+    (30, "A", None, 6), (30, None, False, 6), (30, None, None, 30), (30, "A", True, 18), (15, "A", False, 3),
+    (7, "kVA", None, 7), (0, None, None, None), (None, None, None, None)])
+def test_puissance_souscrite_en_amperes(valeur, unite, tri, attendu):
+    assert pu.souscrite_kva(valeur, unite, tri) == attendu
+
+
+def test_puissance_convertie_dans_le_service():
+    async def scenario():
+        s = svc.Service(Config(), FausseBase(), FauxHA())
+        await s.sur_valeurs_mqtt(smq.lire({"available_power": 60}))
+        assert s.puissance_kva == 12
+        await s.sur_valeurs_mqtt(smq.lire({"available_power": 60, "apparent_power_ph_b": 700}))  # triphasé reconnu ensuite
+        assert s.puissance_kva == 36
+        await s.enregistrer_reglages({"compteur": "mono"})
+        assert s.puissance_kva == 12 and sum("ampères" in str(l) for l in s.journal) == 3
+        s = svc.Service(Config(puissance_souscrite_kva=9), FausseBase(), FauxHA())
+        await s.sur_valeurs_mqtt(smq.lire({"available_power": 60}))
+        assert s.puissance_kva == 9  # l'option de l'add-on l'emporte
 
     asyncio.run(scenario())

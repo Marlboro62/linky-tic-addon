@@ -189,7 +189,7 @@ Pour essayer ou montrer Linky TIC sans ZLinky, sur **un an de données fictives*
 ```yaml
 services:
   linky-tic:
-    image: ghcr.io/marlboro62/amd64-linky-tic:2.2.6  # Raspberry Pi 64 bits : aarch64-linky-tic
+    image: ghcr.io/marlboro62/amd64-linky-tic:2.2.7  # Raspberry Pi 64 bits : aarch64-linky-tic
     container_name: linky-tic
     restart: unless-stopped  # nécessaire : Linky TIC redémarre après un changement de réglages
     ports:
@@ -247,6 +247,20 @@ services:
    entity: sensor.tic_linky_<PRM>_consumption
    ```
 6. **Tableau de bord Énergie** : dans **Paramètres › Tableaux de bord › Énergie › Ajouter une consommation**, ajoutez les six statistiques `linky_tic:conso_…`, chacune avec son coût `linky_tic:cout_…`.
+
+### Quelle carte choisir ?
+
+Avec Linky TIC, commencez par la **Carte Enedis Linky New** : elle suffit dans la plupart des cas. Les autres sont facultatives.
+
+| Votre besoin | Carte | Données utilisées |
+|---|---|---|
+| Historique, coûts, HC/HP, Tempo et puissance max | [Carte Enedis Linky New](https://github.com/Marlboro62/content-card-linky-new) | **Linky TIC** ou MyElectricalData new |
+| La journée en direct, et le rachat solaire | [Cartes Linky TIC](https://github.com/Marlboro62/linky-tic-cards) | **Linky TIC**, avec l'export MQTT |
+| Suivre un ZLinky **sans** l'add-on Linky TIC | [Carte ZLinky](https://github.com/Marlboro62/ZLinky-Card) | ZLinky, directement dans Home Assistant |
+| Garder la carte Linky classique de MyElectricalData | [Carte Enedis Linky V2](https://github.com/Marlboro62/content-card-linky-v2) | MyElectricalData V1 ou V2 |
+| Détailler puissance, facture, prix, EcoWatt… carte par carte | [Cartes Linky Énergie](https://github.com/Marlboro62/linky-energie-cards) | Capteurs de Home Assistant |
+| Voir ce que coûte chaque appareil | [Carte Linky Appareils](https://github.com/Marlboro62/linky-appareils-card) | Prises et compteurs connectés |
+| Suivre des panneaux solaires jour par jour | [Carte Linky Solaire](https://github.com/Marlboro62/linky-solaire-card) | Capteurs de production, d'import et d'export |
 
 ---
 

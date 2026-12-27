@@ -132,7 +132,7 @@ Au premier démarrage, aucune grille n'est définie : choisissez votre offre dan
 | `nom_capteur` | Nom du capteur publié. S'il est vide, l'add-on utilise `sensor.tic_linky_<PRM>_consumption`. Gardez `linky_<PRM>_` dans le nom, pour que la carte affiche le PRM. |
 | `nb_jours` | Nombre de jours dans les attributs du capteur. |
 | `prm` | PRM à 14 chiffres (sur la facture), si la TIC ne le donne pas. Remplace celui de `entite_prm`. |
-| `puissance_souscrite_kva` | Remplace la valeur lue dans PREF. |
+| `puissance_souscrite_kva` | Remplace la valeur lue dans PREF. Une valeur en ampères (60 A en monophasé, 20 A en triphasé) est convertie en kVA toute seule. |
 | `publier_capteur`, `publier_statistiques` | Désactivez-les pour un essai sans rien écrire dans Home Assistant. |
 | `url_catalogue` | Catalogue collectif des offres, téléchargé une fois par jour. Vide : seulement le catalogue livré avec l'add-on. |
 | `rte_tempo` | Lit la couleur de demain dans l'open data public de RTE (sans compte). |

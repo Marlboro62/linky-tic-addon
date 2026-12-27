@@ -109,6 +109,7 @@ class Service:
         self._panneaux_muets = False
         self._sauts_signales: set[tuple[str, datetime]] = set()
         self._panneaux_etat = "attente"  # lus, aucun, attente (Home Assistant pas encore connecté) ou erreur
+        self._unite_pref: str | None = None  # unité de PREF dans Home Assistant (kVA, ou A en mode historique)
         self._facteurs: dict[str, float] = {}  # unité des entités : index en Wh → ×0,001, puissance en kVA → ×1000
         self._contenu_cache: tuple[datetime, dict] | None = None  # partagé par l'export MQTT et les notifications
         self.source_etat: dict[str, Any] = {}  # source Zigbee2MQTT : connexion au broker
@@ -298,7 +299,10 @@ class Service:
         for s in etats:
             g = self._grandeur_de.get(s["entity_id"])
             if g:
-                self._noter_unite(g, (s.get("attributes") or {}).get("unit_of_measurement"))
+                unite = (s.get("attributes") or {}).get("unit_of_measurement")
+                self._noter_unite(g, unite)
+                if g == "pref":
+                    self._unite_pref = unite
                 self.instantane[g] = {"etat": s["state"], "instant": s.get("last_changed")}
                 self._noter_tic(s["state"], s.get("last_updated") or s.get("last_changed"))
                 self._par_teleinfo.discard(g)
@@ -309,11 +313,22 @@ class Service:
         prm = self.instantane.get("prm", {}).get("etat")
         if prm and str(prm).strip().isdigit() and not self._prm_saisi:
             self.prm = str(prm).strip()
-        if self.puissance_kva is None:
-            self.puissance_kva = nombre(self.instantane.get("pref", {}).get("etat"))
+        await self._maj_puissance()
         if puissance:
             await self._lire_teleinfo(puissance)
         self.noter(f"Compteur {self.prm or 'PRM inconnu'}, puissance souscrite {self.puissance_kva or '?'} kVA")
+
+    async def _maj_puissance(self) -> None:
+        """Puissance souscrite : option de l'add-on, sinon valeur du compteur, convertie si elle est en ampères."""
+        lue = nombre((self.instantane.get("pref") or {}).get("etat"))
+        if self.cfg.puissance_souscrite_kva is not None or not lue:
+            return
+        choix = (await self.reglages()).get("compteur") or "auto"
+        tri = {"mono": False, "tri": True}.get(choix, True if self.triphase_detecte else None)
+        kva = pu.souscrite_kva(lue, self._unite_pref, tri)
+        if kva != lue and kva != self.puissance_kva:
+            self.noter(f"Puissance souscrite lue en ampères ({lue:g} A) : {kva:g} kVA")
+        self.puissance_kva = kva
 
     async def initialiser_grille(self) -> None:
         """Première installation : pas de grille tant qu'aucune offre n'est choisie."""
@@ -444,8 +459,9 @@ class Service:
         """Message du ZLinky lu dans Zigbee2MQTT : seules les valeurs qui ont changé sont enregistrées (Zigbee2MQTT
         republie tout le message à chaque fois), comme Home Assistant ne signale que les changements d'état."""
         instant = maintenant()
-        if valeurs.get("triphase"):
+        if valeurs.get("triphase") and not self.triphase_detecte:
             self.triphase_detecte = True
+            await self._maj_puissance()
         self.firmware = fw.numero(valeurs.get("firmware")) or self.firmware
         for g, etat in valeurs.items():
             if g in ("triphase", "firmware"):
@@ -475,8 +491,8 @@ class Service:
             # Retour du ZLinky après « unavailable » : HA republie l'ancienne valeur, peut-être périmée
             if ancien not in ("unknown", "unavailable"):
                 await self._couleurs_depuis_texte(g, instant, str(etat))
-        elif g == "pref" and self.cfg.puissance_souscrite_kva is None:
-            self.puissance_kva = nombre(etat) or self.puissance_kva
+        elif g == "pref":
+            await self._maj_puissance()
 
     def _noter_tic(self, etat: Any, quand: str | None) -> None:
         if etat in (None, "unknown", "unavailable") or not quand:
@@ -1427,6 +1443,8 @@ class Service:
                 raise ValueError("Compteur attendu : auto, mono ou tri")
             r["compteur"] = d["compteur"]
         await self.base.ecrire_etat("reglages", r)
+        if "compteur" in d:
+            await self._maj_puissance()
         return r
 
     async def arrivee(self) -> date | None:

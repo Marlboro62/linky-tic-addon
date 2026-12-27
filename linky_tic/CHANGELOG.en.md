@@ -2,6 +2,11 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.7
+
+- **Balance and adjustment**: when the billing period does not start on the 1st of the month, the cost of the last days is now deducted. Before, the balance was too favourable.
+- **Subscribed power**: a value sent in amperes (60 A single-phase, 20 A three-phase) is converted to kVA.
+
 ## 2.2.6
 
 - **"Yesterday" tile**: it now always shows the previous day, even if incomplete, and says so. Before, it showed the last complete day.

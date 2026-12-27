@@ -191,7 +191,7 @@ Um Linky TIC ohne ZLinky auszuprobieren oder vorzuführen, mit **einem Jahr fikt
 ```yaml
 services:
   linky-tic:
-    image: ghcr.io/marlboro62/amd64-linky-tic:2.2.6  # Raspberry Pi 64 Bit: aarch64-linky-tic
+    image: ghcr.io/marlboro62/amd64-linky-tic:2.2.7  # Raspberry Pi 64 Bit: aarch64-linky-tic
     container_name: linky-tic
     restart: unless-stopped  # erforderlich: Linky TIC startet nach geänderten Einstellungen neu
     ports:
@@ -249,6 +249,20 @@ services:
    entity: sensor.tic_linky_<PRM>_consumption
    ```
 6. **Energie-Dashboard**: unter **Einstellungen › Dashboards › Energie › Verbrauch hinzufügen** die sechs Statistiken `linky_tic:conso_…` hinzufügen, jeweils mit ihren Kosten `linky_tic:cout_…`.
+
+### Welche Karte wählen?
+
+Mit Linky TIC beginnen Sie am besten mit der **Carte Enedis Linky New**: Sie reicht meistens aus. Die anderen sind optional.
+
+| Ihr Bedarf | Karte | Verwendete Daten |
+|---|---|---|
+| Verlauf, Kosten, Neben-/Hauptzeit, Tempo und Höchstleistung | [Carte Enedis Linky New](https://github.com/Marlboro62/content-card-linky-new) | **Linky TIC** oder MyElectricalData new |
+| Der laufende Tag live und die Solarvergütung | [Cartes Linky TIC](https://github.com/Marlboro62/linky-tic-cards) | **Linky TIC** mit MQTT-Export |
+| Einen ZLinky **ohne** das Add-on Linky TIC verfolgen | [Carte ZLinky](https://github.com/Marlboro62/ZLinky-Card) | ZLinky, direkt in Home Assistant |
+| Die klassische Linky-Karte von MyElectricalData behalten | [Carte Enedis Linky V2](https://github.com/Marlboro62/content-card-linky-v2) | MyElectricalData V1 oder V2 |
+| Leistung, Rechnung, Preise, EcoWatt… je eine Karte | [Cartes Linky Énergie](https://github.com/Marlboro62/linky-energie-cards) | Sensoren von Home Assistant |
+| Sehen, was jedes Gerät kostet | [Carte Linky Appareils](https://github.com/Marlboro62/linky-appareils-card) | Smarte Steckdosen und Zähler |
+| Solarmodule Tag für Tag verfolgen | [Carte Linky Solaire](https://github.com/Marlboro62/linky-solaire-card) | Sensoren für Erzeugung, Bezug und Einspeisung |
 
 ---
 
