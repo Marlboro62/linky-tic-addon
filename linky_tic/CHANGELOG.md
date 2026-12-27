@@ -2,6 +2,14 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 2.3.0-beta1
+
+- **Historique MyElectricalData** : reprenez ses anciennes années, au total par jour, dans **Réglages › Données et sauvegardes**. Choisissez une sauvegarde de son add-on (`.tar`, non chiffrée) ou sa base (`cache.db`, `myelectricaldata.db`), ou collez une année. Une seule année peut être retirée. Vos jours mesurés ne changent jamais.
+- **Aide et contact** (**Réglages**) : signaler un problème, proposer une idée ou poser une question.
+- **Aucune valeur du ZLinky** : si les noms des entités ou le topic sont faux, l'interface le dit (« À configurer »).
+- **Gros fichiers** : par le menu de Home Assistant, un envoi de plus de 16 Mo n'est plus refusé.
+- Reprend toutes les corrections de la version stable 2.2.3.
+
 ## 2.2.0-beta32
 
 - **Tempo et réseau** : la date est affichée à côté de « Aujourd'hui » et « Demain », et avant 6 h l'en-tête nomme le jour qui suit (« Jusqu'à 6 h … → Ven. 25 … »). Une couleur pas encore publiée indique « annoncé vers 10 h 30 ».
@@ -152,6 +160,53 @@
 
 - **Étiquette énergie estimée** (**Mes données › Étiquette énergie**) : une note de A à G d'après vos 12 derniers mois de consommation, votre surface, votre chauffage (électrique, pompe à chaleur, bois, gaz, fioul…) et votre eau chaude. Barème officiel du DPE, mais **ce n'est pas un DPE**.
 - **Où va votre électricité** : part estimée du chauffage, de l'eau chaude et du reste, et comparaison avec les années précédentes.
+
+## 2.2.3
+
+- **MyElectricalData, retirer une seule année** : dans la carte d'import, choisissez l'année à retirer, ou toutes. Utile quand la première année n'a que quelques jours. Vos jours mesurés ne changent pas.
+
+## 2.2.2
+
+- **MyElectricalData, depuis une sauvegarde** : choisissez directement la sauvegarde Home Assistant de l'add-on MyElectricalData (`.tar`, non chiffrée). Linky TIC y trouve seul la base, version 1 ou 2. C'était nécessaire pour la version 2 : son fichier est dans un dossier privé, qu'aucun partage ne montre.
+
+## 2.2.1
+
+- **MyElectricalData, toutes les années d'un coup** : choisissez le fichier de sa base, `cache.db` (version 1) ou `myelectricaldata.db` (version 2), dans **Système › État › Importer l'historique MyElectricalData**. Le fichier est lu puis effacé, et seuls les totaux par jour sont repris.
+- **Coller une année** reste possible. La petite flèche de MyElectricalData ne copie rien si sa page est ouverte en `http://` : utilisez alors le fichier.
+- **Gros fichiers** : par le menu de Home Assistant, un envoi de plus de 16 Mo était refusé (restauration, imports). C'est corrigé.
+
+## 2.2.0
+
+- **Historique MyElectricalData** : récupérez les années gardées par MyElectricalData. Copiez-y une année avec la petite flèche de sa carte, puis collez-la dans **Système › État › Importer l'historique MyElectricalData**.
+- **Vos mesures ne changent jamais** : seuls les jours sans aucune mesure sont remplis, et vous pouvez tout retirer d'un clic. En option Base, le coût est calculé avec vos prix. En HC/HP et en Tempo, seul le total du jour est connu.
+- **Écart signalé** : après l'import, la page compare les jours déjà mesurés avec MyElectricalData et indique les kWh en moins ou en plus.
+
+## 2.1.7
+
+- **Total de production trop élevé** : si le compteur des panneaux passe un instant par zéro (somme de capteurs indisponibles, par exemple), Home Assistant peut compter tout son total comme une production. L'add-on écarte maintenant ces heures impossibles pour une maison et le signale dans le journal.
+- **Total de production** : si le compteur des panneaux chute puis retrouve sa valeur dans les trois heures, la remontée n'est plus comptée comme de la production.
+- **Légende cliquable** : dans le graphique de production, cliquez sur « Production » ou « Export » pour cacher la série et voir l'autre à sa propre échelle.
+
+## 2.1.6
+
+- **Nouveautés invisibles après une mise à jour** : certains navigateurs ou proxys gardaient l'ancien script de l'interface avec la nouvelle page. La production solaire ou la bulle de version pouvaient alors manquer, sans message. Chaque version charge maintenant ses propres fichiers.
+
+## 2.1.5
+
+- **Numéro de compteur caché dans les journaux** : le PRM y est remplacé par un numéro factice, créé au hasard sur votre installation, qui commence par `00000`. Vous pouvez partager vos journaux sans le barrer. Dans **Système › État**, le bouton **Afficher le vrai** montre votre numéro au besoin. Les capteurs et les exports gardent le vrai numéro ; les lignes de journal écrites avant cette version aussi.
+
+## 2.1.4
+
+- **Production solaire absente après un démarrage** : si la page Production était ouverte avant la connexion à Home Assistant, elle n'affichait que l'injection pendant plusieurs minutes. Elle se met maintenant à jour toute seule.
+- **Page Production plus claire** : si vos panneaux n'apparaissent pas, la page dit pourquoi (connexion en cours, lecture en échec ou aucun panneau déclaré).
+
+## 2.1.3
+
+- **Version en couleur** : la version est affichée dans une bulle en haut, après « En ligne », **verte** si l'add-on est à jour, **orange** s'il a une version de retard, **rouge** à partir de deux. Le détail est dans **Système › État**. La liste des versions est lue sur GitHub toutes les 6 heures ; sans Internet, la bulle reste grise.
+
+## 2.1.2
+
+- **Version visible** : le numéro de version est affiché à côté du nom « Linky TIC », y compris sur la page de connexion. La version bêta porte en plus l'étiquette **BÊTA** : impossible de confondre les deux quand elles sont installées ensemble.
 
 ## 2.1.1
 

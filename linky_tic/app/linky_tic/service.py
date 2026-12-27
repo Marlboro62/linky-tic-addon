@@ -24,6 +24,7 @@ from .historique import (etats_avec_restauration, facteur_unite, nombre, releves
 from . import exports as exp
 from . import import_edf
 from . import import_enedis
+from . import import_med
 from . import production as prod
 from . import appareils as ap
 from . import solaire as sol
@@ -92,6 +93,7 @@ class Service:
         self.puissance_kva: float | None = cfg.puissance_souscrite_kva
         self.instantane: dict[str, Any] = {}
         self.derniere_tic: datetime | None = None  # dernière valeur valide reçue du ZLinky
+        self._etats_lus = False  # états de Home Assistant lus au moins une fois
         self.journal: list[dict[str, str]] = []
         self._verrou_destinations = asyncio.Lock()
         self._verrou_envoi = asyncio.Lock()
@@ -336,6 +338,7 @@ class Service:
                 self._par_teleinfo.discard(g)
                 if g == "sinsts":
                     puissance = s
+        self._etats_lus = True
         await self.charger_option()
         await self.noter_ngtf(self.instantane.get("ngtf", {}).get("etat"))
         await self._noter_prm(self.instantane.get("prm", {}).get("etat"))
@@ -540,6 +543,16 @@ class Service:
             return False
         return self.derniere_tic is not None and maintenant() - self.derniere_tic <= silence
 
+    def tic_probleme(self) -> str | None:
+        """Rien reçu depuis le démarrage à cause d'un réglage, et non d'une panne du ZLinky : « entites » (aucune entité
+        configurée n'existe dans Home Assistant) ou « topic » (broker connecté, mais aucun message du ZLinky)."""
+        if self.cfg.mode_demo or self.derniere_tic is not None:
+            return None
+        if self.cfg.source == "mqtt":
+            attente = maintenant() - self._demarrage < timedelta(minutes=2)
+            return "topic" if (self.source_etat or {}).get("connecte") and not attente else None
+        return "entites" if self._etats_lus and not self.instantane else None
+
     async def _couleurs_depuis_texte(self, g: str, instant: datetime, valeur: str) -> None:
         if pres_du_changement_de_jour(instant):
             return  # 5 h 50 – 6 h 10 : le compteur a peut-être déjà basculé sur le jour Tempo suivant
@@ -592,8 +605,11 @@ class Service:
         if premier:
             self.noter("Recalcul de tout l'historique (grille de prix modifiée)…")
             await self.recalculer(premier, aujourd_hui())
+            await self._remplir_journaliers()
             await self.publier()
             self.noter("Recalcul terminé")
+        else:
+            await self._remplir_journaliers()
 
     async def rafraichir_aujourdhui(self, intervalle: float = 60) -> None:
         """Journée en cours recalculée à la demande (tableau de bord en direct), au plus une fois par `intervalle`
@@ -726,6 +742,7 @@ class Service:
         self._production_cache = None  # production injectée importée : bilan à refaire
         try:
             await self.recalculer(premier, aujourd_hui())
+            await self._remplir_journaliers()
             await self.base.completer_pmax(pmax)
             # Les cumuls changent : statistiques Énergie et exports renvoyés depuis l'origine
             await self.base.ecrire_etat("statistiques_jusqua", "")
@@ -740,6 +757,73 @@ class Service:
             log.exception("import EDF")
         finally:
             self.import_en_cours = False
+
+    async def importer_med(self, source: str | Path, attendre: bool = False) -> dict:
+        """Totaux journaliers de MyElectricalData (texte copié, ou chemin de sa base ou de sa sauvegarde) : ils remplissent les jours sans aucune mesure.
+
+        Sans heure ni tarif : en option Base, la répartition et le coût sont connus ; en HC/HP et en Tempo, seul le total
+        du jour l'est. Les jours calculés d'après des relevés sont seulement comparés, jamais modifiés."""
+        if isinstance(source, Path):
+            d = await asyncio.to_thread(import_med.lire_fichier, source, aujourd_hui(), self.prm)
+        else:
+            d = import_med.lire(source, aujourd_hui())
+        await self.base.noter_journaliers(d.jours)
+        await self._remplir_journaliers()
+        lignes = {r["jour"]: r for r in await self.base.jours(min(d.jours), max(d.jours))}
+        repris = [j for j in d.jours if lignes.get(j, {}).get("source_total") == "med"]
+        mesures = [j for j in d.jours if j in lignes and j not in set(repris) and lignes[j]["complet"]]
+        ecarts = {j: d.jours[j] - lignes[j]["total_kwh"] for j in mesures}
+        rapport = {
+            "jours_lus": len(d.jours), "du": min(d.jours), "au": max(d.jours), "jours_repris": len(repris),
+            "ecartes": d.ecartes, "jours_mesures": len(d.jours) - len(repris), "jours_compares": len(mesures), "ecart_kwh": round(sum(ecarts.values()), 1),
+            "jours_ecart": sum(1 for e in ecarts.values() if abs(e) > 1),
+            "repartition": self.option == "BASE", "sans_prix": sum(1 for j in repris if lignes[j]["cout"] is None),
+        }
+        self.noter(f"Historique MyElectricalData : {len(repris)} jours repris sur {len(d.jours)}, "
+                   f"{len(d.jours) - len(repris)} déjà mesurés (non modifiés)")
+        await self._apres_journaliers(attendre)
+        return rapport
+
+    async def oublier_med(self, annee: int | None = None, attendre: bool = False) -> None:
+        """Retire les totaux importés de MyElectricalData, tous ou ceux d'une année ; les jours mesurés ne changent pas."""
+        await self.base.oublier_journaliers(annee)
+        await self._remplir_journaliers()
+        self.noter(f"Historique MyElectricalData retiré{f' : année {annee}' if annee else ''}")
+        await self._apres_journaliers(attendre)
+
+    async def bilan_med(self) -> dict | None:
+        jours = await self.base.journaliers()
+        return {"jours": len(jours), "du": min(jours), "au": max(jours),
+                "annees": dict(sorted(Counter(j.year for j in jours).items(), reverse=True))} if jours else None
+
+    async def _remplir_journaliers(self) -> None:
+        """Jours sans mesure ← totaux importés, au prix de la grille en option Base (seul cas où le tarif est connu)."""
+        jours, grille = await self.base.journaliers(), await self.base.grille()
+        couleur, tarif = INDEX_PAR_OPTION["BASE"]["easf01"]
+        lignes = []
+        for j, kwh in jours.items():
+            prix = grille.prix(j, couleur, tarif) if self.option == "BASE" else None
+            lignes.append((j, kwh, {couleur: {tarif: kwh}} if self.option == "BASE" else None,
+                           None if prix is None else round(kwh * prix, 4)))
+        await self.base.remplir_jours(lignes)
+
+    async def _apres_journaliers(self, attendre: bool) -> None:
+        """Exports à renvoyer depuis le début, puis publication."""
+        etats = await self.etat_exports()
+        for e in etats.values():
+            e["historique_envoye"] = False
+        await self.base.ecrire_etat("exports_etat", etats)
+
+        async def publier() -> None:
+            try:
+                await self.publier()
+            except Exception:  # noqa: BLE001 : le cycle suivant publiera
+                log.exception("publication après l'import MyElectricalData")
+
+        if attendre:
+            await publier()
+        else:
+            self._publication_med = asyncio.create_task(publier())
 
     async def controle_edf(self, quotidien: dict) -> dict:
         """Comparaison des jours recalculés avec ma-conso-quotidienne (arrondie au kWh)."""
@@ -1907,7 +1991,7 @@ class Service:
             jusqua: dict[str, str] = {}  # autre serveur, base ou compteur : tout l'historique
         elif "jusqua" in e:
             jusqua = dict(e["jusqua"])
-        else:  # avant la 2.2.0, les 3 derniers jours étaient renvoyés à chaque fois : reprise après le dernier envoi
+        else:  # auparavant, les 3 derniers jours étaient renvoyés à chaque fois : reprise après le dernier envoi
             jusqua = dict.fromkeys(c.donnees, e["dernier"]) if e.get("historique_envoye") and e.get("dernier") else {}
 
         async def noter(**champs: Any) -> None:
@@ -2125,6 +2209,7 @@ class Service:
             "configure": self.cfg.configure,
             "source_etat": self.source_etat,
             "tic_en_ligne": self.tic_en_ligne(),
+            "tic_probleme": self.tic_probleme(),
             "tic_derniere": (maintenant() if self.cfg.mode_demo else self.derniere_tic).isoformat() if (self.derniere_tic or self.cfg.mode_demo) else None,
             "import_en_cours": self.import_en_cours,
             "version": __version__,

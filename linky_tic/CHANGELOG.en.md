@@ -2,6 +2,14 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.3.0-beta1
+
+- **MyElectricalData history**: recover its past years, as daily totals, in **Réglages › Données et sauvegardes**. Choose a backup of its add-on (`.tar`, not encrypted) or its database (`cache.db`, `myelectricaldata.db`), or paste a year. A single year can be removed. Your measured days never change.
+- **Help and contact** (**Réglages**): report a problem, suggest an idea or ask a question.
+- **No value from the ZLinky**: if the entity names or the topic are wrong, the interface says so (“À configurer”).
+- **Large files**: through the Home Assistant menu, uploads over 16 MB are no longer refused.
+- Includes all the fixes of stable version 2.2.3.
+
 ## 2.2.0-beta32
 
 - **Tempo et réseau page**: the date is shown next to « Aujourd'hui » and « Demain », and before 6 am the header names the day that follows (« Jusqu'à 6 h … → Ven. 25 … »). A colour not yet published reads « annoncé vers 10 h 30 ».
@@ -152,6 +160,53 @@
 
 - **Estimated energy label** (**Mes données › Étiquette énergie**): an A to G rating from your last 12 months of consumption, floor area, heating (electric, heat pump, wood, gas, oil…) and hot water. It uses the official French DPE scale, but **it is not a DPE**.
 - **Where your electricity goes**: estimated share of heating, hot water and the rest, compared with previous years.
+
+## 2.2.3
+
+- **MyElectricalData, remove a single year**: in the import card, choose the year to remove, or all of them. Useful when the first year has only a few days. Your measured days do not change.
+
+## 2.2.2
+
+- **MyElectricalData, from a backup**: choose the Home Assistant backup of the MyElectricalData add-on directly (`.tar`, not encrypted). Linky TIC finds the database in it, version 1 or 2. Version 2 needed this: its file is in a private folder that no share exposes.
+
+## 2.2.1
+
+- **MyElectricalData, every year at once**: choose its database file, `cache.db` (version 1) or `myelectricaldata.db` (version 2), in **Système › État › Importer l'historique MyElectricalData**. The file is read and then deleted, and only the daily totals are used.
+- **Pasting a year** still works. The small arrow in MyElectricalData copies nothing when its page is opened over `http://`: use the file instead.
+- **Large files**: from the Home Assistant menu, uploads over 16 MB were refused (restore, imports). This is fixed.
+
+## 2.2.0
+
+- **MyElectricalData history**: recover the years kept by MyElectricalData. Copy a year there with the small arrow on its card, then paste it in **Système › État › Importer l'historique MyElectricalData**.
+- **Your measurements never change**: only days without any measurement are filled, and you can remove everything in one click. With the Base option, the cost is computed with your prices. With HC/HP (off-peak/peak) and Tempo, only the daily total is known.
+- **Differences shown**: after the import, the page compares the days already measured with MyElectricalData and shows the missing or extra kWh.
+
+## 2.1.7
+
+- **Production total too high**: if the panels' meter briefly goes through zero (a sum of unavailable sensors, for example), Home Assistant may count its whole total as production. The add-on now discards these hours, which are impossible for a home, and reports them in the log.
+- **Production total**: if the panels' meter drops and then returns to its value within three hours, the rise is no longer counted as production.
+- **Clickable legend**: in the production chart, click “Production” or “Export” to hide that series and see the other one at its own scale.
+
+## 2.1.6
+
+- **New features missing after an update**: some browsers or proxies kept the old interface script with the new page. Solar production or the version bubble could then be missing, without any message. Each version now loads its own files.
+
+## 2.1.5
+
+- **Meter number hidden in the logs**: the PRM is replaced by a dummy number, randomly created on your installation, starting with `00000`. You can share your logs without crossing it out. In **Système › État**, the **Afficher le vrai** button shows your real number when needed. Sensors and exports keep the real number, and so do log lines written before this version.
+
+## 2.1.4
+
+- **Solar production missing after a start**: when the Production page was opened before the connection to Home Assistant, it only showed the exported energy for several minutes. It now updates by itself.
+- **Clearer Production page**: when your panels do not appear, the page says why (connecting, reading failed or no panel declared).
+
+## 2.1.3
+
+- **Coloured version**: the version is shown in a bubble at the top, after « En ligne », **green** when the add-on is up to date, **orange** when it is one version behind, **red** from two. Details are in **Système › État**. The list of versions is read from GitHub every 6 hours; without Internet, the bubble stays grey.
+
+## 2.1.2
+
+- **Visible version**: the version number is shown next to the « Linky TIC » name, including on the login page. The beta also carries a **BÊTA** label, so the two can no longer be confused when installed side by side.
 
 ## 2.1.1
 

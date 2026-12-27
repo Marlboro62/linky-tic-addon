@@ -59,6 +59,8 @@ function barresEmpilees(el, jours, { hauteur, fin = false, bulle: suite, texte, 
       y -= h;
       s += `<rect x="${x}" y="${y}" width="${lb}" height="${h}" fill="${t === "HC" ? `url(#${pid}${c})` : VAR(c, t)}" rx="1.5" data-bulle="${i}"/>`;
     }
+    // Total sans répartition HC/HP (importé de MyElectricalData) : barre neutre
+    if (j.total_kwh && j.hc_kwh === null) { y -= ech(j.total_kwh); s += `<rect x="${x}" y="${y}" width="${lb}" height="${ech(j.total_kwh)}" fill="var(--doux)" rx="1.5" data-bulle="${i}"/>`; }
     if (!j.total_kwh) s += `<rect x="${x}" y="${H - b - 2}" width="${lb}" height="2" fill="var(--bord)"/>`;
     // Jour en cours entouré ; liseré de la couleur Tempo du jour sous la barre
     if (auj && j.total_kwh) s += `<rect x="${x - 2}" y="${y - 2}" width="${lb + 4}" height="${H - b - y + 4}" rx="3" fill="none" stroke="var(--accent)" stroke-width="2" pointer-events="none"/>`;
@@ -126,13 +128,18 @@ const jourCourt = (dans = 0) => { const d = new Date(); d.setDate(d.getDate() + 
 // RTE publie la couleur du lendemain vers 10 h 30
 const pasAnnonce = () => (new Date().getHours() * 60 + new Date().getMinutes() < 630 ? "annoncé vers 10 h 30" : "pas encore annoncé");
 const icone = (n) => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+// Rien reçu à cause d'un réglage : le dire, plutôt que d'accuser le ZLinky
+const PROBLEME_TIC = {
+  entites: ["aucune entité trouvée", "Home Assistant n'a aucune des entités du ZLinky indiquées dans la configuration : vérifiez leurs noms.", "vérifiez leurs noms dans la configuration"],
+  topic: ["aucune valeur reçue", "Zigbee2MQTT n'a rien publié sur le topic indiqué dans la configuration : vérifiez le nom du ZLinky, majuscules comprises.", "vérifiez le topic dans la configuration"],
+};
 function entete() {
   const T = !horsTempo(), jour = T ? ETAT.couleur_jour : null, demain = T ? ETAT.couleur_demain : null, rte = ETAT.couleur_demain_source === "rte";
   const tic = $("#p-tic");
   tic.hidden = ETAT.tic_en_ligne === undefined;
   tic.classList.toggle("ko", !ETAT.tic_en_ligne);
-  tic.lastElementChild.textContent = ETAT.tic_en_ligne ? "En ligne" : "Hors ligne";
-  tic.title = "TIC du compteur. " + (ETAT.tic_derniere ? `Dernière valeur reçue le ${new Date(ETAT.tic_derniere).toLocaleString("fr-FR")}.` : "");
+  tic.lastElementChild.textContent = ETAT.tic_en_ligne ? "En ligne" : ETAT.tic_probleme ? "À configurer" : "Hors ligne";
+  tic.title = "TIC du compteur. " + (ETAT.tic_probleme ? PROBLEME_TIC[ETAT.tic_probleme][1] : ETAT.tic_derniere ? `Dernière valeur reçue le ${new Date(ETAT.tic_derniere).toLocaleString("fr-FR")}.` : "");
   const c = (lib, x) => `<i class="puce ${x || "AUCUNE"}"></i>${lib} <b>${x ? LIB[x] : '<span class="long">non annoncé</span><span class="court">à venir</span>'}</b>`;
   $("#p-tempo").hidden = !T;
   $("#p-tempo").className = `capsule ${jour || ""}`;
@@ -175,7 +182,7 @@ async function alertes() {
   if (ETAT?.rouge_annonce) R.push(`Jour rouge annoncé ${jourFr(ETAT.rouge_annonce.jour, { weekday: "long", day: "numeric", month: "long" })}`);
   if ((s.enedis?.donnees?.services || []).some((x) => x.statut === "down")) R.push("Un service Enedis est en panne");
   if (ETAT && !ETAT.lecture_seule) {
-    if (ETAT.tic_en_ligne === false) E.push("TIC hors ligne");
+    if (ETAT.tic_en_ligne === false) E.push(ETAT.tic_probleme ? `ZLinky : ${PROBLEME_TIC[ETAT.tic_probleme][0]}` : "TIC hors ligne");
     for (const d of (await api("api/sauvegardes").catch(() => ({}))).destinations || []) if (d.erreur) S.push(`Sauvegarde en échec : ${d.nom || d.type}`);
     for (const [t, c] of Object.entries(await api("api/exports").catch(() => ({})))) if (c?.probleme) X.push(`Export ${EXPORTS[t]} : ${c.probleme}`);
     const mq = await api("api/mqtt").catch(() => ({}));
@@ -315,7 +322,7 @@ function val(j, k) {
 }
 function somme(a, b, k = "total") {
   let s = 0, n = 0;
-  for (const j of CONSO.jours) if (j.jour >= a && j.jour <= b && j.total_kwh !== null) { s += val(j, k); n++; }
+  for (const j of CONSO.jours) if (j.jour >= a && j.jour <= b && (enEuro() ? j.cout : j.total_kwh) !== null) { s += val(j, k); n++; }
   return { s, n };
 }
 
@@ -411,7 +418,7 @@ function anneau(hc, hp) {
   const arcHc = hc <= 0 ? "" : hp <= 0 ? `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--hc)" stroke-width="34"/>`
     : `<path d="M${cx},${cy - r} A${r},${r} 0 ${grand} 1 ${x},${y}" fill="none" stroke="var(--hc)" stroke-width="34"/>`;
   return `<svg class="anneau" viewBox="0 0 220 220"><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--hp)" stroke-width="34"/>${arcHc}
-    <text x="${cx}" y="${cy - 4}" text-anchor="middle" font-size="22" font-weight="700">${nf((hc / t) * 100, 1)} %</text>
+    <text x="${cx}" y="${cy - 4}" text-anchor="middle" font-size="22" font-weight="700">${hc + hp ? `${nf((hc / t) * 100, 1)} %` : "—"}</text>
     <text x="${cx}" y="${cy + 18}" text-anchor="middle" font-size="12" style="fill:var(--doux)">heures creuses</text></svg>`;
 }
 
@@ -448,12 +455,13 @@ function cartesPeriodes(P) {
     const cur = somme(p.debut, p.finEff), hc = somme(p.debut, p.finEff, "hc").s, hp = somme(p.debut, p.finEff, "hp").s;
     const prec = somme(anMoins1(p.debut), anMoins1(p.finEff)), attendus = nbJours(p.debut, p.finEff);
     const evo = prec.n >= attendus * 0.9 && prec.s > 0 ? ((cur.s - prec.s) / prec.s) * 100 : null;
-    const kwh = U ? (() => { const s = CONSO.unite; CONSO.unite = "kwh"; const v = somme(p.debut, p.finEff).s; CONSO.unite = s; return v; })() : null;
+    const kwh = U ? (() => { const s = CONSO.unite; CONSO.unite = "kwh"; const v = CONSO.jours.reduce((t, j) => t + (j.jour >= p.debut && j.jour <= p.finEff && j.cout !== null ? j.total_kwh || 0 : 0), 0); CONSO.unite = s; return v; })() : null;
+    const seuls = CONSO.jours.filter((j) => j.jour >= p.debut && j.jour <= p.finEff && j.total_kwh !== null && j.hc_kwh === null).length;
     return `<div class="periode" style="--c:${p.c}"><h3>⚡ ${esc(p.nom)}</h3>
       <div class="dates">📅 ${jourFr(p.debut, { day: "2-digit", month: "2-digit", year: "numeric" })} → ${jourFr(p.finEff, { day: "2-digit", month: "2-digit", year: "numeric" })}</div>
-      <div class="total">${fmtU(cur.s, U ? 2 : 1)}</div>
+      <div class="total">${U && !cur.n ? "—" : fmtU(cur.s, U ? 2 : 1)}</div>
       ${evo !== null ? `<div class="${evo > 0 ? "hausse" : "baisse"}">${evo > 0 ? "↗ +" : "↘ "}${nf(evo, 1)} % <span class="note">vs même période N-1</span></div>` : `<div class="note">pas de comparaison N-1 (données incomplètes)</div>`}
-      <div class="detail">${ETAT?.option === "BASE" ? "" : `HC ${fmtU(hc)} · HP ${fmtU(hp)}<br>`}
+      <div class="detail">${ETAT?.option === "BASE" ? "" : hc + hp || !seuls ? `HC ${fmtU(hc)} · HP ${fmtU(hp)}<br>` : ""}${seuls ? `Sans HC/HP ni coût : ${seuls} jour${seuls > 1 ? "s" : ""}<br>` : ""}
         ${U ? `Prix moyen : ${kwh ? nf(cur.s / kwh, 4) : "—"} €/kWh` : `Moyenne : ${nf(cur.s / Math.max(1, cur.n), 2)} kWh/jour`}<br>
         ${cur.n} jour${cur.n > 1 ? "s" : ""} de données sur ${attendus}</div></div>`;
   }).join("");
@@ -1482,7 +1490,7 @@ async function etat() {
     ligne("Source du ZLinky", e.source === "mqtt"
       ? `Zigbee2MQTT (MQTT) · ${e.source_etat?.connecte ? "broker connecté" : `<b>broker injoignable</b>${e.source_etat?.erreur ? ` : ${esc(e.source_etat.erreur)}` : ""}`}`
       : "Entités de Home Assistant"),
-    ligne("TIC (ZLinky)", e.tic_en_ligne ? "✅ en ligne" : `⚠️ <b>hors ligne</b>${e.tic_derniere ? ` depuis le ${new Date(e.tic_derniere).toLocaleString("fr-FR")}` : ""}`),
+    ligne("TIC (ZLinky)", e.tic_en_ligne ? "✅ en ligne" : e.tic_probleme ? `⚠️ <b>${PROBLEME_TIC[e.tic_probleme][0]}</b> <small>${PROBLEME_TIC[e.tic_probleme][2]}</small>` : `⚠️ <b>hors ligne</b>${e.tic_derniere ? ` depuis le ${new Date(e.tic_derniere).toLocaleString("fr-FR")}` : ""}`),
     ligne("Dernière valeur reçue", e.tic_derniere ? new Date(e.tic_derniere).toLocaleString("fr-FR") : "—"),
     ligne("PRM", e.prm ? esc(texteprm(e.prm)) + boutonPrm() : null), ligne("Option (NGTF)", e.ngtf), ligne("Tarif en cours (LTARF)", e.ltarf),
     ligne("Puissance souscrite", `${nf(e.puissance_souscrite_kva, 0)} kVA`), ligne("Puissance instantanée", `${nf(e.sinsts_va, 0)} VA`),
@@ -1491,12 +1499,13 @@ async function etat() {
     ...Object.entries(e.index || {}).map(([k, v]) => ligne(k.toUpperCase(), `${nf(v, 3)} kWh`)),
     ligne("Taux de charge", e.taux_charge != null ? `${nf(e.taux_charge, 0)} % de la puissance souscrite` : "—"),
     ...(e.eait != null ? [ligne("Index injection (EAIT)", `${nf(e.eait, 3)} kWh`)] : []),
-    ligne("STGE : index fournisseur", s.index_fournisseur), ligne("STGE : mode", s.mode_standard ? "standard" : "historique"),
+    ligne("STGE : index fournisseur", s.index_fournisseur), ligne("STGE : mode", e.stge ? (s.mode_standard ? "standard" : "historique") : null),
     ligne("STGE : pointe mobile", s.pointe_mobile == null ? "—" : /TEMPO/i.test(e.ngtf || "")
       ? `PM${s.pointe_mobile} · préavis ${s.preavis_pointe_mobile} <small>(en Tempo, le compteur y reporte la couleur : 0 bleu, 1 blanc, 2 rouge ; préavis = demain)</small>`
       : `PM${s.pointe_mobile} · préavis ${s.preavis_pointe_mobile}`),
-    ligne("STGE : organe de coupure", s.organe_coupure), ligne("STGE : dépassement de puissance", s.depassement_puissance ? "oui" : "non"),
+    ligne("STGE : organe de coupure", s.organe_coupure), ligne("STGE : dépassement de puissance", e.stge ? (s.depassement_puissance ? "oui" : "non") : null),
   ].join("");
+  medUI(e.historique_med);
   const r = e.releves || {};
   $("#e-base").innerHTML = [
     ...(e.taille_base ? [
@@ -1559,6 +1568,46 @@ $("#enedis-importer").onclick = async () => {
       <div><span>Fichiers lus</span><span>${r.fichiers.map(esc).join(", ") || "—"}</span></div></div>`
       + (r.avertissements.length ? `<ul class="note">${r.avertissements.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : "");
   } catch (e) { $("#enedis-msg").textContent = e.message; }
+};
+// Totaux journaliers de MyElectricalData : fichier de sa base, ou années collées
+function medUI(m) {
+  $("#med-retrait").hidden = !m;
+  const choix = $("#med-annee").value, annees = Object.entries((m && m.annees) || {}).reverse();
+  $("#med-annee").innerHTML = `<option value="">Toutes les années importées</option>` +
+    annees.map(([a, n]) => `<option value="${a}">${a} (${n} jour${n > 1 ? "s" : ""})</option>`).join("");
+  $("#med-annee").value = annees.some(([a]) => a === choix) ? choix : ""; // la page se rafraîchit : garder le choix en cours
+  $("#med-msg").textContent = m ? `${m.jours.toLocaleString("fr-FR")} jours enregistrés, du ${dateFr(m.du)} au ${dateFr(m.au)}` : "";
+}
+$("#med-importer").onclick = async () => {
+  const texte = $("#med-texte").value.trim(), f = $("#med-fichier").files[0];
+  if (!texte && !f) { $("#med-msg").textContent = "Choisissez le fichier de MyElectricalData, ou collez une année."; return; }
+  if (texte && f) { $("#med-msg").textContent = "Choisissez un fichier ou collez une année, pas les deux."; return; }
+  const corps = new FormData();
+  if (f) corps.append("fichier", f, f.name);
+  $("#med-importer").disabled = true;
+  $("#med-msg").textContent = "Lecture…";
+  try {
+    const r = await api("api/import/med", f ? { method: "POST", body: corps } : { method: "POST", headers: { "Content-Type": "text/plain" }, body: texte });
+    $("#med-texte").value = $("#med-fichier").value = "";
+    const n = (v) => v.toLocaleString("fr-FR"), manque = r.ecart_kwh > 0 ? "de moins" : "de plus";
+    $("#med-rapport").innerHTML = `<div class="grille-infos">
+      <div><span>Période lue</span><span>${dateFr(r.du)} → ${dateFr(r.au)} · ${n(r.jours_lus)} jour(s)</span></div>
+      <div><span>Jours remplis</span><span>${n(r.jours_repris)}${r.repartition ? "" : " · total seulement"}</span></div>
+      <div><span>Jours déjà mesurés</span><span>${n(r.jours_mesures)}, non modifiés</span></div>
+      ${r.jours_compares ? `<div><span>Écart sur ces jours</span><span>${Math.abs(r.ecart_kwh) < 1 ? "aucun" : `Linky TIC compte ${nf(Math.abs(r.ecart_kwh), 1)} kWh ${manque}, ${n(r.jours_ecart)} jour(s) à plus de 1 kWh`}</span></div>` : ""}
+      ${r.ecartes ? `<div><span>Jours écartés</span><span>${n(r.ecartes)}, vides ou impossibles</span></div>` : ""}
+      ${r.repartition && r.sans_prix ? `<div><span>Jours sans coût</span><span>${n(r.sans_prix)}, aucun prix à cette date</span></div>` : ""}</div>`;
+    await etat();
+  } catch (e) { $("#med-msg").textContent = e.message; } finally { $("#med-importer").disabled = false; }
+};
+$("#med-retirer").onclick = async () => {
+  const a = $("#med-annee").value;
+  if (!confirm(`Retirer ${a ? `l'année ${a} importée` : "tout l'historique importé"} de MyElectricalData ? Vos jours mesurés ne changent pas.`)) return;
+  try {
+    await api(`api/import/med${a ? `?annee=${a}` : ""}`, { method: "DELETE" });
+    $("#med-rapport").innerHTML = "";
+    await etat();
+  } catch (e) { $("#med-msg").textContent = e.message; }
 };
 $("#e-import").onclick = async () => {
   if (!confirm("Relire tout l'historique de Home Assistant ? Les relevés déjà en base sont conservés.")) return;
@@ -1971,7 +2020,12 @@ $("#cf-enregistrer").onclick = async () => {
   if (r.ok) setTimeout(() => location.reload(), 8000);
 };
 
-const VUES = { production, logement, appareils, accueil, conso, mois, offres, comparatif: comparatifVue, reseau: reseauVue, exports: exportsVue, jours, courbe, puissance, prix, etat, config };
+async function aide() {  // la version est déjà remplie dans le formulaire de signalement
+  const version = ETAT?.version;
+  if (version) $("#ai-bug").href = `https://github.com/Marlboro62/linky-tic-addon/issues/new?template=bug.yml&version=${encodeURIComponent(version)}`;
+}
+
+const VUES = { production, logement, appareils, accueil, conso, mois, offres, comparatif: comparatifVue, reseau: reseauVue, exports: exportsVue, jours, courbe, puissance, prix, etat, config, aide };
 // Pages : une page montre une section, entière ou seulement les cartes de « voir ». Le même plan sert aux deux menus.
 const MENUS = [
   { id: "accueil", nom: "Accueil", ic: "accueil", pages: [{ id: "accueil", nom: "Accueil", section: "accueil" }] },
@@ -2003,9 +2057,10 @@ const MENUS = [
     { id: "compteur", nom: "Compteur", ic: "etat", section: "etat", aide: "Ce que le Linky envoie, et le journal de l'add-on.", voir: ["#e-compteur", "#e-capteur", "#e-journal"] },
     { id: "alertes", nom: "Alertes", ic: "cloche", section: "etat", aide: "Quand et comment être prévenu.", voir: ["#nt-alertes"] },
     { id: "exports", nom: "Exports", section: "exports", aide: "Envoyer vos données vers d'autres outils." },
-    { id: "donnees", nom: "Données et sauvegardes", ic: "base", section: "etat", aide: "Importer, corriger et protéger votre historique.", voir: ["#e-base", "#edf-rapport", "#enedis-rapport", "#releves-liste", "#sauv-liste"] },
+    { id: "donnees", nom: "Données et sauvegardes", ic: "base", section: "etat", aide: "Importer, corriger et protéger votre historique.", voir: ["#e-base", "#edf-rapport", "#enedis-rapport", "#med-rapport", "#releves-liste", "#sauv-liste"] },
     { id: "acces", nom: "Accès", ic: "cle", section: "etat", aide: "Le mot de passe de l'interface.", voir: ["#ac-statut"] },
-    { id: "configuration", nom: "Configuration", section: "config", cachee: true, aide: "Où lire le ZLinky et Home Assistant." }] },
+    { id: "configuration", nom: "Configuration", section: "config", cachee: true, aide: "Où lire le ZLinky et Home Assistant." },
+    { id: "aide", nom: "Aide et contact", section: "aide", aide: "Signaler un problème, proposer une idée ou poser une question." }] },
 ];
 const PAGES = MENUS.flatMap((m) => m.pages.map((p) => Object.assign(p, { menu: m, ic: p.ic || (p.id === "configuration" ? "config" : p.id) })));
 let PAGE = PAGES[0], ALERTES = {};
