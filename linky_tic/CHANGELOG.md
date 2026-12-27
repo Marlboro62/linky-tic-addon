@@ -2,6 +2,11 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 2.2.4
+
+- **Déménagement** : indiquez votre date d'arrivée dans l'onglet **Consommation**, « J'habite ici depuis le ». Rien n'est compté, attendu ni estimé avant ce jour. Jusqu'ici, le premier mois était estimé en entier.
+- **Compteur triphasé** : la puissance instantanée lue dans Zigbee2MQTT est maintenant celle des trois phases, et non de la première. Le conseil sur la puissance souscrite n'est plus donné : le ZLinky ne fournit que le maximum de chaque phase. Vos kWh et vos coûts étaient déjà justes.
+
 ## 2.2.3
 
 - **MyElectricalData, retirer une seule année** : dans la carte d'import, choisissez l'année à retirer, ou toutes. Utile quand la première année n'a que quelques jours. Vos jours mesurés ne changent pas.

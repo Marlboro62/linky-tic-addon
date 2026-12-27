@@ -2,6 +2,11 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.4
+
+- **Moving home**: enter your move-in date in the **Consommation** tab (“J'habite ici depuis le”). Nothing is counted, expected or estimated before that day. Until now, the first month was estimated as a full month.
+- **Three-phase meter**: the instantaneous power read from Zigbee2MQTT is now that of all three phases, not just the first. Advice on the subscribed power is no longer given: the ZLinky only provides the maximum of each phase. Your kWh and costs were already correct.
+
 ## 2.2.3
 
 - **MyElectricalData, remove a single year**: in the import card, choose the year to remove, or all of them. Useful when the first year has only a few days. Your measured days do not change.

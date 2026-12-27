@@ -123,6 +123,7 @@
       <div class="entete-carte">
         <h2 id="a-titre">Consommation par période de contrat</h2>
         <label class="debut-periode">Début du contrat <input id="a-debut" placeholder="13/10" size="5" title="jour/mois de la date de votre contrat, par exemple 13/10 pour une facture du 13 octobre au 12 octobre : chaque période repart à cette date"></label>
+        <label class="debut-periode">J'habite ici depuis le <input type="date" id="a-arrivee" class="admin" title="Facultatif, utile après un déménagement : rien n'est compté, attendu ni estimé avant cette date"></label>
       </div>
       <div class="periodes" id="a-periodes"></div>
     </div>
@@ -272,7 +273,8 @@
   <section id="puissance" class="onglet">
     <div class="carte" id="pu-analyse"><h2>⚡ Puissance souscrite</h2><p class="note">Calcul…</p></div>
     <div class="carte">
-      <h2>Puissance maximale par jour (60 derniers jours)</h2>
+      <div class="entete-carte"><h2>Puissance maximale par jour (60 derniers jours)</h2>
+        <label class="note admin">Compteur <select id="pu-compteur"><option value="auto">détecté automatiquement</option><option value="mono">monophasé</option><option value="tri">triphasé</option></select></label></div>
       <div id="graphe-pmax" class="graphe"></div>
       <div class="tableau-defile"><table id="t-pmax"></table></div>
     </div>
