@@ -9,6 +9,24 @@ PALIERS = (3, 6, 9, 12, 15, 18, 24, 30, 36)  # kVA proposés en résidentiel
 SEUIL_PROCHE = 0.9  # au-delà de 90 % de la puissance souscrite : « proche »
 
 
+def souscrite_kva(valeur: float | None, unite: Any = None, triphase: bool | None = None) -> float | None:
+    """Puissance souscrite en kVA. Selon le mode du compteur, le ZLinky met dans le même champ des kVA (PREF) ou des
+    ampères par phase (ISOUSC) : 60 A en monophasé ou 20 A en triphasé font 12 kVA.
+
+    Conversion si l'unité est l'ampère, si la valeur n'est pas une puissance vendue, ou si elle dépasse 12 kVA sur un
+    compteur déclaré monophasé ; seulement vers une puissance vendue. `triphase` : None si on ne sait pas."""
+    if not valeur or valeur <= 0:
+        return None
+    amperes = str(unite or "").strip().lower() == "a"
+    if not amperes and valeur in PALIERS and not (triphase is False and valeur > 12):
+        return valeur
+    for ecarte, volts in ((True, 200), (False, 600)):  # 200 VA par ampère, trois fois plus en triphasé
+        kva = round(valeur * volts / 1000, 2)
+        if triphase is not ecarte and kva in PALIERS and (triphase or volts == 600 or kva <= 12):
+            return kva
+    return valeur
+
+
 def analyser(jours: Iterable[Mapping[str, Any]], kva: float | None,
              abonnements: Mapping[int, float] | None = None) -> dict[str, Any] | None:
     """jours : lignes de la table jour (pmax_va) ; abonnements : € par mois de l'offre actuelle, par kVA."""

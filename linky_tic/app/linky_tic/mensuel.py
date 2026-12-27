@@ -187,6 +187,7 @@ def bilan_periode(jours: Mapping[date, Mapping[str, Any]], contrats: Iterable[Co
         mois.append(m)
     paye = cout = 0.0
     solde = 0.0
+    emmenage = bool(contrats) and arrivee is not None and debut <= arrivee <= fin
     for m in mois:
         if m["a_venir"]:
             m["solde"] = None
@@ -197,6 +198,10 @@ def bilan_periode(jours: Mapping[date, Mapping[str, Any]], contrats: Iterable[Co
             cout += m["total"]
         if m["mensualite"] is not None and m["total"] is not None:
             solde += m["mensualite"] - m["total"]
+        elif m["total"] is not None and ((m is mois[-1] and len(mois) == 13 and contrat_du(contrats, m["mois"])) or emmenage):
+            # Derniers jours de la période (leur mensualité est déjà comptée), ou jours entre l'arrivée dans le logement
+            # et la première mensualité : rien n'a été payé pour eux, leur coût reste à déduire
+            solde -= m["total"]
         m["solde"] = round(solde, 2)
     connus = [m for m in mois if not m["a_venir"] and m["total"] is not None]
     restants = [m for m in mois if m["a_venir"]]

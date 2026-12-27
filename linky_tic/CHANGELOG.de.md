@@ -17,6 +17,8 @@
 - **Kein Wert vom ZLinky**: Sind die Entitätsnamen oder das Topic falsch, zeigt die Oberfläche das an („À configurer“) statt „hors ligne“ (offline).
 - **Hilfe und Kontakt** (**Réglages › Aide et contact**): ein Problem melden, eine Idee vorschlagen oder eine Frage stellen.
 - **Verlauf aus MyElectricalData**: Der Import aus 2.2.3 befindet sich unter **Réglages › Données et sauvegardes**.
+- **Saldo und Nachzahlung**: Beginnt der Abrechnungszeitraum nicht am Monatsersten, werden die Kosten der letzten Tage jetzt abgezogen. Vorher war der Saldo zu günstig.
+- **Vertragsleistung**: Ein in Ampere gesendeter Wert (60 A einphasig, 20 A dreiphasig) wird in kVA umgerechnet.
 - **VictoriaMetrics, einmalig zu tun**: Die Summen waren zu hoch. Öffnen Sie **Réglages › Exports › Effacer et tout renvoyer**, um sie zu korrigieren. Das Löschen ist endgültig: Punkte, die älter als der Verlauf des Add-ons sind, gehen verloren.
 
 ## 2.2.6
