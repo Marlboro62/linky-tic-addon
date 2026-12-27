@@ -191,7 +191,7 @@ To try or show Linky TIC without a ZLinky, on **one year of fictitious data**: a
 ```yaml
 services:
   linky-tic:
-    image: ghcr.io/marlboro62/amd64-linky-tic:2.2.6  # 64-bit Raspberry Pi: aarch64-linky-tic
+    image: ghcr.io/marlboro62/amd64-linky-tic:2.2.7  # 64-bit Raspberry Pi: aarch64-linky-tic
     container_name: linky-tic
     restart: unless-stopped  # required: Linky TIC restarts after a settings change
     ports:
@@ -249,6 +249,20 @@ services:
    entity: sensor.tic_linky_<PRM>_consumption
    ```
 6. **Energy dashboard**: in **Settings › Dashboards › Energy › Add consumption**, add the six `linky_tic:conso_…` statistics, each with its `linky_tic:cout_…` cost.
+
+### Which card should I choose?
+
+With Linky TIC, start with **Carte Enedis Linky New**: it is enough in most cases. The others are optional.
+
+| Your need | Card | Data used |
+|---|---|---|
+| History, costs, off-peak/peak, Tempo and max power | [Carte Enedis Linky New](https://github.com/Marlboro62/content-card-linky-new) | **Linky TIC** or MyElectricalData new |
+| The current day live, and solar buy-back | [Cartes Linky TIC](https://github.com/Marlboro62/linky-tic-cards) | **Linky TIC**, with the MQTT export |
+| Following a ZLinky **without** the Linky TIC add-on | [Carte ZLinky](https://github.com/Marlboro62/ZLinky-Card) | ZLinky, directly in Home Assistant |
+| Keeping the classic MyElectricalData Linky card | [Carte Enedis Linky V2](https://github.com/Marlboro62/content-card-linky-v2) | MyElectricalData V1 or V2 |
+| Power, bill, prices, EcoWatt… one card each | [Cartes Linky Énergie](https://github.com/Marlboro62/linky-energie-cards) | Home Assistant sensors |
+| Seeing what each appliance costs | [Carte Linky Appareils](https://github.com/Marlboro62/linky-appareils-card) | Smart plugs and meters |
+| Following solar panels day by day | [Carte Linky Solaire](https://github.com/Marlboro62/linky-solaire-card) | Production, import and export sensors |
 
 ---
 

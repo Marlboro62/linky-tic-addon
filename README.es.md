@@ -191,7 +191,7 @@ Para probar o mostrar Linky TIC sin ZLinky, con **un año de datos ficticios**: 
 ```yaml
 services:
   linky-tic:
-    image: ghcr.io/marlboro62/amd64-linky-tic:2.2.6  # Raspberry Pi de 64 bits: aarch64-linky-tic
+    image: ghcr.io/marlboro62/amd64-linky-tic:2.2.7  # Raspberry Pi de 64 bits: aarch64-linky-tic
     container_name: linky-tic
     restart: unless-stopped  # necesario: Linky TIC se reinicia tras un cambio de ajustes
     ports:
@@ -249,6 +249,20 @@ services:
    entity: sensor.tic_linky_<PRM>_consumption
    ```
 6. **Panel de Energía**: en **Ajustes › Paneles › Energía › Añadir consumo**, añade las seis estadísticas `linky_tic:conso_…`, cada una con su coste `linky_tic:cout_…`.
+
+### ¿Qué tarjeta elegir?
+
+Con Linky TIC, empiece por la **Carte Enedis Linky New**: basta en la mayoría de los casos. Las demás son opcionales.
+
+| Su necesidad | Tarjeta | Datos utilizados |
+|---|---|---|
+| Historial, costes, valle/punta, Tempo y potencia máxima | [Carte Enedis Linky New](https://github.com/Marlboro62/content-card-linky-new) | **Linky TIC** o MyElectricalData new |
+| El día en curso en directo y la venta solar | [Cartes Linky TIC](https://github.com/Marlboro62/linky-tic-cards) | **Linky TIC**, con la exportación MQTT |
+| Seguir un ZLinky **sin** el complemento Linky TIC | [Carte ZLinky](https://github.com/Marlboro62/ZLinky-Card) | ZLinky, directamente en Home Assistant |
+| Conservar la tarjeta Linky clásica de MyElectricalData | [Carte Enedis Linky V2](https://github.com/Marlboro62/content-card-linky-v2) | MyElectricalData V1 o V2 |
+| Potencia, factura, precios, EcoWatt… una tarjeta para cada uno | [Cartes Linky Énergie](https://github.com/Marlboro62/linky-energie-cards) | Sensores de Home Assistant |
+| Ver lo que cuesta cada aparato | [Carte Linky Appareils](https://github.com/Marlboro62/linky-appareils-card) | Enchufes y contadores conectados |
+| Seguir los paneles solares día a día | [Carte Linky Solaire](https://github.com/Marlboro62/linky-solaire-card) | Sensores de producción, importación y exportación |
 
 ---
 

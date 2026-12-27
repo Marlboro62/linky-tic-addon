@@ -138,3 +138,23 @@ def test_arrivee_la_projection_ignore_l_ancien_logement():
     p = bilan_periode(j, CONTRATS, date(2026, 1, 1), date(2026, 3, 10), arrivee=arrivee)
     assert {m["projection_source"] for m in p["mois"] if m["a_venir"]} == {"moyenne"}
     assert p["mois"][0]["kwh"] == 40
+
+
+def test_les_derniers_jours_de_la_periode_sont_deduits_du_solde():
+    """Période du 22/12 : le coût du 1er au 21/12 suivant compte dans le solde, terminée ou en cours."""
+    j = jours_constants(date(2025, 12, 22), date(2026, 12, 26), cout=4.0)
+    contrats = [Contrat(date(2025, 1, 1), 120.0, 20.0)]
+    for auj in (date(2026, 12, 27), date(2026, 12, 10)):
+        p = bilan_periode(j, contrats, date(2025, 12, 22), auj)
+        assert p["mois"][-1]["total"] and p["solde"] == p["mois"][-1]["solde"] == p["projection_fin"]
+        assert p["solde"] == pytest.approx(p["paye"] - p["cout"], abs=0.01)
+    # Arrivée fin janvier, première mensualité en février : les jours de janvier sont dus aussi
+    arrivee = date(2026, 1, 28)
+    p = bilan_periode(j, [Contrat(date(2026, 2, 1), 100.0, 20.0)], date(2025, 12, 22), date(2026, 12, 27), arrivee=arrivee)
+    assert p["paye"] == 1000 and p["mois"][1]["total"] and p["mois"][1]["mensualite"] is None
+    assert p["solde"] == p["projection_fin"] == pytest.approx(p["paye"] - p["cout"], abs=0.01)
+    # Sans date d'arrivée, un mois sans mensualité connue reste hors du solde
+    p = bilan_periode(j, [Contrat(date(2026, 2, 1), 100.0, 20.0)], date(2025, 12, 22), date(2026, 12, 27))
+    assert p["mois"][1]["solde"] == 0 and p["solde"] > p["paye"] - p["cout"]
+    # Sans mensualité saisie : pas de solde
+    assert bilan_periode(j, [], date(2025, 12, 22), date(2026, 12, 27))["solde"] == 0
