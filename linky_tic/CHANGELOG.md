@@ -17,6 +17,8 @@
 - **Aucune valeur du ZLinky** : si les noms des entités ou le topic sont faux, l'interface le dit (« À configurer »), au lieu d'afficher « hors ligne ».
 - **Aide et contact** (**Réglages**) : signaler un problème, proposer une idée ou poser une question.
 - **Historique MyElectricalData** : l'import de la 2.2.3 est dans **Réglages › Données et sauvegardes**.
+- **Tuile « Hier »** : elle affiche bien la veille, même si la journée est incomplète, et le signale. Avant, elle montrait le dernier jour complet.
+- **Total d'un jour** : une journée incomplète (installation du ZLinky, panne…) se corrige dans « Corriger la base », avec le total relevé chez Enedis. La correction peut être retirée.
 - **VictoriaMetrics, à faire une fois** : les sommes étaient trop élevées. Ouvrez **Réglages › Exports › Effacer et tout renvoyer** pour les corriger. L'effacement est définitif : les points plus anciens que l'historique de l'add-on seront perdus.
 
 ## 2.2.5

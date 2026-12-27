@@ -305,3 +305,42 @@ def test_un_import_edf_ensuite_remplace_les_totaux(dsn, monkeypatch):
             await base.fermer()
 
     asyncio.run(scenario())
+
+
+# Total d'un jour saisi à la main : journée d'installation du ZLinky, panne…
+@pytest.mark.parametrize("option", ["BASE", "HC", "TEMPO"])
+def test_total_corrige_puis_retire(dsn, monkeypatch, option):
+    monkeypatch.setattr(svc, "aujourd_hui", lambda: AUJ)
+
+    async def scenario():
+        base, s = await _service(dsn, option)
+        try:
+            tous = [j for j in await base.jours(date(2020, 1, 1), AUJ - timedelta(days=1)) if j["total_kwh"] is not None]
+            avant = tous[-1]
+            jour = avant["jour"]
+            lire = lambda: base.jours(jour, jour)  # noqa: E731
+            await s.corriger_total(jour, 43.06)
+            for _ in range(2):  # le recalcul périodique ne reprend pas la main
+                [j] = await lire()
+                assert (j["total_kwh"], j["complet"], j["source_total"]) == (43.06, True, "manuel")
+                if option == "BASE":
+                    assert (j["hc_kwh"], j["hp_kwh"], j["cout"], j["detail"]) == (0, 43.06, 8.612, {"BLEU": {"HP": 43.06}})
+                else:
+                    assert j["hc_kwh"] is j["hp_kwh"] is j["cout"] is j["detail"] is None
+                await s.recalculer(jour - timedelta(days=2), AUJ)
+            assert await base.totaux_manuels() == {jour: 43.06}
+            await base.enregistrer_prix([LignePrix(date(2023, 1, 1), "BLEU", "HP", 0.3)])
+            await s.recalculer_tout()
+            [j] = await lire()
+            assert j["total_kwh"] == 43.06 and j["cout"] == (12.918 if option == "BASE" else None)
+            await base.enregistrer_prix([LignePrix(date(2023, 1, 1), "BLEU", "HP", 0.2)])
+            await s.corriger_total(jour, None)
+            [j] = await lire()
+            assert {k: v for k, v in j.items() if k != "maj"} == {k: v for k, v in avant.items() if k != "maj"}
+            for jour_, kwh in ((AUJ, 5), (jour, 0), (jour, 5000), (jour, float("nan")), (jour, None)):
+                with pytest.raises(ValueError):
+                    await s.corriger_total(jour_, kwh)
+        finally:
+            await base.fermer()
+
+    asyncio.run(scenario())

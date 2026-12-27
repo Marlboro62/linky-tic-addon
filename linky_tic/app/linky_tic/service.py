@@ -821,15 +821,20 @@ class Service:
                 "annees": dict(sorted(Counter(j.year for j in jours).items(), reverse=True))} if jours else None
 
     async def _remplir_journaliers(self) -> None:
-        """Jours sans mesure ← totaux importés, au prix de la grille en option Base (seul cas où le tarif est connu)."""
-        jours, grille = await self.base.journaliers(), await self.base.grille()
+        """Jours sans mesure ← totaux importés ; totaux saisis à la main remis au prix de la grille."""
+        await self.base.remplir_jours(await self._lignes_totaux(await self.base.journaliers()))
+        await self.base.fixer_totaux(await self._lignes_totaux(await self.base.totaux_manuels()))
+
+    async def _lignes_totaux(self, jours: dict[date, float]) -> list[tuple[date, float, dict | None, float | None]]:
+        """Répartition et coût d'un total du jour : connus en option Base seulement (un seul tarif)."""
+        grille = await self.base.grille()
         couleur, tarif = INDEX_PAR_OPTION["BASE"]["easf01"]
         lignes = []
         for j, kwh in jours.items():
             prix = grille.prix(j, couleur, tarif) if self.option == "BASE" else None
             lignes.append((j, kwh, {couleur: {tarif: kwh}} if self.option == "BASE" else None,
                            None if prix is None else round(kwh * prix, 4)))
-        await self.base.remplir_jours(lignes)
+        return lignes
 
     async def _apres_journaliers(self, attendre: bool) -> None:
         """Exports à renvoyer depuis le début, puis publication."""
@@ -1839,6 +1844,23 @@ class Service:
             await self.base.oublier_couleur_manuelle(jour)
             self.noter(f"Correction : couleur manuelle du {jour:%d/%m/%Y} retirée")
         await self._recalculer_corrige(jour, jour + timedelta(days=1))
+
+    async def corriger_total(self, jour: date, kwh: float | None) -> None:
+        """Total d'un jour passé saisi à la main (journée incomplète, panne…) ; None : retour à la valeur mesurée."""
+        if kwh is None:
+            if not await self.base.oublier_total(jour):
+                raise ValueError("Ce jour n'a pas de total corrigé")
+            await self.recalculer(jour, jour)
+            await self._remplir_journaliers()
+            self.noter(f"Correction : total du {jour:%d/%m/%Y} retiré, retour à la valeur mesurée")
+        else:
+            if jour >= aujourd_hui():
+                raise ValueError("Choisissez un jour passé")
+            if not 0 < kwh <= 2000:
+                raise ValueError("Total attendu entre 0 et 2000 kWh")
+            await self.base.fixer_totaux(await self._lignes_totaux({jour: round(kwh, 3)}))
+            self.noter(f"Correction : total du {jour:%d/%m/%Y} fixé à {kwh:g} kWh")
+        await self._apres_journaliers(True)
 
     async def supprimer_releves(self, grandeur: str, debut: datetime, fin: datetime) -> int:
         n = await self.base.supprimer_releves(grandeur, debut, fin)
