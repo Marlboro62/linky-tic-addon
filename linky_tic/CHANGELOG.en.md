@@ -2,6 +2,11 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.8
+
+- **ZLinky version**: after a firmware update, the add-on could still show the old version. It now also reads the Home Assistant "Update" entity.
+- **Yesterday's max power**: the value 0 of a newly installed ZLinky is no longer taken as a maximum.
+
 ## 2.2.7
 
 - **Balance and adjustment**: when the billing period does not start on the 1st of the month, the cost of the last days is now deducted. Before, the balance was too favourable.

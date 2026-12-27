@@ -266,7 +266,7 @@ async function accueil() {
     tuile("🗓️", "Mois en cours", nf(a.current_month, 1), "kWh", pts(eur(moisCout), evo(a.current_month_evolution, "sur un an")), sp(30)),
     tuile("⏪", "Mois dernier", nf(a.last_month, 0), "kWh", evo(a.monthly_evolution, "sur un an")),
     tuile("📈", `Année ${new Date().getFullYear()}`, nf(a.current_year, 0), "kWh", ETAT?.option === "BASE" ? "" : `Part HP : ${a.peak_offpeak_percent >= 0 ? nf(a.peak_offpeak_percent, 1) + " %" : "—"}`),
-    tuile("🔌", "Puissance max hier", hier?.pmax_va ? nf(hier.pmax_va / 1000, 2) : "—", "kVA", hier?.pmax_heure ? `à ${heureFr(hier.pmax_heure)}` : ""),
+    tuile("🔌", "Puissance max hier", hier?.pmax_va ? nf(hier.pmax_va / 1000, 2) : "—", "kVA", hier?.pmax_va && hier.pmax_heure ? `à ${heureFr(hier.pmax_heure)}` : ""),
   ].join("");
   $("#tuiles").style.setProperty("--colonnes", B ? 4 : 5);
   barresEmpilees($("#graphe-accueil"), jours);

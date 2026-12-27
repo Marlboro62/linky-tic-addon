@@ -833,14 +833,18 @@ class Service:
             await asyncio.sleep(attente)
 
     async def lire_firmware(self) -> None:
-        """Version du ZLinky dans le registre des appareils de Home Assistant (en source MQTT, elle vient du message)."""
+        """Version du ZLinky dans Home Assistant (en source MQTT, elle vient du message) : la plus récente entre le registre
+        des appareils, qui garde parfois l'ancienne après une mise à jour, et l'entité « update » du ZLinky."""
         if self.cfg.mode_demo or self.cfg.source == "mqtt" or not self.ha.connecte.is_set():
             return
         entites = {e["entity_id"]: e.get("device_id") for e in await self.ha.commande("config/entity_registry/list", delai=30)}
         ids = {entites.get(self.cfg.entite(g) or "") for g in ("sinsts", "east", "easf01", "prm")} - {None}
         for a in await self.ha.commande("config/device_registry/list", delai=30) if ids else []:
             if a["id"] in ids and (n := fw.du_registre(a)):
-                self.firmware = n
+                maj = {e for e, appareil in entites.items() if appareil == a["id"] and e.startswith("update.")}
+                etats = await self.ha.etats() if maj else []
+                self.firmware = max(n, *(fw.numero((s.get("attributes") or {}).get("installed_version")) or 0
+                                         for s in etats if s["entity_id"] in maj), 0)
                 return
 
     async def boucle_firmware(self) -> None:
