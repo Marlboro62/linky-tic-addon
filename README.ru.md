@@ -251,6 +251,20 @@ services:
    ```
 6. **Панель «Энергия»**: в **Настройки › Панели › Энергия › Добавить потребление** добавьте шесть статистик `linky_tic:conso_…`, каждую со своей стоимостью `linky_tic:cout_…`.
 
+### Какую карточку выбрать?
+
+С Linky TIC начните с **Carte Enedis Linky New**: в большинстве случаев её достаточно. Остальные необязательны.
+
+| Что нужно | Карточка | Используемые данные |
+|---|---|---|
+| История, расходы, ночь/день, Tempo и максимальная мощность | [Carte Enedis Linky New](https://github.com/Marlboro62/content-card-linky-new) | **Linky TIC** или MyElectricalData new |
+| Текущий день в реальном времени и продажа солнечной энергии | [Cartes Linky TIC](https://github.com/Marlboro62/linky-tic-cards) | **Linky TIC** с экспортом MQTT |
+| Следить за ZLinky **без** дополнения Linky TIC | [Carte ZLinky](https://github.com/Marlboro62/ZLinky-Card) | ZLinky, напрямую в Home Assistant |
+| Оставить классическую карточку Linky от MyElectricalData | [Carte Enedis Linky V2](https://github.com/Marlboro62/content-card-linky-v2) | MyElectricalData V1 или V2 |
+| Мощность, счёт, цены, EcoWatt… отдельными карточками | [Cartes Linky Énergie](https://github.com/Marlboro62/linky-energie-cards) | Сенсоры Home Assistant |
+| Узнать, сколько стоит каждый прибор | [Carte Linky Appareils](https://github.com/Marlboro62/linky-appareils-card) | Умные розетки и счётчики |
+| Следить за солнечными панелями по дням | [Carte Linky Solaire](https://github.com/Marlboro62/linky-solaire-card) | Сенсоры выработки, импорта и экспорта |
+
 ---
 
 ## Цены, счета и налоги

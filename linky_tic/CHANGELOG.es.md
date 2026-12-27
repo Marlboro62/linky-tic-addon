@@ -2,6 +2,11 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.3.0-beta5
+
+- **Saldo y regularización**: cuando el periodo de facturación no empieza el día 1 del mes, ahora se descuenta el coste de los últimos días. Antes, el saldo era demasiado favorable.
+- **Potencia contratada**: un valor enviado en amperios (60 A en monofásico, 20 A en trifásico) se convierte en kVA.
+
 ## 2.3.0-beta4
 
 - **Recuadro «Ayer»**: ahora muestra siempre el día anterior, aunque esté incompleto, y lo indica. Antes mostraba el último día completo.

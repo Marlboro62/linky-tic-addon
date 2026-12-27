@@ -2,6 +2,11 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.3.0-beta5
+
+- **Saldo und Nachzahlung**: Beginnt der Abrechnungszeitraum nicht am Monatsersten, werden die Kosten der letzten Tage jetzt abgezogen. Vorher war der Saldo zu günstig.
+- **Vertragsleistung**: Ein in Ampere gesendeter Wert (60 A einphasig, 20 A dreiphasig) wird in kVA umgerechnet.
+
 ## 2.3.0-beta4
 
 - **Kachel „Gestern“**: Sie zeigt jetzt immer den Vortag, auch wenn er unvollständig ist, und weist darauf hin. Vorher zeigte sie den letzten vollständigen Tag.

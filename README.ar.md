@@ -280,6 +280,20 @@ entity: sensor.tic_linky_<PRM>_consumption
 
 6. **لوحة الطاقة**: في **الإعدادات › اللوحات › الطاقة › إضافة استهلاك**، أضف الإحصاءات الست `linky_tic:conso_…`، كلٌّ مع تكلفتها `linky_tic:cout_…`.
 
+### أي بطاقة أختار؟
+
+مع Linky TIC، ابدأ ببطاقة **Carte Enedis Linky New**: فهي تكفي في معظم الحالات. البطاقات الأخرى اختيارية.
+
+| حاجتك | البطاقة | البيانات المستخدمة |
+|---|---|---|
+| السجل والتكاليف والذروة/خارج الذروة وTempo والقدرة القصوى | [Carte Enedis Linky New](https://github.com/Marlboro62/content-card-linky-new) | **Linky TIC** أو MyElectricalData new |
+| اليوم الحالي مباشرةً وبيع الطاقة الشمسية | [Cartes Linky TIC](https://github.com/Marlboro62/linky-tic-cards) | **Linky TIC** مع تصدير MQTT |
+| متابعة ZLinky **دون** إضافة Linky TIC | [Carte ZLinky](https://github.com/Marlboro62/ZLinky-Card) | ZLinky مباشرةً في Home Assistant |
+| الاحتفاظ ببطاقة Linky الكلاسيكية من MyElectricalData | [Carte Enedis Linky V2](https://github.com/Marlboro62/content-card-linky-v2) | MyElectricalData V1 أو V2 |
+| القدرة والفاتورة والأسعار وEcoWatt… بطاقة لكل منها | [Cartes Linky Énergie](https://github.com/Marlboro62/linky-energie-cards) | مستشعرات Home Assistant |
+| معرفة تكلفة كل جهاز | [Carte Linky Appareils](https://github.com/Marlboro62/linky-appareils-card) | المقابس والعدادات الذكية |
+| متابعة الألواح الشمسية يومًا بيوم | [Carte Linky Solaire](https://github.com/Marlboro62/linky-solaire-card) | مستشعرات الإنتاج والاستيراد والتصدير |
+
 ---
 
 ## الأسعار والفواتير والضرائب

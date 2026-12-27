@@ -2,6 +2,11 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 2.3.0-beta5
+
+- **Solde et régularisation** : quand la période de facturation ne commence pas le 1er du mois, le coût des derniers jours est maintenant déduit. Avant, le solde était trop favorable.
+- **Puissance souscrite** : une valeur envoyée en ampères (60 A en monophasé, 20 A en triphasé) est convertie en kVA.
+
 ## 2.3.0-beta4
 
 - **Tuile « Hier »** : elle affiche bien la veille, même si la journée est incomplète, et le signale. Avant, elle montrait le dernier jour complet.
