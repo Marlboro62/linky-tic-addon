@@ -102,6 +102,8 @@ Le coût est calculé heure par heure avec les prix de votre offre : heures creu
 
 Le signe ⚠️ indique des heures écartées, car l'appareil y dépassait la consommation de toute la maison (compteur qui rattrape son total après une coupure). Le signe ≈ indique une valeur estimée d'après la puissance, quand le compteur de l'appareil n'avance pas.
 
+**Firmware du ZLinky** : la version installée est affichée en haut de page (verte à jour, orange une version de retard, rouge à partir de deux). Une fenêtre s'ouvre une fois par navigateur quand LiXee publie une [nouvelle version stable](https://github.com/fairecasoimeme/Zlinky_TIC/releases) ; cliquez sur la pastille pour la revoir. La version vient de Home Assistant (Zigbee2MQTT ou ZHA) ou, en source MQTT, du message de Zigbee2MQTT. Rien n'est envoyé, et Linky TIC ne lance jamais la mise à jour lui-même.
+
 ## Réseau
 
 **Tempo, 14 prochains jours** : couleur publiée par RTE, rouge annoncé par un signal PP, ou couleurs encore possibles. Depuis le 1er novembre 2026, un jour PP est un jour rouge Tempo : RTE le signale souvent deux jours avant, donc avant la couleur officielle, publiée la veille. Les couleurs possibles suivent les règles : dimanche toujours bleu, pas de rouge le week-end, les jours fériés, les 24 et 31 décembre ni d'avril à octobre, et un nombre de rouges encadré à chaque fin de mois (3 au plus fin novembre, 6 fin décembre, de 13 à 19 fin janvier, de 20 à 22 fin février, 22 fin mars). Une phrase indique combien de rouges il reste à placer d'ici la prochaine échéance ; un rouge est « attendu » quand tous les jours restants sont nécessaires pour y arriver. « En attente » ne veut pas dire bleu. Seule la couleur publiée par RTE fait foi.

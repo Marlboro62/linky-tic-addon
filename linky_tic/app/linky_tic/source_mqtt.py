@@ -85,6 +85,10 @@ def lire(charge: bytes | str | Mapping[str, Any]) -> dict[str, str]:
         if v is None or isinstance(v, (dict, list)):
             continue
         out[g] = str(v)
+    # Zigbee2MQTT joint la version du firmware installé
+    maj = d.get("update")
+    if isinstance(maj, dict) and maj.get("installed_version"):
+        out["firmware"] = str(maj["installed_version"])
     # En triphasé, « apparent_power » est la phase 1 (SINSTS1) ; le total (SINSTS) a sa propre clé
     if any(_nombre(d.get(k)) > 0 for k in PHASE_2):
         out["triphase"] = "1"
