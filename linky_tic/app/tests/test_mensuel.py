@@ -114,3 +114,27 @@ def test_abonnement_au_prorata_quand_il_change_en_cours_de_mois():
     m = bilan_mois(j, CONTRATS, date(2026, 10, 1), date(2026, 12, 8), ab)
     defaut = contrat_du(CONTRATS, date(2026, 10, 1)).abonnement
     assert m["abonnement"] == round((15 * defaut + 16 * 31.0) / 31, 2)
+
+
+def test_arrivee_dans_le_logement():
+    """Arrivée le 28/01 : rien n'est compté ni estimé avant, au lieu d'un mois de janvier extrapolé."""
+    arrivee = date(2026, 1, 28)
+    j = jours_constants(arrivee, date(2026, 12, 20), cout=4.0)
+    contrats = [Contrat(date(2025, 1, 1), 120.0, 20.0)]
+    p = bilan_periode(j, contrats, date(2025, 12, 22), date(2026, 12, 21), arrivee=arrivee)
+    dec, jan, fev = p["mois"][:3]
+    assert dec["avant_arrivee"] and dec["total"] is None and dec["mensualite"] is None and dec["abonnement"] == 0
+    assert jan["du"] == arrivee and jan["jours_mois"] == 4 and not jan["estime"]
+    assert jan["cout"] == 16 and jan["abonnement"] == round(20 * 4 / 31, 2) and jan["total"] == 18.58
+    assert fev == bilan_mois(j, contrats, date(2026, 2, 1), date(2026, 12, 21)) | {"solde": fev["solde"]}
+    assert p["paye"] == 11 * 120
+    # Sans la date : l'ancien calcul, inchangé
+    assert bilan_periode(j, contrats, date(2025, 12, 22), date(2026, 12, 21))["mois"][1]["total"] == 144
+
+
+def test_arrivee_la_projection_ignore_l_ancien_logement():
+    arrivee = date(2026, 1, 28)
+    j = jours_constants(date(2025, 1, 1), date(2026, 3, 9), cout=4.0)
+    p = bilan_periode(j, CONTRATS, date(2026, 1, 1), date(2026, 3, 10), arrivee=arrivee)
+    assert {m["projection_source"] for m in p["mois"] if m["a_venir"]} == {"moyenne"}
+    assert p["mois"][0]["kwh"] == 40

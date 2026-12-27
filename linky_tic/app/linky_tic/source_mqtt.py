@@ -37,6 +37,17 @@ CLES: dict[str, str] = {
 }
 
 
+# Valeurs de la phase 2, présentes (et non nulles) seulement sur un compteur triphasé
+PHASE_2 = ("apparent_power_ph_b", "active_power_max_ph_b", "drawn_v_a_max_n1_p2")
+
+
+def _nombre(v: Any) -> float:
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return 0.0
+
+
 @dataclass
 class SourceMqtt:
     hote: str = ""
@@ -74,6 +85,12 @@ def lire(charge: bytes | str | Mapping[str, Any]) -> dict[str, str]:
         if v is None or isinstance(v, (dict, list)):
             continue
         out[g] = str(v)
+    # En triphasé, « apparent_power » est la phase 1 (SINSTS1) ; le total (SINSTS) a sa propre clé
+    if any(_nombre(d.get(k)) > 0 for k in PHASE_2):
+        out["triphase"] = "1"
+        out.pop("sinsts", None)
+        if d.get("total_apparent_power") is not None:
+            out["sinsts"] = str(d["total_apparent_power"])
     return out
 
 

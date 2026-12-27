@@ -2,6 +2,11 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.4
+
+- **Umzug**: Geben Sie Ihr Einzugsdatum im Reiter **Consommation** ein („J'habite ici depuis le“). Vor diesem Tag wird nichts gezählt, erwartet oder geschätzt. Bisher wurde der erste Monat als voller Monat geschätzt.
+- **Dreiphasiger Zähler**: Die aus Zigbee2MQTT gelesene Momentanleistung ist jetzt die aller drei Phasen, nicht nur der ersten. Eine Empfehlung zur Anschlussleistung entfällt: Der ZLinky liefert nur das Maximum jeder einzelnen Phase. Ihre kWh und Kosten waren bereits richtig.
+
 ## 2.2.3
 
 - **MyElectricalData, ein einzelnes Jahr entfernen**: Wählen Sie in der Importkarte das zu entfernende Jahr oder alle. Nützlich, wenn das erste Jahr nur wenige Tage enthält. Ihre gemessenen Tage ändern sich nicht.

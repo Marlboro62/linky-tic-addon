@@ -150,6 +150,7 @@ pre { background: var(--carte2); padding: 10px; border-radius: 8px; overflow: au
 .entete-carte h2 { margin: 0; }
 .debut-periode { color: var(--doux); font-size: 13px; }
 .debut-periode input { width: 70px; text-align: center; }
+.debut-periode input[type="date"] { width: auto; }
 .periodes { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
 .periode { border: 2px solid var(--c, var(--accent)); border-radius: 12px; padding: 14px 16px; background: color-mix(in srgb, var(--c) 6%, transparent); }
 .periode h3 { margin: 0; color: var(--c); font-size: 18px; }

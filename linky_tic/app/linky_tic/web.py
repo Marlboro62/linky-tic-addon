@@ -99,6 +99,8 @@ def application(service: Service) -> web.Application:
         return repondre(services)
 
     async def puissance_analyse(req: web.Request) -> web.Response:
+        if await service.triphase():
+            return repondre({"triphase": True})
         return repondre(await service.analyser_puissance())
 
     async def reglages_lire(req: web.Request) -> web.Response:
@@ -300,7 +302,9 @@ def application(service: Service) -> web.Application:
         # L'année précédente aussi : les mois à venir sont estimés au coût du même mois un an avant
         lignes = await service.base.jours(ajouter_mois(premier, -12), max(ajouter_mois(premier, 12), fin_periode))
         contrats, abonnements = await service.base.contrats(), await service.base.abonnements()
-        bilan = bilan_periode({r["jour"]: r for r in lignes}, contrats, debut, auj, abonnements)
+        arrivee = await service.arrivee()
+        compte = max(debut, min(arrivee or debut, fin_periode))  # premier jour compté
+        bilan = bilan_periode({r["jour"]: r for r in lignes}, contrats, debut, auj, abonnements, arrivee)
 
         def abo(jour: date) -> float | None:
             a = abonnement_du(abonnements, jour)
@@ -310,9 +314,9 @@ def application(service: Service) -> web.Application:
             return c.abonnement if c else None
 
         # Jours de la période de facturation (à partir du jour exact de début, par exemple le 13/10), jusqu'à hier
-        bilan["facturation"] = detail([r for r in lignes if debut <= r["jour"] <= fin_periode and r["jour"] < auj], abo,
+        bilan["facturation"] = detail([r for r in lignes if compte <= r["jour"] <= fin_periode and r["jour"] < auj], abo,
                                       await service.base.taux())
-        bilan["facturation_debut"], bilan["facturation_fin"] = debut, min(fin_periode, auj - timedelta(days=1))
+        bilan["facturation_debut"], bilan["facturation_fin"] = compte, min(fin_periode, auj - timedelta(days=1))
         return repondre(bilan)
 
     async def taux_liste(req: web.Request) -> web.Response:
