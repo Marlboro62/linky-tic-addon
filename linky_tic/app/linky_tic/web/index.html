@@ -707,6 +707,16 @@
       <p class="note">Corrections ciblées, journalisées, suivies d'un recalcul des jours concernés. Pour un relevé aberrant
         (pic d'index, valeur republiée par erreur…), affichez d'abord les relevés de la période, puis supprimez-les :
         les jours sont recalculés en interpolant entre les relevés restants. Pensez à télécharger la base avant.</p>
+      <h3 class="sous-titre">Total d'un jour</h3>
+      <p class="note">Pour une journée incomplète (installation du ZLinky, panne…) : saisissez le total relevé chez Enedis. En option
+        Base, le coût suit. En HC/HP et en Tempo, le jour n'a plus ni répartition ni coût. Le tableau de bord Énergie de Home
+        Assistant et le détail par heure ne changent pas.</p>
+      <form id="f-total" class="barre-outils">
+        <label>Jour <input type="date" name="jour" required></label>
+        <label>Total <input type="text" name="kwh" inputmode="decimal" size="7" placeholder="43,06" required> kWh</label>
+        <button type="submit">Appliquer</button> <span class="note" id="total-msg"></span>
+      </form>
+      <div id="totaux-liste" class="barre-outils"></div>
       <h3 class="sous-titre">Couleur Tempo d'un jour</h3>
       <form id="f-couleur" class="barre-outils">
         <label>Jour <input type="date" name="jour" required></label>

@@ -65,6 +65,12 @@ class FausseBase:
     async def oublier_journaliers(self, annee=None):
         self.med = {}
 
+    async def totaux_manuels(self):
+        return {}
+
+    async def fixer_totaux(self, lignes):
+        pass
+
     async def remplir_jours(self, lignes):
         pass  # vérifié sur une vraie base : test_import_med.py
 

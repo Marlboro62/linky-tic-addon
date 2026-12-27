@@ -2,6 +2,11 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.3.0-beta4
+
+- **Kachel „Gestern“**: Sie zeigt jetzt immer den Vortag, auch wenn er unvollständig ist, und weist darauf hin. Vorher zeigte sie den letzten vollständigen Tag.
+- **Tagessumme**: Ein unvollständiger Tag (Installation des ZLinky, Ausfall…) lässt sich unter « Corriger la base » mit dem Wert von Enedis korrigieren. Die Korrektur kann entfernt werden.
+
 ## 2.3.0-beta3
 
 - **ZLinky-Firmware**: Die installierte Version steht oben auf der Seite. Ein Fenster informiert Sie, wenn LiXee eine neue stabile Version veröffentlicht. Das Update wird in Zigbee2MQTT oder ZHA gestartet: Linky TIC verändert Ihren ZLinky nie.

@@ -2,6 +2,11 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 2.3.0-beta4
+
+- **Tuile « Hier »** : elle affiche bien la veille, même si la journée est incomplète, et le signale. Avant, elle montrait le dernier jour complet.
+- **Total d'un jour** : une journée incomplète (installation du ZLinky, panne…) se corrige dans « Corriger la base », avec le total relevé chez Enedis. La correction peut être retirée.
+
 ## 2.3.0-beta3
 
 - **Firmware du ZLinky** : la version installée est affichée en haut de page. Une fenêtre vous prévient quand LiXee publie une nouvelle version stable. La mise à jour se lance dans Zigbee2MQTT ou ZHA : Linky TIC ne modifie jamais votre ZLinky.
