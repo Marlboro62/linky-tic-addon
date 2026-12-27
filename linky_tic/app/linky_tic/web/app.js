@@ -166,10 +166,37 @@ function entete() {
   bulle.dataset.retard = ETAT.maj ? Math.min(ETAT.maj.retard, 2) : "";
   bulle.title = `Version ${ETAT.version} : ${texteMaj(ETAT.maj)}`;
   bulle.setAttribute("aria-label", bulle.title);
+  firmwareUI();
   jauge.title = part === null ? "Puissance instantanée" : `${nf(part, 0)} % de la puissance souscrite (${nf(kva, Number.isInteger(kva) ? 0 : 1)} kVA)`;
   jauge.style.setProperty("--p", `${Math.min(100, part || 0)}%`);
   jauge.style.setProperty("--c", part < 60 ? "var(--accent)" : part < 85 ? "var(--alerte)" : "var(--erreur)");
 }
+// Firmware du ZLinky : pastille, et fenêtre une seule fois par nouvelle version (elle se rouvre en cliquant la pastille)
+function firmwareUI() {
+  const f = ETAT.firmware, b = $("#m-firmware");
+  b.hidden = !f;
+  if (!f) return;
+  b.querySelector("b").textContent = `ZLinky v${f.installe}`;
+  b.dataset.retard = f.derniere ? Math.min(f.retard, 2) : "";
+  b.title = `Firmware du ZLinky : v${f.installe}, ${texteFirmware(f)}`;
+  b.setAttribute("aria-label", b.title);
+  if (f.retard && !ETAT.lecture_seule && localStorage.getItem("lt-firmware-vu") !== String(f.derniere)) fenetreFirmware();
+}
+const texteFirmware = (f) => (!f.derniere ? "dernière version publiée inconnue" : f.retard ? `la v${f.derniere} est disponible` : "à jour");
+function fenetreFirmware() {
+  const f = ETAT?.firmware, d = $("#fw-fenetre");
+  if (!f || d.open) return;
+  $("#fw-titre").textContent = f.retard ? "Mise à jour du ZLinky disponible" : "Firmware du ZLinky";
+  $("#fw-texte").innerHTML = `Version installée : <b>v${f.installe}</b>${f.derniere ? `<br>Dernière version de LiXee : <b>v${f.derniere}</b>` : ""}`;
+  $("#fw-aide").textContent = f.retard
+    ? "Lisez d'abord les nouveautés. La mise à jour se lance dans Zigbee2MQTT (onglet OTA) ou dans Home Assistant avec ZHA : Linky TIC ne modifie jamais votre ZLinky. Pendant la mise à jour, les relevés peuvent s'interrompre."
+    : f.derniere ? "Votre ZLinky est à jour." : "Les versions publiées par LiXee n'ont pas pu être lues.";
+  $("#fw-lien").href = f.page;
+  d.showModal();
+  if (f.retard) localStorage.setItem("lt-firmware-vu", f.derniere);
+}
+$("#m-firmware").onclick = fenetreFirmware;
+$("#fw-fermer").onclick = () => $("#fw-fenetre").close();
 const texteMaj = (m) => (!m ? "dernière version publiée inconnue" : m.retard ? `${m.retard} version${m.retard > 1 ? "s" : ""} de retard, la ${m.derniere} est disponible` : "à jour");
 const texteDoublon = (v) => `Un autre Linky TIC (version ${v}) publie aussi ce compteur par MQTT : arrêtez l'un des deux`;
 // Points d'alerte du menu : rouge sur Tempo et réseau (EcoWatt, jour PP, demain rouge, panne Enedis), jaune sur Réglages (TIC, sauvegardes, exports)
@@ -1518,6 +1545,7 @@ async function etat() {
       ? `Zigbee2MQTT (MQTT) · ${e.source_etat?.connecte ? "broker connecté" : `<b>broker injoignable</b>${e.source_etat?.erreur ? ` : ${esc(e.source_etat.erreur)}` : ""}`}`
       : "Entités de Home Assistant"),
     ligne("TIC (ZLinky)", e.tic_en_ligne ? "✅ en ligne" : e.tic_probleme ? `⚠️ <b>${PROBLEME_TIC[e.tic_probleme][0]}</b> <small>${PROBLEME_TIC[e.tic_probleme][2]}</small>` : `⚠️ <b>hors ligne</b>${e.tic_derniere ? ` depuis le ${new Date(e.tic_derniere).toLocaleString("fr-FR")}` : ""}`),
+    ...(e.firmware ? [ligne("Firmware du ZLinky", `v${e.firmware.installe} (${texteFirmware(e.firmware)})`)] : []),
     ligne("Dernière valeur reçue", e.tic_derniere ? new Date(e.tic_derniere).toLocaleString("fr-FR") : "—"),
     ligne("PRM", e.prm ? esc(texteprm(e.prm)) + boutonPrm() : null), ligne("Option (NGTF)", e.ngtf), ligne("Tarif en cours (LTARF)", e.ltarf),
     ligne("Puissance souscrite", `${nf(e.puissance_souscrite_kva, 0)} kVA`), ligne("Puissance instantanée", `${nf(e.sinsts_va, 0)} VA`),

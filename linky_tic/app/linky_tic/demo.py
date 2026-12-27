@@ -310,6 +310,7 @@ async def principal_pc() -> None:  # pragma: no cover (lancement manuel)
     await preparer(service)
     print(f"Démo prête : http://localhost:{port}  (Ctrl+C pour arrêter)", flush=True)
     asyncio.create_task(service.boucle_signaux())
+    asyncio.create_task(service.boucle_firmware())
     try:
         await asyncio.Event().wait()
     finally:
