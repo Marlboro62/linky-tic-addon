@@ -401,7 +401,7 @@ Cochée par défaut, la case **Découverte Home Assistant** publie aussi les mes
 
 L'entité **Prix du kWh en cours** (€/kWh TTC, couleur et heure en cours, d'après votre grille) se choisit dans le tableau de bord Énergie comme « entité avec le prix actuel » : Home Assistant chiffre alors aussi la consommation de chaque appareil suivi (prises connectées…). Les configurations de découverte ne sont renvoyées que si elles changent, et au moins une fois par heure.
 
-Le solde et la régularisation suivent le **début de période** réglé dans la page Consommation › Années (le jour de votre facture annuelle).
+Le solde et la régularisation suivent le **début de période** réglé dans la page Consommation › Années (le jour de votre facture annuelle). Après un déménagement, indiquez-y aussi « J'habite ici depuis le » : rien n'est compté ni estimé avant cette date.
 
 - Les configurations sont publiées sous `<préfixe de découverte>/<composant>/linky_tic_<PRM>/<entité>/config` (préfixe `homeassistant` par défaut), toujours en messages conservés.
 - Décocher la case efface ces configurations à la publication suivante : l'appareil disparaît de Home Assistant.

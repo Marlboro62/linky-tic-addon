@@ -6,6 +6,7 @@ import asyncio
 from collections import Counter, defaultdict, deque
 import json
 import os
+import re
 import logging
 import secrets
 from datetime import UTC, date, datetime, timedelta
@@ -91,6 +92,7 @@ class Service:
         self.masque = masque or Masque()  # numéro factice à la place du PRM dans les journaux
         self.prm = (not cfg.mode_demo and cfg.prm) or None  # saisi à la main : prioritaire sur la TIC
         self.puissance_kva: float | None = cfg.puissance_souscrite_kva
+        self.triphase_detecte = False
         self.instantane: dict[str, Any] = {}
         self.derniere_tic: datetime | None = None  # dernière valeur valide reçue du ZLinky
         self._etats_lus = False  # états de Home Assistant lus au moins une fois
@@ -327,9 +329,22 @@ class Service:
     def _prm_saisi(self) -> bool:
         return bool(self.cfg.prm) and not self.cfg.mode_demo
 
+    def _detecter_triphase(self, etats: list[dict]) -> None:
+        """Triphasé si l'entité de la phase 2, voisine de celles réglées, existe et a une valeur."""
+        valeurs = {s["entity_id"]: nombre(s.get("state")) for s in etats}
+        for g in ("sinsts", "smaxsn"):
+            e = self.cfg.entite(g) or ""
+            for phase2 in (re.sub(r"(sinsts|smaxsn)1?$", r"\g<1>2", e), f"{e}_ph_b"):
+                if phase2 != e and valeurs.get(phase2):
+                    self.triphase_detecte = True
+        if self.triphase_detecte and re.search(r"sinsts1$", self.cfg.entite("sinsts") or ""):
+            self.noter("Compteur triphasé : entite_sinsts lit la phase 1 seulement. Choisissez l'entité SINSTS (total).")
+
     async def lire_etats_initiaux(self) -> None:
         puissance: dict | None = None
-        for s in await self.ha.etats():
+        etats = await self.ha.etats()
+        self._detecter_triphase(etats)
+        for s in etats:
             g = self._grandeur_de.get(s["entity_id"])
             if g:
                 self._noter_unite(g, (s.get("attributes") or {}).get("unit_of_measurement"))
@@ -494,7 +509,11 @@ class Service:
         """Message du ZLinky lu dans Zigbee2MQTT : seules les valeurs qui ont changé sont enregistrées (Zigbee2MQTT
         republie tout le message à chaque fois), comme Home Assistant ne signale que les changements d'état."""
         instant = maintenant()
+        if valeurs.get("triphase"):
+            self.triphase_detecte = True
         for g, etat in valeurs.items():
+            if g == "triphase":
+                continue
             if not self.cfg.entite(g) and g not in ("prm", "pref", "eait"):
                 continue
             self._noter_tic(etat, instant.isoformat())
@@ -966,7 +985,7 @@ class Service:
             await self.base.ecrire_etat("comparatif", reglages)
         texte_plages, detectees = await self._plages_hc(reglages)
         d0, d1 = cmp.periode_defaut(aujourd_hui())
-        debut, fin = debut or d0, fin or d1
+        debut, fin = debut or max(d0, min(await self.arrivee() or d0, d1)), fin or d1
         lignes = await self.base.courbe(bornes_jour(debut)[0], bornes_jour(fin)[1])
         # Jours EJP réels du calendrier EDF s'ils couvrent la période, sinon les jours rouges Tempo
         ejp = sg.jours_ejp((self.signaux.get("ejp") or {}).get("donnees"))
@@ -1381,7 +1400,8 @@ class Service:
             "consommation/7_jours": [mq.message_jour(r) for r in entre(auj - timedelta(days=7), auj - timedelta(days=1))],
         }
         try:
-            c["mensuel"] = bilan_mois(par_jour, await self.base.contrats(), premier_mois, auj, await self.base.abonnements())
+            c["mensuel"] = bilan_mois(par_jour, await self.base.contrats(), premier_mois, auj,
+                                      await self.base.abonnements(), arrivee=await self.arrivee())
         except Exception:  # noqa: BLE001
             log.debug("mqtt mensuel", exc_info=True)
         try:
@@ -1619,15 +1639,39 @@ class Service:
 
     async def enregistrer_reglages(self, d: dict) -> dict[str, Any]:
         r = await self.reglages()
-        debut = str(d.get("debut_periode") or "1/1").strip()
-        try:
-            j, m = (int(x) for x in debut.split("/"))
-            date(2000, m, j)
-        except ValueError:
-            raise ValueError("Début de période attendu sous la forme jour/mois, par exemple 13/10") from None
-        r["debut_periode"] = f"{j}/{m}"
+        # Seuls les réglages envoyés changent
+        if "debut_periode" in d or not ({"arrivee", "compteur"} & set(d)):
+            debut = str(d.get("debut_periode") or "1/1").strip()
+            try:
+                j, m = (int(x) for x in debut.split("/"))
+                date(2000, m, j)
+            except ValueError:
+                raise ValueError("Début de période attendu sous la forme jour/mois, par exemple 13/10") from None
+            r["debut_periode"] = f"{j}/{m}"
+        if "arrivee" in d:
+            try:
+                a = date.fromisoformat(str(d["arrivee"])) if d["arrivee"] else None
+            except ValueError:
+                raise ValueError("Date d'arrivée illisible") from None
+            if a and not date(2000, 1, 1) <= a <= aujourd_hui():
+                raise ValueError("La date d'arrivée doit être passée")
+            r["arrivee"] = a.isoformat() if a else None
+        if "compteur" in d:
+            if d["compteur"] not in ("auto", "mono", "tri"):
+                raise ValueError("Compteur attendu : auto, mono ou tri")
+            r["compteur"] = d["compteur"]
         await self.base.ecrire_etat("reglages", r)
         return r
+
+    async def arrivee(self) -> date | None:
+        """Date d'arrivée dans le logement (réglage facultatif) : rien n'est compté ni estimé avant elle."""
+        a = (await self.reglages()).get("arrivee")
+        return date.fromisoformat(a) if a else None
+
+    async def triphase(self) -> bool:
+        """Compteur triphasé : réglage, sinon détecté d'après les valeurs de la phase 2."""
+        choix = (await self.reglages()).get("compteur") or "auto"
+        return self.triphase_detecte if choix == "auto" else choix == "tri"
 
     async def debut_periode(self) -> date:
         """Début de la période de facturation en cours (réglage « jour/mois », 1/1 par défaut)."""
@@ -1649,7 +1693,7 @@ class Service:
         # L'année précédente aussi : les mois à venir sont estimés au coût du même mois un an avant
         lignes = await self.base.jours(ajouter_mois(premier, -12), ajouter_mois(premier, 13))
         b = bilan_periode({r["jour"]: r for r in lignes}, await self.base.contrats(), debut, aujourd_hui(),
-                          await self.base.abonnements())
+                          await self.base.abonnements(), await self.arrivee())
         return {"debut": debut, "fin": b["fin"], "paye": b["paye"], "cout": b["cout"],
                 "solde": b["solde"], "regularisation_estimee": b["projection_fin"]}
 
@@ -1664,6 +1708,8 @@ class Service:
         return {}
 
     async def analyser_puissance(self) -> dict[str, Any] | None:
+        if await self.triphase():
+            return None  # le ZLinky donne le maximum de chaque phase, pas celui du total : aucun conseil possible
         auj = aujourd_hui()
         lignes = await self.base.jours(auj - timedelta(days=365), auj)
         return pu.analyser(lignes, self.puissance_kva, self._abonnements_par_kva(await self.base.lire_etat("contrat")))

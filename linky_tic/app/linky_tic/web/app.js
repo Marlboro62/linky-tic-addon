@@ -296,7 +296,7 @@ setInterval(() => {
 const PALETTE = ["#6EE52E", "#4488FF", "#e5a344", "#a678e8", "#e05a8a", "#5bc0de", "#c9d05a"];
 const MOIS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
 const CONSO = { unite: localStorage.getItem("lt-unite") || "kwh", debut: localStorage.getItem("lt-debut") || "1/1",
-  jours: [], grilles: [], periodes: [], rep: null, courbes: null, glissant: 0, pmax: null };
+  jours: [], grilles: [], periodes: [], rep: null, courbes: null, glissant: 0, pmax: null, arrivee: null };
 const ajouterJours = (s, n) => { const d = new Date(s + "T12:00:00"); d.setDate(d.getDate() + n); return iso(d); };
 const ajouterMois = (s, n) => { const [a, m, j] = s.split("-").map(Number); const d = new Date(a, m - 1 + n, 1, 12); d.setDate(Math.min(j, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); return iso(d); };
 const anMoins1 = (s) => (s.slice(5) === "02-29" ? `${Number(s.slice(0, 4)) - 1}-02-28` : `${Number(s.slice(0, 4)) - 1}${s.slice(4)}`);
@@ -336,10 +336,12 @@ function calculerPeriodes(debutTexte = CONSO.debut) {
   const debutDe = (a) => `${a}-${String(mm).padStart(2, "0")}-${String(jj).padStart(2, "0")}`;
   let a = Number(premier.slice(0, 4));
   if (debutDe(a) > premier) a--;
-  const out = [];
+  const out = [], arr = CONSO.arrivee;
   for (; debutDe(a) <= dernier; a++) {
     const debut = debutDe(a), fin = ajouterJours(debutDe(a + 1), -1), finEff = fin < dernier ? fin : dernier;
-    out.push({ nom: civile ? String(a) : `${a}-${a + 1}`, debut, fin, finEff, an: a });
+    // Période de l'arrivée dans le logement : elle ne compte qu'à partir de ce jour
+    const debutEff = arr && arr > debut && arr <= finEff ? arr : debut;
+    out.push({ nom: civile ? String(a) : `${a}-${a + 1}`, debut, debutEff, fin, finEff, an: a });
   }
   out.reverse().forEach((p, i) => (p.c = PALETTE[i % PALETTE.length]));
   return out;
@@ -435,6 +437,7 @@ function dessinerConso() {
   const P = CONSO.periodes, U = enEuro();
   document.querySelectorAll("#a-unite button").forEach((b) => b.classList.toggle("actif", b.dataset.unite === CONSO.unite));
   $("#a-debut").value = CONSO.debut === "1/1" ? "" : CONSO.debut;
+  $("#a-arrivee").value = CONSO.arrivee || "";
   $("#a-titre").textContent = CONSO.debut === "1/1" ? "Consommation par période de contrat" : `Consommation par période de contrat, à partir du ${CONSO.debut}`;
   if (!P.length) {
     $("#a-annees").innerHTML = $("#a-periodes").innerHTML = "<p class=\"note\">Pas encore de jour complet en base.</p>";
@@ -452,15 +455,16 @@ function dessinerConso() {
 function cartesPeriodes(P) {
   const U = enEuro();
   return P.map((p) => {
-    const cur = somme(p.debut, p.finEff), hc = somme(p.debut, p.finEff, "hc").s, hp = somme(p.debut, p.finEff, "hp").s;
-    const prec = somme(anMoins1(p.debut), anMoins1(p.finEff)), attendus = nbJours(p.debut, p.finEff);
-    const evo = prec.n >= attendus * 0.9 && prec.s > 0 ? ((cur.s - prec.s) / prec.s) * 100 : null;
-    const kwh = U ? (() => { const s = CONSO.unite; CONSO.unite = "kwh"; const v = CONSO.jours.reduce((t, j) => t + (j.jour >= p.debut && j.jour <= p.finEff && j.cout !== null ? j.total_kwh || 0 : 0), 0); CONSO.unite = s; return v; })() : null;
-    const seuls = CONSO.jours.filter((j) => j.jour >= p.debut && j.jour <= p.finEff && j.total_kwh !== null && j.hc_kwh === null).length;
+    const deb = p.debutEff, cur = somme(deb, p.finEff), hc = somme(deb, p.finEff, "hc").s, hp = somme(deb, p.finEff, "hp").s;
+    const prec = somme(anMoins1(deb), anMoins1(p.finEff)), attendus = nbJours(deb, p.finEff);
+    const arrive = CONSO.arrivee && p.finEff >= CONSO.arrivee && anMoins1(deb) < CONSO.arrivee;  // autre logement un an avant
+    const evo = !arrive && prec.n >= attendus * 0.9 && prec.s > 0 ? ((cur.s - prec.s) / prec.s) * 100 : null;
+    const kwh = U ? (() => { const s = CONSO.unite; CONSO.unite = "kwh"; const v = CONSO.jours.reduce((t, j) => t + (j.jour >= deb && j.jour <= p.finEff && j.cout !== null ? j.total_kwh || 0 : 0), 0); CONSO.unite = s; return v; })() : null;
+    const seuls = CONSO.jours.filter((j) => j.jour >= deb && j.jour <= p.finEff && j.total_kwh !== null && j.hc_kwh === null).length;
     return `<div class="periode" style="--c:${p.c}"><h3>⚡ ${esc(p.nom)}</h3>
-      <div class="dates">📅 ${jourFr(p.debut, { day: "2-digit", month: "2-digit", year: "numeric" })} → ${jourFr(p.finEff, { day: "2-digit", month: "2-digit", year: "numeric" })}</div>
+      <div class="dates">📅 ${jourFr(deb, { day: "2-digit", month: "2-digit", year: "numeric" })} → ${jourFr(p.finEff, { day: "2-digit", month: "2-digit", year: "numeric" })}</div>
       <div class="total">${U && !cur.n ? "—" : fmtU(cur.s, U ? 2 : 1)}</div>
-      ${evo !== null ? `<div class="${evo > 0 ? "hausse" : "baisse"}">${evo > 0 ? "↗ +" : "↘ "}${nf(evo, 1)} % <span class="note">vs même période N-1</span></div>` : `<div class="note">pas de comparaison N-1 (données incomplètes)</div>`}
+      ${evo !== null ? `<div class="${evo > 0 ? "hausse" : "baisse"}">${evo > 0 ? "↗ +" : "↘ "}${nf(evo, 1)} % <span class="note">vs même période N-1</span></div>` : `<div class="note">${arrive ? `pas de comparaison N-1 (arrivée le ${dateFr(CONSO.arrivee)})` : "pas de comparaison N-1 (données incomplètes)"}</div>`}
       <div class="detail">${ETAT?.option === "BASE" ? "" : hc + hp || !seuls ? `HC ${fmtU(hc)} · HP ${fmtU(hp)}<br>` : ""}${seuls ? `Sans HC/HP ni coût : ${seuls} jour${seuls > 1 ? "s" : ""}<br>` : ""}
         ${U ? `Prix moyen : ${kwh ? nf(cur.s / kwh, 4) : "—"} €/kWh` : `Moyenne : ${nf(cur.s / Math.max(1, cur.n), 2)} kWh/jour`}<br>
         ${cur.n} jour${cur.n > 1 ? "s" : ""} de données sur ${attendus}</div></div>`;
@@ -470,10 +474,10 @@ function dessinerAnalyses(P, U) {
   if (!P.some((p) => p.nom === CONSO.rep)) CONSO.rep = P[0].nom;
   choix($("#a-rep-choix"), P.map((p) => ({ cle: p.nom, nom: p.nom, c: p.c })), [CONSO.rep], (n) => { CONSO.rep = n[0]; dessinerConso(); });
   const pr = P.find((p) => p.nom === CONSO.rep);
-  const hc = somme(pr.debut, pr.finEff, "hc").s, hp = somme(pr.debut, pr.finEff, "hp").s;
+  const hc = somme(pr.debutEff, pr.finEff, "hc").s, hp = somme(pr.debutEff, pr.finEff, "hp").s;
   const lignes = COUL_AFF().map((c) => {
-    const jc = CONSO.jours.filter((j) => j.jour >= pr.debut && j.jour <= pr.finEff && (horsTempo() ? j.total_kwh !== null : j.couleur === c)).length;
-    const vhc = somme(pr.debut, pr.finEff, `${c}-HC`).s, vhp = somme(pr.debut, pr.finEff, `${c}-HP`).s;
+    const jc = CONSO.jours.filter((j) => j.jour >= pr.debutEff && j.jour <= pr.finEff && (horsTempo() ? j.total_kwh !== null : j.couleur === c)).length;
+    const vhc = somme(pr.debutEff, pr.finEff, `${c}-HC`).s, vhp = somme(pr.debutEff, pr.finEff, `${c}-HP`).s;
     return `<tr><td>${horsTempo() ? `Option ${libOption()}` : `<i class="puce ${c}"></i>${LIB[c]}`}</td><td>${jc}</td><td>${fmtU(vhc)}</td><td>${fmtU(vhp)}</td><td><b>${fmtU(vhc + vhp)}</b></td><td>${hc + hp ? nf(((vhc + vhp) / (hc + hp)) * 100, 1) + " %" : "—"}</td></tr>`;
   }).join("");
   $("#a-repartition").innerHTML = `<div>${anneau(hc, hp)}<div class="legende" style="justify-content:center"><span><i style="background:var(--hc)"></i>HC ${fmtU(hc)}</span><span><i style="background:var(--hp)"></i>HP ${fmtU(hp)}</span></div></div>
@@ -550,6 +554,15 @@ $("#a-debut").addEventListener("change", (ev) => {
   dessinerConso();
 });
 
+$("#a-arrivee").addEventListener("change", async (ev) => {
+  const v = ev.target.value || null;
+  try {
+    await api("api/reglages", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ arrivee: v }) });
+  } catch (e) { alert(e.message); ev.target.value = CONSO.arrivee || ""; return; }
+  CONSO.arrivee = v;
+  CONSO.periodes = calculerPeriodes();
+  dessinerConso();
+});
 // Début de période gardé aussi par l'add-on (solde et régularisation publiés en MQTT, même sans navigateur ouvert)
 function enregistrerDebutPeriode(v) {
   if (ETAT?.lecture_seule) return;  // le choix reste propre à ce navigateur
@@ -558,6 +571,8 @@ function enregistrerDebutPeriode(v) {
 }
 api("api/reglages").then(async (r) => {
   await etatPret;
+  CONSO.arrivee = r.arrivee || null;
+  if (CONSO.jours.length) CONSO.periodes = calculerPeriodes();
   const local = localStorage.getItem("lt-debut");
   if (local && local !== r.debut_periode) enregistrerDebutPeriode(local);
   else if (!local && r.debut_periode && r.debut_periode !== CONSO.debut) {
@@ -578,7 +593,7 @@ async function mois() {
     CONSO.jours = jours; CONSO.grilles = grilles; CONSO.periodes = calculerPeriodes();
   }
   const P = CONSO.periodes;
-  $("#m-debut-note").textContent = CONSO.debut === "1/1" ? "Année civile (réglable dans Consommation › Années : début du contrat)" : `Période de facturation à partir du ${CONSO.debut} (réglable dans l'onglet Consommation)`;
+  $("#m-debut-note").textContent = CONSO.debut === "1/1" ? "Année civile (réglable dans Consommation › Années : début du contrat)" : `Période de facturation à partir du ${CONSO.debut} (réglable dans Consommation › Années)`;
   if (!P.length) { $("#m-tuiles").innerHTML = "<p class=\"note\">Pas encore de jour complet en base.</p>"; await mensualites(); await tauxTaxes(); return; }
   if (!P.some((p) => p.nom === MOISP.periode)) MOISP.periode = P[0].nom;
   choix($("#m-choix"), P.map((p) => ({ cle: p.nom, nom: p.nom, c: p.c })), [MOISP.periode], (n) => { MOISP.periode = n[0]; mois(); });
@@ -640,12 +655,12 @@ function dessinerMois(b) {
   brancherBulles(el, textes);
 
   $("#m-table").innerHTML = `<thead><tr><th>Mois</th><th>Jours</th><th>kWh</th><th>HC / HP kWh</th><th>Jours B / W / R</th><th>Consommation</th><th>Abonnement</th><th>Total</th><th>Mensualité</th><th>Écart</th><th>Statut</th><th>Solde cumulé</th></tr></thead><tbody>`
-    + M.map((m) => `<tr class="${m.a_venir ? "a-venir" : ""} ${m.en_cours ? "en-cours" : ""}"><td>${moisFr(m.mois)}${bornes(m) ? `<br><span class="note">${bornes(m).trim()}</span>` : ""}</td>`
-      + `<td>${m.a_venir ? "—" : `${m.jours_donnees}/${m.jours_mois}`}</td><td>${nf(m.kwh, 1)}${m.estime ? `<br><span class="note">≈ ${nf(m.kwh_estime, 0)} sur le mois</span>` : ""}</td>`
-      + `<td>${nf(m.hc_kwh, 1)} / ${nf(m.hp_kwh, 1)}</td><td>${m.a_venir ? "—" : `${m.couleurs.BLEU} / ${m.couleurs.BLANC} / ${m.couleurs.ROUGE}`}</td>`
-      + `<td>${m.cout_estime !== null ? (m.estime ? "≈ " : "") + eur(m.cout_estime) : "—"}</td><td>${m.a_venir ? "—" : eur(m.abonnement)}</td>`
+    + M.map((m) => `<tr class="${m.a_venir || m.avant_arrivee ? "a-venir" : ""} ${m.en_cours ? "en-cours" : ""}"><td>${moisFr(m.mois)}${bornes(m) ? `<br><span class="note">${bornes(m).trim()}</span>` : ""}</td>`
+      + `<td>${m.a_venir || m.avant_arrivee ? "—" : `${m.jours_donnees}/${m.jours_mois}`}</td><td>${nf(m.kwh, 1)}${m.estime ? `<br><span class="note">≈ ${nf(m.kwh_estime, 0)} sur le mois</span>` : ""}</td>`
+      + `<td>${nf(m.hc_kwh, 1)} / ${nf(m.hp_kwh, 1)}</td><td>${m.a_venir || m.avant_arrivee ? "—" : `${m.couleurs.BLEU} / ${m.couleurs.BLANC} / ${m.couleurs.ROUGE}`}</td>`
+      + `<td>${m.cout_estime !== null ? (m.estime ? "≈ " : "") + eur(m.cout_estime) : "—"}</td><td>${m.a_venir || m.avant_arrivee ? "—" : eur(m.abonnement)}</td>`
       + `<td><b>${m.total !== null ? (m.estime ? "≈ " : "") + eur(m.total) : m.projection != null ? `<span class="note" title="${m.projection_source === "an_dernier" ? "Coût du même mois l'an dernier" : "Coût moyen par jour des mois connus de la période"}">≈ ${eur(m.projection)}</span>` : "—"}</b></td><td>${m.mensualite !== null ? eur(m.mensualite) : "—"}</td>`
-      + `<td class="${m.ecart > 0 ? "baisse" : m.ecart < 0 ? "hausse" : ""}">${sign(m.ecart)}</td><td>${m.a_venir ? "à venir" : badge(m.statut)}</td>`
+      + `<td class="${m.ecart > 0 ? "baisse" : m.ecart < 0 ? "hausse" : ""}">${sign(m.ecart)}</td><td>${m.a_venir ? "à venir" : m.avant_arrivee ? "avant votre arrivée" : badge(m.statut)}</td>`
       + `<td class="${m.solde > 0 ? "baisse" : m.solde < 0 ? "hausse" : ""}">${sign(m.solde)}</td></tr>`).join("") + "</tbody>";
   $("#m-note").innerHTML = `Statut : <b>Économie</b> si le total du mois est au moins ${b.seuil * 100} % sous la mensualité, <b>Dépassement</b> s'il la dépasse de plus de ${b.seuil * 100} %, sinon <b>Normal</b>. `
     + "Un mois incomplet (≈) est estimé au prorata des jours connus. La période commence au jour exact réglé : le premier mois et la dernière ligne ne comptent que leurs jours de la période. "
@@ -1066,7 +1081,14 @@ function decalerJour(n) {
 
 /* ------------------------------------------------------------ puissance */
 async function analysePuissance() {
-  const a = await api("api/puissance/analyse"), el = $("#pu-analyse");
+  const [a, r] = await Promise.all([api("api/puissance/analyse"), api("api/reglages")]), el = $("#pu-analyse");
+  $("#pu-compteur").value = r.compteur || "auto";
+  if (a?.triphase) {
+    el.innerHTML = `<h2>⚡ Puissance souscrite${ETAT?.puissance_souscrite_kva ? ` : ${ETAT.puissance_souscrite_kva} kVA` : ""}</h2>
+      <p><b>Compteur triphasé : pas de conseil sur la puissance.</b></p>
+      <p class="note">Le ZLinky donne la puissance maximale de chaque phase, pas celle des trois ensemble. Les maximums ci-dessous sont ceux d'une seule phase : ne les comparez pas à la puissance souscrite. Vos kWh et vos coûts, eux, comptent bien les trois phases.</p>`;
+    return;
+  }
   if (!a) { el.innerHTML = `<h2>⚡ Puissance souscrite</h2><p class="note">Pas encore assez de jours, ou puissance souscrite inconnue.</p>`; return; }
   const tuile = (l, v, s, c = "") => `<div class="tuile ${c}"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
   const ecart = (v, autre) => v == null ? "" : ` (${v > 0 ? "+" : ""}${eur(v)} par an à ${autre} kVA)`;
@@ -1083,6 +1105,11 @@ async function analysePuissance() {
     ${a.dessus.length ? `<p class="note">Jours au-dessus : ${a.dessus.map((d) => `${dateFr(d.jour)} (${nf(d.pmax_va, 0)} VA)`).join(" · ")}</p>` : ""}`;
 }
 
+$("#pu-compteur").addEventListener("change", async (ev) => {
+  await api("api/reglages", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ compteur: ev.target.value }) })
+    .catch((e) => alert(e.message));
+  puissance();
+});
 async function puissance() {
   analysePuissance().catch((e) => { $("#pu-analyse").innerHTML = `<h2>⚡ Puissance souscrite</h2><p class="note">${esc(e.message)}</p>`; });
   const js = await api(`api/jours?debut=${iso(new Date(Date.now() - 60 * 864e5))}`);

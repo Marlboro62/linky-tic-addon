@@ -56,6 +56,10 @@ Ce fichier contient aussi vos jetons d'accès : ne le partagez pas. L'add-on n'y
 - **Puissance max** : SMAXSN au fil de la journée, avec l'heure ; SMAXSN-1, publié le lendemain, fait foi pour la valeur.
 - **Courbe 30 min** : CCASN, la courbe de charge du Linky (puissance moyenne de chaque demi-heure). Sinon, d'après les index.
 
+**Déménagement** : dans **Consommation › Années**, « J'habite ici depuis le » (facultatif) fixe votre date d'arrivée. Rien n'est compté, attendu ni estimé avant ce jour : ni consommation, ni abonnement, ni mensualité d'un mois antérieur. Les mois à venir sont estimés sans l'ancien logement.
+
+**Compteur triphasé** : les kWh et les coûts comptent les trois phases. Pour la puissance instantanée, choisissez l'entité `SINSTS` (total), pas `SINSTS1` ; en lecture directe de Zigbee2MQTT, c'est automatique. Le ZLinky ne donne que le maximum de chaque phase : l'add-on ne conseille donc pas de puissance souscrite. Si le compteur est mal reconnu, réglez-le dans **Logement › Puissance**.
+
 ## Interface
 
 Le panneau est visible par tous les utilisateurs de Home Assistant. Un utilisateur **non administrateur** est en **lecture seule** : le menu Réglages et les saisies sont masqués, et l'add-on refuse ses modifications. Pour retirer le menu d'un profil, modifiez la barre latérale de ce profil.

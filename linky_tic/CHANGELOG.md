@@ -19,6 +19,11 @@
 - **Historique MyElectricalData** : l'import de la 2.2.3 est dans **Réglages › Données et sauvegardes**.
 - **VictoriaMetrics, à faire une fois** : les sommes étaient trop élevées. Ouvrez **Réglages › Exports › Effacer et tout renvoyer** pour les corriger. L'effacement est définitif : les points plus anciens que l'historique de l'add-on seront perdus.
 
+## 2.2.4
+
+- **Déménagement** : indiquez votre date d'arrivée dans l'onglet **Consommation**, « J'habite ici depuis le ». Rien n'est compté, attendu ni estimé avant ce jour. Jusqu'ici, le premier mois était estimé en entier.
+- **Compteur triphasé** : la puissance instantanée lue dans Zigbee2MQTT est maintenant celle des trois phases, et non de la première. Le conseil sur la puissance souscrite n'est plus donné : le ZLinky ne fournit que le maximum de chaque phase. Vos kWh et vos coûts étaient déjà justes.
+
 ## 2.2.3
 
 - **MyElectricalData, retirer une seule année** : dans la carte d'import, choisissez l'année à retirer, ou toutes. Utile quand la première année n'a que quelques jours. Vos jours mesurés ne changent pas.
