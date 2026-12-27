@@ -124,3 +124,9 @@ def test_points_ccasn_relevés_réels():
     def u(h, m):
         return paris(2026, 12, 8, h, m).astimezone(UTC)
     assert p == {u(3, 30): 356.0, u(4, 0): 338.0, u(7, 0): 314.0, u(7, 30): 286.0}
+
+
+def test_pmax_ignore_le_zero_d_un_zlinky_juste_installe():
+    zero = (paris(2026, 12, 26, 18, 46), 0.0)
+    assert pmax_du_jour([zero], date(2026, 12, 26)) is None
+    assert pmax_du_jour([zero, (paris(2026, 12, 26, 20, 0), 4200.0)], date(2026, 12, 26)) == (4200.0, paris(2026, 12, 26, 20, 0))

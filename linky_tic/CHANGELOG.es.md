@@ -2,6 +2,11 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.8
+
+- **Versión del ZLinky**: tras actualizar el firmware, el complemento podía seguir mostrando la versión anterior. Ahora lee también la entidad de actualización de Home Assistant.
+- **Potencia máxima de ayer**: el valor 0 de un ZLinky recién instalado ya no se toma como máximo.
+
 ## 2.2.7
 
 - **Saldo y regularización**: cuando el periodo de facturación no empieza el día 1 del mes, ahora se descuenta el coste de los últimos días. Antes, el saldo era demasiado favorable.

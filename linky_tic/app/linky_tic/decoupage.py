@@ -203,7 +203,7 @@ def pmax_du_jour(
     retenu que s'il change le lendemain, par rapport à sa valeur précédente.
     """
     d0, d1 = bornes_jour(jour)
-    du_jour = sorted((t, v) for t, v in smaxsn if d0 + marge_minuit <= t < d1 and v is not None and v >= 0)
+    du_jour = sorted((t, v) for t, v in smaxsn if d0 + marge_minuit <= t < d1 and v and v > 0)  # 0 : pas encore reçue
     if du_jour:
         haut = max(v for _, v in du_jour)
         heure = min(t for t, v in du_jour if v == haut)

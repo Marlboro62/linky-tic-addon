@@ -2,6 +2,11 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 2.2.8
+
+- **Version du ZLinky** : après une mise à jour du firmware, l'add-on pouvait encore afficher l'ancienne version. Il lit maintenant aussi l'entité « Mise à jour » de Home Assistant.
+- **Puissance max d'hier** : la valeur 0 d'un ZLinky tout juste installé n'est plus prise pour un maximum.
+
 ## 2.2.7
 
 - **Solde et régularisation** : quand la période de facturation ne commence pas le 1er du mois, le coût des derniers jours est maintenant déduit. Avant, le solde était trop favorable.
