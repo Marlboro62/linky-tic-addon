@@ -2,6 +2,11 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.3.0-beta6
+
+- **ZLinky-Version**: Nach einem Firmware-Update konnte das Add-on noch die alte Version anzeigen. Es liest jetzt auch die Update-Entität von Home Assistant.
+- **Höchstleistung von gestern**: Der Wert 0 eines gerade installierten ZLinky gilt nicht mehr als Maximum.
+
 ## 2.3.0-beta5
 
 - **Saldo und Nachzahlung**: Beginnt der Abrechnungszeitraum nicht am Monatsersten, werden die Kosten der letzten Tage jetzt abgezogen. Vorher war der Saldo zu günstig.
