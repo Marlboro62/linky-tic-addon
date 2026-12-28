@@ -106,3 +106,10 @@ def test_triphase_lit_la_puissance_totale():
     assert "sinsts" not in smq.lire({"apparent_power": 500, "active_power_max_ph_b": 700})  # total inconnu : rien de faux
     mono = smq.lire({"apparent_power": 500, "apparent_power_ph_b": None, "active_power_max_ph_b": 0, "total_apparent_power": 0})
     assert mono == {"sinsts": "500"}
+
+
+def test_triphase_en_mode_historique():
+    """Mode historique : PAPP est déjà le total, seules les intensités trahissent le triphasé."""
+    v = smq.lire({"apparent_power": 1500, "rms_current_ph_b": 0, "rms_current_max_ph_b": 60, "available_power": 20})
+    assert v == {"sinsts": "1500", "pref": "20", "triphase": "1"}
+    assert "triphase" not in smq.lire({"apparent_power": 1500, "rms_current_ph_b": 0, "rms_current_max_ph_b": 65535})

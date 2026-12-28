@@ -43,13 +43,21 @@ def lire(publications: Iterable[Mapping[str, Any]]) -> list[int]:
     return sorted(out)
 
 
-def resume(installe: int | None, publiees: Iterable[int]) -> dict[str, Any] | None:
-    """Version installée, dernière publiée et nombre de versions de retard ; None si l'installée est inconnue."""
+# Versions dont un défaut est signalé chez LiXee, pour les contrats à plusieurs tarifs
+SIGNALEES = {18: "https://github.com/fairecasoimeme/Zlinky_TIC/issues/418"}  # valeurs figées après le passage en HC
+
+
+def resume(installe: int | None, publiees: Iterable[int], option: str = "BASE") -> dict[str, Any] | None:
+    """Version installée, dernière publiée et nombre de versions de retard ; None si l'installée est inconnue.
+    « alerte » (lien) si la dernière version a un défaut signalé qui concerne cette option tarifaire."""
     if not installe:
         return None
     publiees = list(publiees)
-    return {"installe": installe, "derniere": max([installe, *publiees]) if publiees else None,
-            "retard": sum(v > installe for v in publiees), "page": PAGE}
+    r = {"installe": installe, "derniere": max([installe, *publiees]) if publiees else None,
+         "retard": sum(v > installe for v in publiees), "page": PAGE}
+    if option != "BASE" and (lien := SIGNALEES.get(r["derniere"] or installe)):
+        r["alerte"] = lien
+    return r
 
 
 async def telecharger() -> list[int]:
