@@ -2,6 +2,11 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.3.0-beta7
+
+- **Linky im Modus „historique“**: Drehstrom wird automatisch erkannt, und die Höchstleistung des Tages wird aus der Momentanleistung geschätzt.
+- **ZLinky v18**: Bei Nebenzeit- und Tempo-Verträgen drängt das Add-on nicht mehr zu dieser Version und weist auf das bei LiXee gemeldete Einfrieren hin.
+
 ## 2.3.0-beta6
 
 - **ZLinky-Version**: Nach einem Firmware-Update konnte das Add-on noch die alte Version anzeigen. Es liest jetzt auch die Update-Entität von Home Assistant.

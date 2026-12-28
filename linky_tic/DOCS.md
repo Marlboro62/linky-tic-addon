@@ -9,6 +9,8 @@ Consommation par jour, heures creuses et pleines par couleur Tempo, coûts, puis
   Certaines sont désactivées par défaut : activez-les dans la fiche de l'appareil. Les valeurs par défaut des options (`sensor.lixee_…`) sont celles de Zigbee2MQTT pour un appareil nommé `lixee` ; indiquez les vôtres si besoin.
 - Le recorder de Home Assistant (activé par défaut). L'historique déjà enregistré est importé au premier démarrage.
 
+**Linky en mode historique** (réglage d'origine de beaucoup de compteurs) : la plupart des fonctions marchent, avec moins de données. La puissance souscrite, donnée en ampères, est convertie en kVA, et la puissance max du jour est estimée d'après la puissance instantanée (un pic très court peut manquer). Le mode standard se demande à votre fournisseur d'électricité ; faites une sauvegarde avant le changement, car les index et les noms des entités changent.
+
 ## Ce que fait l'add-on
 
 1. **Au premier démarrage**, il importe l'historique de Home Assistant :

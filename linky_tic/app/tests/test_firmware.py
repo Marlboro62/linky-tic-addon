@@ -31,6 +31,14 @@ def test_resume():
     assert (r := fw.resume(19, [17, 18]))["derniere"] == 19 and r["retard"] == 0  # préversion installée
 
 
+def test_defaut_signale_en_v18():
+    """Valeurs figées en heures creuses : signalé aux contrats HC et Tempo, tant que la v18 est la dernière."""
+    assert "alerte" not in fw.resume(17, [17, 18], "BASE")
+    assert fw.resume(17, [17, 18], "HC")["alerte"] == fw.resume(18, [18], "TEMPO")["alerte"] == fw.SIGNALEES[18]
+    assert fw.resume(18, [], "HC")["alerte"] and "alerte" not in fw.resume(17, [], "HC")
+    assert "alerte" not in fw.resume(18, [18, 19], "HC")
+
+
 class HA(FauxHA):
     appareil = {"id": "z", "manufacturer": "LiXee", "model": "Lixee ZLinky", "sw_version": "4000-0017"}
 
