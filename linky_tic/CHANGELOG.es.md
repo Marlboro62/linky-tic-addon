@@ -17,6 +17,8 @@
 - **Ningún valor del ZLinky**: si los nombres de las entidades o el topic son incorrectos, la interfaz lo indica («À configurer») en lugar de mostrar «hors ligne» (sin conexión).
 - **Ayuda y contacto** (**Réglages › Aide et contact**): avisar de un problema, proponer una idea o hacer una pregunta.
 - **Historial de MyElectricalData**: la importación de la 2.2.3 está en **Réglages › Données et sauvegardes**.
+- **Linky en modo «historique»**: el trifásico se reconoce automáticamente y la potencia máxima del día se estima a partir de la potencia instantánea.
+- **ZLinky v18**: con tarifas valle/punta o Tempo, el complemento ya no anima a instalar esta versión e indica el bloqueo comunicado a LiXee.
 - **VictoriaMetrics, por hacer una vez**: las sumas eran demasiado altas. Abra **Réglages › Exports › Effacer et tout renvoyer** para corregirlas. El borrado es definitivo: los puntos anteriores al historial del complemento se perderán.
 
 ## 2.2.8

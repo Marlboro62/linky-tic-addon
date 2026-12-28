@@ -1,5 +1,6 @@
 """Réglages facultatifs : date d'arrivée dans le logement et compteur monophasé ou triphasé."""
 import asyncio
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -91,3 +92,42 @@ def test_puissance_convertie_dans_le_service():
         assert s.puissance_kva == 9  # l'option de l'add-on l'emporte
 
     asyncio.run(scenario())
+
+
+@pytest.mark.parametrize(("phase2", "etat", "attendu"), [
+    ("sensor.linky_papa_imax2", "60", True), ("sensor.linky_papa_iinst2", "4", True), ("sensor.linky_papa_iinst2", "0", False),
+    ("sensor.linky_papa_imax2", "unknown", False), ("sensor.linky_papa_imax2", "65535", False), ("sensor.autre_iinst2", "4", False)])
+def test_triphase_detecte_en_mode_historique(phase2, etat, attendu):
+    class Historique(FauxHA):
+        async def etats(self):
+            return [{"entity_id": "sensor.linky_papa_papp", "state": "1500", "attributes": {}},
+                    {"entity_id": "sensor.linky_papa_isousc", "state": "20", "attributes": {"unit_of_measurement": "A"}},
+                    {"entity_id": phase2, "state": etat, "attributes": {}}]
+
+    async def scenario():
+        cfg = Config(entites={"sinsts": "sensor.linky_papa_papp", "pref": "sensor.linky_papa_isousc"})
+        s = svc.Service(cfg, FausseBase(), Historique())
+        await s.lire_etats_initiaux()
+        assert await s.triphase() is attendu
+        assert s.puissance_kva == 12  # 20 A par phase
+
+    asyncio.run(scenario())
+
+
+def test_maximum_du_jour_sans_smaxsn():
+    """Sans SMAXSN, chaque hausse de la puissance instantanée est notée ; le vrai maximum du compteur l'emporte."""
+    t = datetime(2026, 12, 28, 12, 0, tzinfo=UTC)
+
+    async def scenario(smaxsn=None):
+        s = svc.Service(Config(), FausseBase(), FauxHA())
+        if smaxsn is not None:
+            await s._traiter_valeur("smaxsn", smaxsn, t, "")
+        for k, va in enumerate((800, 2500, 1200, "unavailable", 0, 3100)):
+            await s._traiter_valeur("sinsts", va, t + timedelta(minutes=k), "")
+        await s._traiter_valeur("sinsts", 5000, datetime(2026, 12, 28, 23, 1, tzinfo=UTC), "")  # 0 h 01 : ignoré
+        await s._traiter_valeur("sinsts", 700, datetime(2026, 12, 28, 23, 5, tzinfo=UTC), "")  # jour suivant
+        return list(s.base.r.get("smaxsn", {}).values())
+
+    assert asyncio.run(scenario()) == [800, 2500, 3100, 700]
+    assert asyncio.run(scenario("0"))[-4:] == [800, 2500, 3100, 700]
+    assert asyncio.run(scenario("4200")) == [4200]

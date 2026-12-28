@@ -17,6 +17,8 @@
 - **Kein Wert vom ZLinky**: Sind die Entitätsnamen oder das Topic falsch, zeigt die Oberfläche das an („À configurer“) statt „hors ligne“ (offline).
 - **Hilfe und Kontakt** (**Réglages › Aide et contact**): ein Problem melden, eine Idee vorschlagen oder eine Frage stellen.
 - **Verlauf aus MyElectricalData**: Der Import aus 2.2.3 befindet sich unter **Réglages › Données et sauvegardes**.
+- **Linky im Modus „historique“**: Drehstrom wird automatisch erkannt, und die Höchstleistung des Tages wird aus der Momentanleistung geschätzt.
+- **ZLinky v18**: Bei Nebenzeit- und Tempo-Verträgen drängt das Add-on nicht mehr zu dieser Version und weist auf das bei LiXee gemeldete Einfrieren hin.
 - **VictoriaMetrics, einmalig zu tun**: Die Summen waren zu hoch. Öffnen Sie **Réglages › Exports › Effacer et tout renvoyer**, um sie zu korrigieren. Das Löschen ist endgültig: Punkte, die älter als der Verlauf des Add-ons sind, gehen verloren.
 
 ## 2.2.8

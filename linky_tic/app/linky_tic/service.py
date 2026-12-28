@@ -117,6 +117,7 @@ class Service:
         self._panneaux_muets = False
         self._sauts_signales: set[tuple[str, datetime]] = set()
         self._panneaux_etat = "attente"  # lus, aucun, attente (Home Assistant pas encore connecté) ou erreur
+        self._max_instantane: tuple[date | None, float] = (None, 0.0)  # maximum du jour, sans SMAXSN
         self._unite_pref: str | None = None  # unité de PREF dans Home Assistant (kVA, ou A en mode historique)
         self._facteurs: dict[str, float] = {}  # unité des entités : index en Wh → ×0,001, puissance en kVA → ×1000
         self._contenu_cache: tuple[datetime, dict] | None = None  # partagé par l'export MQTT et les notifications
@@ -342,6 +343,10 @@ class Service:
             for phase2 in (re.sub(r"(sinsts|smaxsn)1?$", r"\g<1>2", e), f"{e}_ph_b"):
                 if phase2 != e and valeurs.get(phase2):
                     self.triphase_detecte = True
+        # Mode historique : ni SINSTS2 ni SMAXSN2, mais les intensités de la phase 2 (IINST2, IMAX2)
+        if m := re.fullmatch(r"(.+_)(sinsts1?|papp|smaxsn1?|pmax)", self.cfg.entite("sinsts") or ""):
+            if any(0 < (valeurs.get(m[1] + n) or 0) < 1000 for n in ("iinst2", "imax2", "irms2")):
+                self.triphase_detecte = True
         if self.triphase_detecte and re.search(r"sinsts1$", self.cfg.entite("sinsts") or ""):
             self.noter("Compteur triphasé : entite_sinsts lit la phase 1 seulement. Choisissez l'entité SINSTS (total).")
 
@@ -563,6 +568,22 @@ class Service:
                 await self._couleurs_depuis_texte(g, instant, str(etat))
         elif g == "pref":
             await self._maj_puissance()
+        elif g == "sinsts":
+            await self._maximum_instantane(instant, self.num(g, etat))
+
+    async def _maximum_instantane(self, instant: datetime, va: float | None) -> None:
+        """Sans SMAXSN (mode historique, entité absente ou restée à 0) : maximum du jour suivi sur la puissance
+        instantanée, noté à chaque hausse comme le ferait SMAXSN. Approché : un pic très court peut manquer."""
+        if self.num("smaxsn", (self.instantane.get("smaxsn") or {}).get("etat")):
+            return
+        jour = jour_local(instant)
+        # Les deux premières minutes du jour sont ignorées par `pmax_du_jour`
+        if not va or va <= 0 or instant < bornes_jour(jour)[0] + timedelta(minutes=2):
+            return
+        if self._max_instantane[0] != jour or va > self._max_instantane[1]:
+            self._max_instantane = (jour, va)
+            # Décalé d'un rien : un SMAXSN à 0 reçu au même instant occupe déjà la place
+            await self.base.ajouter_releves("smaxsn", [(instant + timedelta(microseconds=1), va)], "instantanee")
 
     def _noter_tic(self, etat: Any, quand: str | None) -> None:
         if etat in (None, "unknown", "unavailable") or not quand:
@@ -2338,6 +2359,6 @@ class Service:
             "import_en_cours": self.import_en_cours,
             "version": __version__,
             "maj": versions.retard(__version__, self.versions_publiees),
-            "firmware": fw.resume(self.firmware, self.firmwares_publies),
+            "firmware": fw.resume(self.firmware, self.firmwares_publies, self.option),
             "mode_demo": self.cfg.mode_demo,
         }

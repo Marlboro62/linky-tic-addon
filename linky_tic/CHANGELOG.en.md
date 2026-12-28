@@ -17,6 +17,8 @@
 - **No value from the ZLinky**: if the entity names or the topic are wrong, the interface says so (“À configurer”) instead of showing “hors ligne” (offline).
 - **Help and contact** (**Réglages › Aide et contact**): report a problem, suggest an idea or ask a question.
 - **MyElectricalData history**: the import added in 2.2.3 is in **Réglages › Données et sauvegardes**.
+- **Linky in "historique" mode**: three-phase is now detected automatically, and the day's max power is estimated from the instantaneous power.
+- **ZLinky v18**: with off-peak or Tempo contracts, the add-on no longer pushes this version and mentions the freeze reported to LiXee.
 - **VictoriaMetrics, to do once**: sums were too high. Open **Réglages › Exports › Effacer et tout renvoyer** to correct them. Deletion is permanent: points older than the add-on's history will be lost.
 
 ## 2.2.8
