@@ -170,7 +170,7 @@ function firmwareUI() {
   b.dataset.retard = f.derniere ? Math.min(f.retard, 2) : "";
   b.title = `Firmware du ZLinky : v${f.installe}, ${texteFirmware(f)}`;
   b.setAttribute("aria-label", b.title);
-  if (f.retard && !ETAT.lecture_seule && localStorage.getItem("lt-firmware-vu") !== String(f.derniere)) fenetreFirmware();
+  if (f.retard && !f.alerte && !ETAT.lecture_seule && localStorage.getItem("lt-firmware-vu") !== String(f.derniere)) fenetreFirmware();
 }
 const texteFirmware = (f) => (!f.derniere ? "dernière version publiée inconnue" : f.retard ? `la v${f.derniere} est disponible` : "à jour");
 function fenetreFirmware() {
@@ -181,6 +181,8 @@ function fenetreFirmware() {
   $("#fw-aide").textContent = f.retard
     ? "Lisez d'abord les nouveautés. La mise à jour se lance dans Zigbee2MQTT (onglet OTA) ou dans Home Assistant avec ZHA : Linky TIC ne modifie jamais votre ZLinky. Pendant la mise à jour, les relevés peuvent s'interrompre."
     : f.derniere ? "Votre ZLinky est à jour." : "Les versions publiées par LiXee n'ont pas pu être lues.";
+  $("#fw-alerte").hidden = !f.alerte;
+  if (f.alerte) $("#fw-alerte").innerHTML = `⚠️ <b>Défaut signalé en v${f.derniere || f.installe}</b> : en heures creuses ou en Tempo, les valeurs du ZLinky peuvent se figer. ${f.retard ? "Mieux vaut attendre un correctif de LiXee." : "Si cela vous arrive, suivez le signalement."} <a href="${f.alerte}" target="_blank" rel="noopener">Voir le signalement</a>`;
   $("#fw-lien").href = f.page;
   d.showModal();
   if (f.retard) localStorage.setItem("lt-firmware-vu", f.derniere);

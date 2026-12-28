@@ -2,6 +2,11 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.9
+
+- **Linky in "historique" mode**: three-phase is now detected automatically, and the day's max power is estimated from the instantaneous power.
+- **ZLinky v18**: with off-peak or Tempo contracts, the add-on no longer pushes this version and mentions the freeze reported to LiXee.
+
 ## 2.2.8
 
 - **ZLinky version**: after a firmware update, the add-on could still show the old version. It now also reads the Home Assistant "Update" entity.

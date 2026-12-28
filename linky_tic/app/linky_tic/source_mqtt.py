@@ -39,6 +39,8 @@ CLES: dict[str, str] = {
 
 # Valeurs de la phase 2, présentes (et non nulles) seulement sur un compteur triphasé
 PHASE_2 = ("apparent_power_ph_b", "active_power_max_ph_b", "drawn_v_a_max_n1_p2")
+# Mode historique : seules les intensités (A) sont données par phase, et « apparent_power » (PAPP) est déjà le total
+INTENSITE_2 = ("rms_current_ph_b", "rms_current_max_ph_b")
 
 
 def _nombre(v: Any) -> float:
@@ -95,6 +97,8 @@ def lire(charge: bytes | str | Mapping[str, Any]) -> dict[str, str]:
         out.pop("sinsts", None)
         if d.get("total_apparent_power") is not None:
             out["sinsts"] = str(d["total_apparent_power"])
+    elif any(0 < _nombre(d.get(k)) < 1000 for k in INTENSITE_2):
+        out["triphase"] = "1"
     return out
 
 

@@ -2,6 +2,11 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.9
+
+- **Linky en modo «historique»**: el trifásico se reconoce automáticamente y la potencia máxima del día se estima a partir de la potencia instantánea.
+- **ZLinky v18**: con tarifas valle/punta o Tempo, el complemento ya no anima a instalar esta versión e indica el bloqueo comunicado a LiXee.
+
 ## 2.2.8
 
 - **Versión del ZLinky**: tras actualizar el firmware, el complemento podía seguir mostrando la versión anterior. Ahora lee también la entidad de actualización de Home Assistant.
