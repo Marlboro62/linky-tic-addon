@@ -58,6 +58,7 @@ button.version { color: var(--texte); font-family: inherit; text-align: left; cu
 #p-tarif { display: inline-flex; align-items: center; gap: 8px; padding: 6px 15px; } #p-tarif .ic { color: var(--hp); } #p-tarif .ic:has([href="#i-lune"]) { color: var(--hc); }
 /* Charge : puissance instantanée rapportée à la puissance souscrite */
 .jauge { display: inline-grid; gap: 4px; min-width: 122px; padding: 5px 14px 7px; border-radius: 14px; color: var(--doux); } .jauge b { color: var(--texte); }
+.jauge.figee { outline: 1px dashed var(--alerte); }
 .jauge .piste { height: 4px; border-radius: 2px; background: rgba(128,128,128,.3); overflow: hidden; } .jauge .piste i { display: block; height: 100%; width: var(--p, 0); border-radius: 2px; background: var(--c, var(--accent)); }
 .pastille { padding: 4px 12px; border-radius: 999px; background: var(--carte2); border: 1px solid var(--bord); font-size: 13px; }
 .pastille.BLEU { background: #1d4fa8; border-color: var(--bleu-hp); color: #fff; }

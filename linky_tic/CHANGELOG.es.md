@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.11
+
+- **Potencia instantánea bloqueada**: si deja de cambiar mientras los kWh avanzan, el complemento lo indica y aconseja reconfigurar el ZLinky.
+
 ## 2.2.10
 
 - **Potencia máxima del día**: quedaba vacía cuando el contador dejaba fijo un valor antiguo. Ahora también se estima en ese caso.

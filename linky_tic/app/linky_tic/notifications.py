@@ -22,9 +22,11 @@ ALERTES = {
     "mensualite": "Mois en dépassement de la mensualité",
     "puissance": "Puissance proche de la puissance souscrite",
     "tic_hors_ligne": "ZLinky muet (TIC hors ligne)",
+    "puissance_figee": "Puissance instantanée figée",
 }
 DEFAUT = {"rouge_demain": True, "rouge_j2": True, "blanc_demain": False, "pp_demain": True, "ejp_demain": False, "ecowatt": True,
-          "mensualite": True, "puissance": True, "tic_hors_ligne": True}
+          "mensualite": True, "puissance": True, "tic_hors_ligne": True,
+          "puissance_figee": True}
 
 
 JOURS_MIN_MENSUALITE = 7
@@ -122,6 +124,9 @@ def evaluer(cfg: ConfigNotif, c: Mapping[str, Any], aujourdhui: date, maintenant
         depuis = inst.get("tic_derniere") or "?"
         out.append(Alerte(f"tic:{depuis}", "📡 ZLinky muet",
                           f"Aucune valeur du compteur depuis {str(depuis)[:16].replace('T', ' ')} : vérifiez le ZLinky et Zigbee2MQTT."))
+    if a.get("puissance_figee") and (depuis := inst.get("puissance_figee")):
+        out.append(Alerte(f"figee:{depuis}", "📡 Puissance instantanée figée",
+                          "Les index avancent, mais la puissance ne change plus : reconfigurez le ZLinky dans Zigbee2MQTT ou ZHA."))
     return out
 
 
