@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.3.0-beta10
+
+- **Tarifa actual**: escrita completa en la parte superior de la pantalla (« Toutes les heures », « Heures creuses »…) en lugar del código del contador, como «TH..».
+
 ## 2.3.0-beta9
 
 - **Potencia instantánea bloqueada**: si deja de cambiar mientras los kWh avanzan, el complemento lo indica y aconseja reconfigurar el ZLinky.

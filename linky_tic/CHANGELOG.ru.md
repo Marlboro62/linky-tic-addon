@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 **Русский** · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.3.0-beta10
+
+- **Текущий тариф**: вверху экрана пишется полностью (« Toutes les heures », « Heures creuses »…) вместо кода счётчика, например «TH..».
+
 ## 2.3.0-beta9
 
 - **Застывшая мгновенная мощность**: если она не меняется, а кВт·ч растут, дополнение сообщает об этом и советует перенастроить ZLinky.
