@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.12
+
+- **Current tariff**: written out in full at the top of the screen (« Toutes les heures », « Heures creuses »…) instead of the meter code, such as “TH..”.
+
 ## 2.2.11
 
 - **Stuck instantaneous power**: if it stops changing while the kWh keep rising, the add-on reports it and advises reconfiguring the ZLinky.

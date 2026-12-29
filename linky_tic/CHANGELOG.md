@@ -2,6 +2,10 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 2.2.12
+
+- **Tarif en cours** : écrit en toutes lettres en haut de l'écran (« Toutes les heures », « Heures creuses »…) au lieu du code du compteur, comme « TH.. ».
+
 ## 2.2.11
 
 - **Puissance instantanée figée** : si elle ne change plus alors que les kWh avancent, l'add-on le signale et conseille de reconfigurer le ZLinky.
