@@ -17,8 +17,11 @@
 - **Ningún valor del ZLinky**: si los nombres de las entidades o el topic son incorrectos, la interfaz lo indica («À configurer») en lugar de mostrar «hors ligne» (sin conexión).
 - **Ayuda y contacto** (**Réglages › Aide et contact**): avisar de un problema, proponer una idea o hacer una pregunta.
 - **Historial de MyElectricalData**: la importación de la 2.2.3 está en **Réglages › Données et sauvegardes**.
-- **Tarifa actual**: escrita completa en la parte superior de la pantalla (« Toutes les heures », « Heures creuses »…) en lugar del código del contador, como «TH..».
 - **VictoriaMetrics, por hacer una vez**: las sumas eran demasiado altas. Abra **Réglages › Exports › Effacer et tout renvoyer** para corregirlas. El borrado es definitivo: los puntos anteriores al historial del complemento se perderán.
+
+## 2.2.12
+
+- **Tarifa actual**: escrita completa en la parte superior de la pantalla (« Toutes les heures », « Heures creuses »…) en lugar del código del contador, como «TH..».
 
 ## 2.2.11
 
