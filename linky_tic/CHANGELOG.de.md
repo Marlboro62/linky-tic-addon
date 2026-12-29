@@ -2,6 +2,11 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.3.0-beta8
+
+- **Maximale Tagesleistung**: Sie blieb leer, wenn der Zähler einen alten Wert stehen ließ. Sie wird nun auch in diesem Fall geschätzt.
+- **EDF-Import**: Er füllt auch die Lücken der Halbstundenkurve (ZLinky aktualisiert oder neu gestartet), ohne echte Messwerte oder die Tagessumme zu ändern.
+
 ## 2.3.0-beta7
 
 - **Linky im Modus „historique“**: Drehstrom wird automatisch erkannt, und die Höchstleistung des Tages wird aus der Momentanleistung geschätzt.

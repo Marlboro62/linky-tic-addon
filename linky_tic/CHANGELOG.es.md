@@ -2,6 +2,11 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.3.0-beta8
+
+- **Potencia máxima del día**: quedaba vacía cuando el contador dejaba fijo un valor antiguo. Ahora también se estima en ese caso.
+- **Importación EDF**: también rellena los huecos de la curva por media hora (ZLinky actualizado o reiniciado), sin tocar las medidas reales ni el total del día.
+
 ## 2.3.0-beta7
 
 - **Linky en modo «historique»**: el trifásico se reconoce automáticamente y la potencia máxima del día se estima a partir de la potencia instantánea.
