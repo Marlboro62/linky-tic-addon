@@ -225,11 +225,13 @@ def pmax_du_jour(
 
 def points_ccasn(releves: Iterable[Releve]) -> dict[datetime, float]:
     """Courbe de charge du Linky : chaque valeur CCASN publiée à l'instant T est la puissance moyenne (W)
-    de la demi-heure qui se termine à T (T arrondi à la demi-heure la plus proche)."""
+    de la demi-heure qui se termine à T (T arrondi à la demi-heure la plus proche). Un 0 n'efface pas une vraie valeur :
+    le ZLinky en publie un quand il redémarre."""
     out: dict[datetime, float] = {}
     for t, w in releves:
         if w is None or w < 0:
             continue
         fin = tronquer(t + DEMI_HEURE / 2, DEMI_HEURE)
-        out[fin - DEMI_HEURE] = float(w)
+        if w > 0 or fin - DEMI_HEURE not in out:
+            out[fin - DEMI_HEURE] = float(w)
     return out

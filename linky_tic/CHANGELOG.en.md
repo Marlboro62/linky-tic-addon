@@ -2,6 +2,11 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.10
+
+- **Max power of the day**: it stayed empty when the meter left an old value stuck. It is now estimated in that case too.
+- **EDF import**: it also fills the gaps in the half-hourly curve (ZLinky updated or restarted), without changing real readings or the day's total.
+
 ## 2.2.9
 
 - **Linky in "historique" mode**: three-phase is now detected automatically, and the day's max power is estimated from the instantaneous power.

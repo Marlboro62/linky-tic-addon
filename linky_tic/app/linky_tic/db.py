@@ -378,7 +378,7 @@ class Base:
                 INSERT INTO courbe_30min (debut, kwh, w_ccasn, tarif, couleur, cout) VALUES ($1, $2, $3, $4, $5, $6)
                 ON CONFLICT (debut) DO UPDATE SET
                   kwh = COALESCE(EXCLUDED.kwh, courbe_30min.kwh),
-                  w_ccasn = COALESCE(EXCLUDED.w_ccasn, courbe_30min.w_ccasn),
+                  w_ccasn = COALESCE(EXCLUDED.w_ccasn, NULLIF(courbe_30min.w_ccasn, 0)),
                   tarif = EXCLUDED.tarif,
                   couleur = COALESCE(EXCLUDED.couleur, courbe_30min.couleur),
                   cout = COALESCE(EXCLUDED.cout, courbe_30min.cout)

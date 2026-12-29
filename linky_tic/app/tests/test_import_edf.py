@@ -119,3 +119,42 @@ def test_import_complet_dans_le_service(monkeypatch):
     n1 = sum(len(v) for v in s.base.r.values())
     asyncio.run(s.importer_edf(fichiers))
     assert sum(len(v) for v in s.base.r.values()) == n1
+
+
+def test_trou_de_la_courbe_comble(monkeypatch):
+    """ZLinky redémarré : les demi-heures sans CCASN (ou à 0) sont prises dans EDF, les vraies mesures restent."""
+    monkeypatch.setattr(svc, "aujourd_hui", lambda: date(2026, 12, 8))
+    jour = date(2026, 12, 7)
+    minuit = datetime(2026, 12, 7, tzinfo=PARIS).astimezone(UTC)
+    fin = lambda k: minuit + timedelta(minutes=30 * k)
+    fichiers = {"mes-donnees-elec-1-2.zip": archive({"mes-puissances-atteintes-30min-1-2.csv": courbe_csv({jour: 900.0})})}
+
+    async def scenario():
+        s = svc.Service(Config(), FausseBase(), FauxHA())
+        await s.demarrer()
+        s.base.r["ccasn"] = {}
+        # compteur : 500 W à chaque demi-heure, rien pour la 26e, et 0 au redémarrage pour la 27e
+        await s.base.ajouter_releves("ccasn", [(fin(k), 0 if k == 27 else 500) for k in range(1, 49) if k != 26], "temps_reel")
+        monkeypatch.setattr(svc.asyncio, "create_task", lambda coro: coro.close())
+        r = await s.importer_edf(fichiers)
+        await s.recalculer(jour, jour)
+        return s, r
+
+    s, r = asyncio.run(scenario())
+    assert r["trous_combles"] == 1 + 1
+    w = [s.base.dh[fin(k)]["w_ccasn"] for k in range(48)]
+    assert w[25] == w[26] == 900 and set(w[:25] + w[27:]) == {500}
+    assert s.base.j[jour]["total_kwh"] == pytest.approx(11.077, abs=0.01)  # total du jour inchangé
+
+
+def test_ccasn_nulle_contredite_par_les_index():
+    """Mode historique, ou ZLinky redémarré : 0 W alors que l'index a monté n'est pas une mesure."""
+    from linky_tic.moteur import Donnees, calculer
+    from linky_tic.prix import Grille
+
+    minuit = datetime(2026, 12, 7, tzinfo=PARIS).astimezone(UTC)
+    pas = [minuit + timedelta(minutes=30 * k) for k in range(5)]
+    d = Donnees(index={"easf01": list(zip(pas, (10, 10.5, 11, 11, 11)))}, correspondance={"easf01": ("BLEU", "HC")},
+                grille=Grille([]), ccasn=[(pas[1], 0), (pas[2], 950), (pas[2] + timedelta(minutes=1), 0), (pas[3], 0)])
+    dh = calculer(d, date(2026, 12, 7), date(2026, 12, 7)).demi_heures
+    assert [(x.kwh, x.w_ccasn) for x in dh[:3]] == [(0.5, None), (0.5, 950), (0, 0)]

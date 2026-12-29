@@ -31,6 +31,7 @@ from .tarifs import COULEURS, TARIFS, est_heure_creuse_tempo, jour_tempo
 
 # En dessous (kWh par demi-heure, soit 2 W de moyenne), l'index qui monte n'est pas significatif
 SEUIL_KWH_DEMI_HEURE = 0.001
+KWH_CCASN_NULLE = 0.02  # au-delà, une demi-heure à 0 W contredit les index
 
 
 @dataclass
@@ -218,6 +219,8 @@ def calculer(d: Donnees, premier: date, dernier: date) -> Resultat:
             tarif = "HC" if est_heure_creuse_tempo(t) else "HP"
             couleur = couleurs.get(jour_tempo(t), (None, None))[0]
         w = ccasn.get(t)
+        if w == 0 and kwh is not None and kwh > KWH_CCASN_NULLE:
+            w = None  # l'index a monté : ce 0 n'est pas une mesure (ZLinky redémarré, mode historique)
         if kwh is None:
             cout = None
             if w is not None and couleur:

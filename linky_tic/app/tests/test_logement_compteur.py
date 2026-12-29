@@ -130,4 +130,20 @@ def test_maximum_du_jour_sans_smaxsn():
 
     assert asyncio.run(scenario()) == [800, 2500, 3100, 700]
     assert asyncio.run(scenario("0"))[-4:] == [800, 2500, 3100, 700]
-    assert asyncio.run(scenario("4200")) == [4200]
+    assert asyncio.run(scenario("4200")) == [4200, 700]  # le lendemain, SMAXSN pas encore reçu : estimé
+
+
+def test_maximum_du_jour_smaxsn_fige():
+    """Une valeur de SMAXSN restée figée depuis un autre jour ne bloque plus l'estimation (sauf en triphasé)."""
+    t = datetime(2026, 12, 28, 12, 0, tzinfo=UTC)
+
+    async def scenario(age, triphase=False):
+        s = svc.Service(Config(), FausseBase(), FauxHA())
+        s.triphase_detecte = triphase
+        s.instantane["smaxsn"] = {"etat": "4200", "instant": (t - age).isoformat()}
+        await s._traiter_valeur("sinsts", 1800, t, "")
+        return list(s.base.r.get("smaxsn", {}).values())
+
+    assert asyncio.run(scenario(timedelta(days=2))) == [1800]
+    assert asyncio.run(scenario(timedelta(hours=2))) == []
+    assert asyncio.run(scenario(timedelta(days=2), triphase=True)) == []

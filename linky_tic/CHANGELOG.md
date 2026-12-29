@@ -2,6 +2,11 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 2.2.10
+
+- **Puissance max du jour** : elle restait vide quand le compteur laissait une ancienne valeur figée. Elle est maintenant estimée dans ce cas aussi.
+- **Import EDF** : il comble aussi les trous de la courbe à la demi-heure (ZLinky mis à jour ou redémarré), sans toucher aux vraies mesures ni au total du jour.
+
 ## 2.2.9
 
 - **Linky en mode historique** : le triphasé est reconnu tout seul, et la puissance max du jour est estimée d'après la puissance instantanée.
