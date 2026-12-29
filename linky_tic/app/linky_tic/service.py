@@ -56,6 +56,8 @@ log = logging.getLogger(__name__)
 ORIGINE_STATISTIQUES = datetime(2015, 1, 1, tzinfo=UTC)
 RETENTION_HISTORIQUE = timedelta(days=30)  # le recorder garde 10 jours par défaut : on demande large
 CYCLE = 300  # secondes
+# Puissance instantanée figée : rien n'a bougé pendant cette durée, malgré au moins cette consommation
+FIGEE_DUREE, FIGEE_KWH = timedelta(hours=3), 1.0
 NOMS_COULEURS = {"BLEU": "bleu", "BLANC": "blanc", "ROUGE": "rouge"}
 
 
@@ -109,6 +111,7 @@ class Service:
         self._panneaux_muets = False
         self._sauts_signales: set[tuple[str, datetime]] = set()
         self._panneaux_etat = "attente"  # lus, aucun, attente (Home Assistant pas encore connecté) ou erreur
+        self._repere_puissance: tuple[str | None, datetime, dict[str, float]] | None = None  # changement de SINSTS, index d'alors
         self._max_instantane: tuple[date | None, float] = (None, 0.0)  # maximum du jour, sans SMAXSN
         self._unite_pref: str | None = None  # unité de PREF dans Home Assistant (kVA, ou A en mode historique)
         self._facteurs: dict[str, float] = {}  # unité des entités : index en Wh → ×0,001, puissance en kVA → ×1000
@@ -538,6 +541,23 @@ class Service:
             return False
         return self.derniere_tic is not None and maintenant() - self.derniere_tic <= silence
 
+    def puissance_figee(self) -> str | None:
+        """Date du dernier changement de la puissance instantanée, si elle ne bouge plus alors que les index avancent :
+        le ZLinky n'envoie plus cette valeur (rapports Zigbee perdus). None si tout va bien ou si le doute subsiste."""
+        sinsts = self.instantane.get("sinsts") or {}
+        kwh = {g: v for g in ("east", *self.correspondance) if (v := self.num(g, (self.instantane.get(g) or {}).get("etat"))) is not None}
+        if self.cfg.mode_demo or self.num("sinsts", sinsts.get("etat")) is None:
+            self._repere_puissance = None
+            return None
+        quand, r = sinsts.get("instant"), self._repere_puissance
+        if r is None or r[0] != quand:
+            self._repere_puissance = (quand, maintenant(), kwh)
+            return None
+        # EAST est le total des index : l'un ou l'autre suffit, et un index apparu depuis le repère ne compte pas
+        hausse = {g: v - r[2][g] for g, v in kwh.items() if g in r[2]}
+        consomme = max(hausse.pop("east", 0.0), sum(hausse.values()))
+        return quand if maintenant() - r[1] >= FIGEE_DUREE and consomme >= FIGEE_KWH else None
+
     async def _couleurs_depuis_texte(self, g: str, instant: datetime, valeur: str) -> None:
         if pres_du_changement_de_jour(instant):
             return  # 5 h 50 – 6 h 10 : le compteur a peut-être déjà basculé sur le jour Tempo suivant
@@ -608,6 +628,7 @@ class Service:
         await self.recalculer(aujourd_hui(), aujourd_hui())
 
     async def cycle(self) -> None:
+        self.puissance_figee()  # suivi régulier, même si personne ne regarde l'interface
         try:  # couleurs des derniers jours : vote majoritaire, une valeur périmée isolée ne l'emporte pas
             await self.reconstruire_couleurs(aujourd_hui() - timedelta(days=2))
         except Exception:  # noqa: BLE001
@@ -1236,7 +1257,7 @@ class Service:
             "instantane": {k: inst.get(k) for k in ("puissance_souscrite_kva", "sinsts_va", "ltarf", "tarif_en_cours", "ngtf",
                                                     "couleur_jour", "couleur_demain", "couleur_demain_source", "smaxsn_va",
                                                     "ccasn_w", "index", "east", "tic_en_ligne", "tic_derniere",
-                                                    "taux_charge", "eait", "rouge_annonce")},
+                                                    "taux_charge", "eait", "rouge_annonce", "puissance_figee")},
             "consommation/aujourdhui": message_jour_ou_vide(par_jour.get(auj)),
             "consommation/hier": message_jour_ou_vide(par_jour.get(auj - timedelta(days=1))),
             "consommation/semaine": {"debut": lundi, **mq.resume_jours(entre(lundi, auj))},
@@ -2010,6 +2031,7 @@ class Service:
             "configure": self.cfg.configure,
             "source_etat": self.source_etat,
             "tic_en_ligne": self.tic_en_ligne(),
+            "puissance_figee": self.puissance_figee(),
             "tic_derniere": (maintenant() if self.cfg.mode_demo else self.derniere_tic).isoformat() if (self.derniere_tic or self.cfg.mode_demo) else None,
             "import_en_cours": self.import_en_cours,
             "version": __version__,
