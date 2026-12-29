@@ -17,9 +17,12 @@
 - **Aucune valeur du ZLinky** : si les noms des entités ou le topic sont faux, l'interface le dit (« À configurer »), au lieu d'afficher « hors ligne ».
 - **Aide et contact** (**Réglages**) : signaler un problème, proposer une idée ou poser une question.
 - **Historique MyElectricalData** : l'import de la 2.2.3 est dans **Réglages › Données et sauvegardes**.
+- **VictoriaMetrics, à faire une fois** : les sommes étaient trop élevées. Ouvrez **Réglages › Exports › Effacer et tout renvoyer** pour les corriger. L'effacement est définitif : les points plus anciens que l'historique de l'add-on seront perdus.
+
+## 2.2.10
+
 - **Puissance max du jour** : elle restait vide quand le compteur laissait une ancienne valeur figée. Elle est maintenant estimée dans ce cas aussi.
 - **Import EDF** : il comble aussi les trous de la courbe à la demi-heure (ZLinky mis à jour ou redémarré), sans toucher aux vraies mesures ni au total du jour.
-- **VictoriaMetrics, à faire une fois** : les sommes étaient trop élevées. Ouvrez **Réglages › Exports › Effacer et tout renvoyer** pour les corriger. L'effacement est définitif : les points plus anciens que l'historique de l'add-on seront perdus.
 
 ## 2.2.9
 
