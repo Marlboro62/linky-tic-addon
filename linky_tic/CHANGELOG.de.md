@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.3.0-beta9
+
+- **Eingefrorene Momentanleistung**: Ändert sie sich nicht mehr, obwohl die kWh weiterlaufen, meldet das Add-on dies und rät, den ZLinky neu zu konfigurieren.
+
 ## 2.3.0-beta8
 
 - **Maximale Tagesleistung**: Sie blieb leer, wenn der Zähler einen alten Wert stehen ließ. Sie wird nun auch in diesem Fall geschätzt.

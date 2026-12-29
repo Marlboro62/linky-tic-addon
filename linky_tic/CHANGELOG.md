@@ -2,6 +2,10 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 2.3.0-beta9
+
+- **Puissance instantanée figée** : si elle ne change plus alors que les kWh avancent, l'add-on le signale et conseille de reconfigurer le ZLinky.
+
 ## 2.3.0-beta8
 
 - **Puissance max du jour** : elle restait vide quand le compteur laissait une ancienne valeur figée. Elle est maintenant estimée dans ce cas aussi.

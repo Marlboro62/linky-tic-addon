@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.3.0-beta9
+
+- **Stuck instantaneous power**: if it stops changing while the kWh keep rising, the add-on reports it and advises reconfiguring the ZLinky.
+
 ## 2.3.0-beta8
 
 - **Max power of the day**: it stayed empty when the meter left an old value stuck. It is now estimated in that case too.
