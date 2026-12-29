@@ -17,6 +17,7 @@
 - **Kein Wert vom ZLinky**: Sind die Entitätsnamen oder das Topic falsch, zeigt die Oberfläche das an („À configurer“) statt „hors ligne“ (offline).
 - **Hilfe und Kontakt** (**Réglages › Aide et contact**): ein Problem melden, eine Idee vorschlagen oder eine Frage stellen.
 - **Verlauf aus MyElectricalData**: Der Import aus 2.2.3 befindet sich unter **Réglages › Données et sauvegardes**.
+- **Eingefrorene Momentanleistung**: Ändert sie sich nicht mehr, obwohl die kWh weiterlaufen, meldet das Add-on dies und rät, den ZLinky neu zu konfigurieren.
 - **VictoriaMetrics, einmalig zu tun**: Die Summen waren zu hoch. Öffnen Sie **Réglages › Exports › Effacer et tout renvoyer**, um sie zu korrigieren. Das Löschen ist endgültig: Punkte, die älter als der Verlauf des Add-ons sind, gehen verloren.
 
 ## 2.2.10

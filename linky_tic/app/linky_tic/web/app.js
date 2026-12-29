@@ -169,8 +169,13 @@ function entete() {
   firmwareUI();
   jauge.title = part === null ? "Puissance instantanée" : `${nf(part, 0)} % de la puissance souscrite (${nf(kva, Number.isInteger(kva) ? 0 : 1)} kVA)`;
   jauge.style.setProperty("--p", `${Math.min(100, part || 0)}%`);
+  const fige = texteFigee();
+  jauge.classList.toggle("figee", !!fige);
+  if (fige) jauge.title = fige;
   jauge.style.setProperty("--c", part < 60 ? "var(--accent)" : part < 85 ? "var(--alerte)" : "var(--erreur)");
 }
+// Puissance qui ne bouge plus alors que les index avancent : les rapports Zigbee du ZLinky sont perdus
+const texteFigee = () => ETAT?.puissance_figee ? `Puissance figée depuis le ${new Date(ETAT.puissance_figee).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })} : reconfigurez le ZLinky dans Zigbee2MQTT ou ZHA` : "";
 // Firmware du ZLinky : pastille, et fenêtre une seule fois par nouvelle version (elle se rouvre en cliquant la pastille)
 function firmwareUI() {
   const f = ETAT.firmware, b = $("#m-firmware");
@@ -212,6 +217,7 @@ async function alertes() {
   if ((s.enedis?.donnees?.services || []).some((x) => x.statut === "down")) R.push("Un service Enedis est en panne");
   if (ETAT && !ETAT.lecture_seule) {
     if (ETAT.tic_en_ligne === false) E.push(ETAT.tic_probleme ? `ZLinky : ${PROBLEME_TIC[ETAT.tic_probleme][0]}` : "TIC hors ligne");
+    if (texteFigee()) E.push("Puissance instantanée figée");
     for (const d of (await api("api/sauvegardes").catch(() => ({}))).destinations || []) if (d.erreur) S.push(`Sauvegarde en échec : ${d.nom || d.type}`);
     for (const [t, c] of Object.entries(await api("api/exports").catch(() => ({})))) if (c?.probleme) X.push(`Export ${EXPORTS[t]} : ${c.probleme}`);
     const mq = await api("api/mqtt").catch(() => ({}));
@@ -240,6 +246,7 @@ function bandeauAccueil() {
   const va = ETAT.sinsts_va, kva = ETAT.puissance_souscrite_kva, part = va != null && kva ? (va / (kva * 1000)) * 100 : null;
   $("#an-val").textContent = nf(va, 0);
   $("#an-txt").textContent = part === null ? "—" : `${nf(part, 0)} % de vos ${nf(kva, Number.isInteger(kva) ? 0 : 1)} kVA`;
+  if (texteFigee()) $("#an-txt").textContent = `⚠️ ${texteFigee()}`;
   $("#anneau").style.setProperty("--p", Math.min(100, part || 0));
   $("#anneau").style.setProperty("--c", part < 60 ? "var(--accent)" : part < 85 ? "var(--alerte)" : "var(--erreur)");
 }
@@ -1121,7 +1128,7 @@ async function analysePuissance() {
       <p class="note">Le ZLinky donne la puissance maximale de chaque phase, pas celle des trois ensemble. Les maximums ci-dessous sont ceux d'une seule phase : ne les comparez pas à la puissance souscrite. Vos kWh et vos coûts, eux, comptent bien les trois phases.</p>`;
     return;
   }
-  if (!a) { el.innerHTML = `<h2>⚡ Puissance souscrite</h2><p class="note">Pas encore assez de jours, ou puissance souscrite inconnue.</p>`; return; }
+  if (!a) { el.innerHTML = `<h2>⚡ Puissance souscrite</h2><p class="note">${texteFigee() ? `⚠️ <b>${texteFigee()}</b>. Sans ses variations, la puissance max ne peut pas être estimée.` : "Pas encore assez de jours, ou puissance souscrite inconnue."}</p>`; return; }
   const tuile = (l, v, s, c = "") => `<div class="tuile ${c}"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
   const ecart = (v, autre) => v == null ? "" : ` (${v > 0 ? "+" : ""}${eur(v)} par an à ${autre} kVA)`;
   el.innerHTML = `<h2>⚡ Puissance souscrite : ${a.kva} kVA</h2>
@@ -1554,7 +1561,7 @@ async function etat() {
     ...(e.firmware ? [ligne("Firmware du ZLinky", `v${e.firmware.installe} (${texteFirmware(e.firmware)})`)] : []),
     ligne("Dernière valeur reçue", e.tic_derniere ? new Date(e.tic_derniere).toLocaleString("fr-FR") : "—"),
     ligne("PRM", e.prm ? esc(texteprm(e.prm)) + boutonPrm() : null), ligne("Option (NGTF)", e.ngtf), ligne("Tarif en cours (LTARF)", e.ltarf),
-    ligne("Puissance souscrite", `${nf(e.puissance_souscrite_kva, 0)} kVA`), ligne("Puissance instantanée", `${nf(e.sinsts_va, 0)} VA`),
+    ligne("Puissance souscrite", `${nf(e.puissance_souscrite_kva, 0)} kVA`), ligne("Puissance instantanée", `${nf(e.sinsts_va, 0)} VA${texteFigee() ? `<br>⚠️ <b>${texteFigee()}</b>` : ""}`),
     ligne("Puissance max du jour", `${nf(e.smaxsn_va, 0)} VA`), ligne("Dernier point de courbe", `${nf(e.ccasn_w, 0)} W`),
     ligne("Index total (EAST)", `${nf(e.east, 3)} kWh`),
     ...Object.entries(e.index || {}).map(([k, v]) => ligne(k.toUpperCase(), `${nf(v, 3)} kWh`)),
