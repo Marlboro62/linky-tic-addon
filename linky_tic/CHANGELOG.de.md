@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.12
+
+- **Aktueller Tarif**: oben auf dem Bildschirm ausgeschrieben (« Toutes les heures », « Heures creuses »…) statt als Zählercode wie „TH..“.
+
 ## 2.2.11
 
 - **Eingefrorene Momentanleistung**: Ändert sie sich nicht mehr, obwohl die kWh weiterlaufen, meldet das Add-on dies und rät, den ZLinky neu zu konfigurieren.

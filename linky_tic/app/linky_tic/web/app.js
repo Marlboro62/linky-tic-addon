@@ -123,6 +123,18 @@ async function chargerEtat() {
 // De minuit à 6 h, le jour Tempo de la veille continue : « aujourd'hui » et « demain » seraient trompeurs
 const nuitTempo = () => !horsTempo() && new Date().getHours() < 6;
 const icone = (n) => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+// Tarif en cours en clair : le compteur envoie des codes (« TH.. », « HP.. », « HCJB »), surtout en mode historique
+const TARIFS = { TH: { long: "Toutes les heures", court: "Base", detail: "option Base, même prix toute la journée" }, HC: { long: "Heures creuses", court: "HC" }, HP: { long: "Heures pleines", court: "HP" },
+  HN: { long: "Heures normales", court: "HN", detail: "heures normales (EJP)" }, PM: { long: "Pointe mobile", court: "Pointe", detail: "pointe mobile (EJP)" } };
+function libelleTarif() {
+  const b = (ETAT.ltarf || "").trim().toUpperCase();
+  if (!b) return null;
+  if (ETAT.tarif_en_cours && !horsTempo()) return TARIFS[ETAT.tarif_en_cours.tarif];
+  if (/^TH\b|^BASE$|TOUTES? (LES )?HEURES/.test(b)) return TARIFS.TH;
+  if (/^HN\b|NORMALE/.test(b)) return TARIFS.HN;
+  if (/^PM\b|POINTE MOBILE/.test(b)) return TARIFS.PM;
+  return /\bHC\b|CREUSE/.test(b) ? TARIFS.HC : /\bHP\b|PLEINE/.test(b) ? TARIFS.HP : null;
+}
 function entete() {
   const T = !horsTempo(), jour = T ? ETAT.couleur_jour : null, demain = T ? ETAT.couleur_demain : null, rte = ETAT.couleur_demain_source === "rte";
   const tic = $("#p-tic");
@@ -145,10 +157,11 @@ function entete() {
     pr.textContent = `${ra.dans === 1 ? "Demain" : cap(jourFr(ra.jour, { weekday: "short", day: "numeric" }))} : rouge annoncé`;
     pr.title = "RTE a signalé ce jour comme jour de pointe (PP), donc jour rouge Tempo. La couleur officielle est publiée la veille.";
   }
-  const tc = ETAT.tarif_en_cours, brut = (ETAT.ltarf || "").trim(), creuse = tc ? tc.tarif === "HC" : /\bHC\b|CREUSE/i.test(brut);
+  const brut = (ETAT.ltarf || "").trim(), tarif = libelleTarif(), creuse = tarif?.court === "HC";
   $("#p-tarif").innerHTML = !brut ? "—" : icone(ETAT.option === "BASE" ? "eclair" : creuse ? "lune" : "soleil")
-    + (tc && T ? `<span>${tc.tarif}</span>` : `<span>${esc(brut)}</span>`);
-  $("#p-tarif").title = creuse ? "Heures creuses" : "Tarif en cours";
+    + (tarif ? `<span class="long">${tarif.long}</span><span class="court">${tarif.court}</span>` : `<span>${esc(brut)}</span>`);
+  $("#p-tarif").classList.toggle("serre", T);  // à côté de la capsule Tempo, la place manque sur un écran étroit
+  $("#p-tarif").title = `Tarif en cours${tarif ? ` : ${tarif.detail || tarif.long.toLowerCase()}` : ""}`;
   const va = ETAT.sinsts_va, kva = ETAT.puissance_souscrite_kva, part = va != null && kva ? (va / (kva * 1000)) * 100 : null, jauge = $("#p-sinsts");
   $("#p-va").textContent = `${nf(va, 0)} VA`;
   // Version : verte à jour, orange une version de retard, rouge à partir de deux ; neutre tant que GitHub n'a pas répondu
@@ -1433,7 +1446,7 @@ async function etat() {
     ligne("TIC (ZLinky)", e.tic_en_ligne ? "✅ en ligne" : `⚠️ <b>hors ligne</b>${e.tic_derniere ? ` depuis le ${new Date(e.tic_derniere).toLocaleString("fr-FR")}` : ""}`),
     ...(e.firmware ? [ligne("Firmware du ZLinky", `v${e.firmware.installe} (${texteFirmware(e.firmware)})`)] : []),
     ligne("Dernière valeur reçue", e.tic_derniere ? new Date(e.tic_derniere).toLocaleString("fr-FR") : "—"),
-    ligne("PRM", e.prm ? esc(texteprm(e.prm)) + boutonPrm() : null), ligne("Option (NGTF)", e.ngtf), ligne("Tarif en cours (LTARF)", e.ltarf),
+    ligne("PRM", e.prm ? esc(texteprm(e.prm)) + boutonPrm() : null), ligne("Option (NGTF)", e.ngtf), ligne("Tarif en cours (LTARF)", e.ltarf ? `${libelleTarif() ? `${libelleTarif().long} · ` : ""}${esc(e.ltarf.trim())}` : null),
     ligne("Puissance souscrite", `${nf(e.puissance_souscrite_kva, 0)} kVA`), ligne("Puissance instantanée", `${nf(e.sinsts_va, 0)} VA${texteFigee() ? `<br>⚠️ <b>${texteFigee()}</b>` : ""}`),
     ligne("Puissance max du jour", `${nf(e.smaxsn_va, 0)} VA`), ligne("Dernier point de courbe", `${nf(e.ccasn_w, 0)} W`),
     ligne("Index total (EAST)", `${nf(e.east, 3)} kWh`),
