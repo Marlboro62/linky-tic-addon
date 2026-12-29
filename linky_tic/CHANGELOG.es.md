@@ -17,6 +17,8 @@
 - **Ningún valor del ZLinky**: si los nombres de las entidades o el topic son incorrectos, la interfaz lo indica («À configurer») en lugar de mostrar «hors ligne» (sin conexión).
 - **Ayuda y contacto** (**Réglages › Aide et contact**): avisar de un problema, proponer una idea o hacer una pregunta.
 - **Historial de MyElectricalData**: la importación de la 2.2.3 está en **Réglages › Données et sauvegardes**.
+- **Potencia máxima del día**: quedaba vacía cuando el contador dejaba fijo un valor antiguo. Ahora también se estima en ese caso.
+- **Importación EDF**: también rellena los huecos de la curva por media hora (ZLinky actualizado o reiniciado), sin tocar las medidas reales ni el total del día.
 - **VictoriaMetrics, por hacer una vez**: las sumas eran demasiado altas. Abra **Réglages › Exports › Effacer et tout renvoyer** para corregirlas. El borrado es definitivo: los puntos anteriores al historial del complemento se perderán.
 
 ## 2.2.9
