@@ -24,7 +24,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, time, timedelta
 
-from .decoupage import DEMI_HEURE, Releve, bornes_jour
+from .decoupage import DEMI_HEURE, Releve, bornes_jour, points_ccasn as courbe_compteur
 from .tarifs import COULEURS, PARIS, est_heure_creuse_tempo, jour_tempo
 
 # Colonnes du fichier d'index, dans l'ordre
@@ -314,6 +314,14 @@ def releves_index_journaliers(
 def points_ccasn(courbe: Mapping[datetime, float], limite: datetime | None) -> list[Releve]:
     """Points de la courbe de charge, publiés comme CCASN à la fin de chaque demi-heure."""
     return sorted((d + DEMI_HEURE, w) for d, w in courbe.items() if limite is None or d + DEMI_HEURE <= limite)
+
+
+def trous_ccasn(courbe: Mapping[datetime, float], reels: Iterable[Releve], debut: datetime) -> list[Releve]:
+    """Demi-heures d'après `debut` que le compteur n'a pas données (ZLinky muet ou redémarré, qui publie alors 0).
+
+    Décalées d'un rien : un 0 reçu pile à la demi-heure occupe déjà la place."""
+    connues = courbe_compteur(reels)
+    return sorted((d + DEMI_HEURE + timedelta(microseconds=1), w) for d, w in courbe.items() if w > 0 and d + DEMI_HEURE > debut and not connues.get(d))
 
 
 def bilan_couleurs(couleurs: Mapping[date, str]) -> dict[str, int]:

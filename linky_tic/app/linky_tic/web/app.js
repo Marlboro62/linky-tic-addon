@@ -1479,6 +1479,7 @@ $("#edf-importer").onclick = async () => {
       <div><span>Relevés créés</span><span>${r.releves.toLocaleString("fr-FR")}</span></div>
       <div><span>Raccord au ZLinky</span><span>${r.raccord ? new Date(r.raccord).toLocaleString("fr-FR") : "aucun relevé ZLinky"}</span></div>
       <div><span>Demi-heures écartées</span><span>${r.ecartees.apres_releves_reels} après le raccord, ${r.ecartees.sans_couleur} sans couleur</span></div>
+      ${r.trous_combles ? `<div><span>Trous de la courbe comblés</span><span>${r.trous_combles} demi-heures</span></div>` : ""}
     </div><p><button class="secondaire" id="edf-controle">Contrôler avec ma-conso-quotidienne</button> <span class="note" id="edf-controle-msg"></span></p>`;
     $("#edf-controle").onclick = async () => {
       const k = await api("api/import/edf/controle");

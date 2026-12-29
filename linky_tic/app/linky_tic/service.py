@@ -502,11 +502,15 @@ class Service:
             await self._maximum_instantane(instant, self.num(g, etat))
 
     async def _maximum_instantane(self, instant: datetime, va: float | None) -> None:
-        """Sans SMAXSN (mode historique, entité absente ou restée à 0) : maximum du jour suivi sur la puissance
-        instantanée, noté à chaque hausse comme le ferait SMAXSN. Approché : un pic très court peut manquer."""
-        if self.num("smaxsn", (self.instantane.get("smaxsn") or {}).get("etat")):
-            return
+        """Sans SMAXSN reçu ce jour (mode historique, entité absente, à 0 ou figée) : maximum suivi sur la puissance
+        instantanée, noté à chaque hausse comme le ferait SMAXSN. Approché : un pic très court peut manquer. Un vrai
+        SMAXSN qui arrive ensuite est au moins aussi haut : il l'emporte."""
         jour = jour_local(instant)
+        recu = self.instantane.get("smaxsn") or {}
+        if self.num("smaxsn", recu.get("etat")) and (
+                self.triphase_detecte  # SMAXSN d'une phase, SINSTS du total : ne pas mélanger les deux
+                or recu.get("instant") and jour_local(datetime.fromisoformat(recu["instant"])) == jour):
+            return
         # Les deux premières minutes du jour sont ignorées par `pmax_du_jour`
         if not va or va <= 0 or instant < bornes_jour(jour)[0] + timedelta(minutes=2):
             return
@@ -652,7 +656,12 @@ class Service:
         for cle in cles:
             n += await self.base.ajouter_releves(cle, journaliers.get(cle, []) + series.get(cle, []), "edf")
         premier_ccasn = await self.base.premier_releve("ccasn", sauf_source="edf")
-        n += await self.base.ajouter_releves("ccasn", import_edf.points_ccasn(d.courbe, premier_ccasn[0] if premier_ccasn else None), "edf")
+        points = import_edf.points_ccasn(d.courbe, premier_ccasn[0] if premier_ccasn else None)
+        trous = []
+        if premier_ccasn and d.courbe:  # après le premier relevé du compteur : seulement les demi-heures sans valeur
+            reels = await self.base.releves("ccasn", premier_ccasn[0], max(d.courbe) + timedelta(hours=1))
+            trous = import_edf.trous_ccasn(d.courbe, reels, premier_ccasn[0])
+        n += await self.base.ajouter_releves("ccasn", points + trous, "edf")
         for j, c in (couleurs.items() if self.tempo else ()):
             await self.base.noter_couleur(j, c, "edf")
         tous = sorted(set(d.index) | set(jours_courbe))
@@ -661,7 +670,7 @@ class Service:
             "courbe": [jours_courbe[0], jours_courbe[-1]] if jours_courbe else None,
             "jours_index_seuls": len([j for j in d.index if j < avant]),
             "index": [min(d.index), max(d.index)] if d.index else None,
-            "couleurs": import_edf.bilan_couleurs(couleurs), "ecartees": ecartees,
+            "couleurs": import_edf.bilan_couleurs(couleurs), "ecartees": ecartees, "trous_combles": len(trous),
             "raccord": min((r[0] for r in premiers.values() if r), default=None),
         }
         self.noter(f"Historique EDF importé : {n} relevés, courbe {len(d.courbe)} demi-heures, "
