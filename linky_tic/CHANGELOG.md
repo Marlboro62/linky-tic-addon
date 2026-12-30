@@ -17,6 +17,7 @@
 - **Aucune valeur du ZLinky** : si les noms des entités ou le topic sont faux, l'interface le dit (« À configurer »), au lieu d'afficher « hors ligne ».
 - **Aide et contact** (**Réglages**) : signaler un problème, proposer une idée ou poser une question.
 - **Historique MyElectricalData** : l'import de la 2.2.3 est dans **Réglages › Données et sauvegardes**.
+- **Linky en mode historique** : la puissance max du jour est maintenant lissée sur environ 2 minutes, comme dans le compteur. Elle devient proche de celle d'Enedis ; avant, un pic bref la gonflait. Les jours déjà enregistrés ne changent pas.
 - **VictoriaMetrics, à faire une fois** : les sommes étaient trop élevées. Ouvrez **Réglages › Exports › Effacer et tout renvoyer** pour les corriger. L'effacement est définitif : les points plus anciens que l'historique de l'add-on seront perdus.
 
 ## 2.2.12
