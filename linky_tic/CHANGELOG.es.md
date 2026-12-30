@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.13
+
+- **Linky en modo histórico**: la potencia máxima del día se suaviza ahora durante unos 2 minutos, como en el contador. Se acerca así a la de Enedis; antes, un pico breve la inflaba. Los días ya registrados no cambian.
+
 ## 2.2.12
 
 - **Tarifa actual**: escrita completa en la parte superior de la pantalla (« Toutes les heures », « Heures creuses »…) en lugar del código del contador, como «TH..».

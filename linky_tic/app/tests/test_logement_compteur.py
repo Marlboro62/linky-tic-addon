@@ -115,22 +115,43 @@ def test_triphase_detecte_en_mode_historique(phase2, etat, attendu):
 
 
 def test_maximum_du_jour_sans_smaxsn():
-    """Sans SMAXSN, chaque hausse de la puissance instantanée est notée ; le vrai maximum du compteur l'emporte."""
+    """Sans SMAXSN, chaque hausse de la puissance lissée est notée ; le vrai maximum du compteur l'emporte."""
     t = datetime(2026, 12, 28, 12, 0, tzinfo=UTC)
 
     async def scenario(smaxsn=None):
         s = svc.Service(Config(), FausseBase(), FauxHA())
         if smaxsn is not None:
             await s._traiter_valeur("smaxsn", smaxsn, t, "")
-        for k, va in enumerate((800, 2500, 1200, "unavailable", 0, 3100)):
-            await s._traiter_valeur("sinsts", va, t + timedelta(minutes=k), "")
+        for k, va in enumerate((800, 2500, 1200, "unavailable", 3100)):
+            await s._traiter_valeur("sinsts", va, t + timedelta(hours=k), "")
+        await s._traiter_valeur("sinsts", "unavailable", datetime(2026, 12, 28, 23, 0, tzinfo=UTC), "")
         await s._traiter_valeur("sinsts", 5000, datetime(2026, 12, 28, 23, 1, tzinfo=UTC), "")  # 0 h 01 : ignoré
+        await s._traiter_valeur("sinsts", "unavailable", datetime(2026, 12, 28, 23, 2, tzinfo=UTC), "")
         await s._traiter_valeur("sinsts", 700, datetime(2026, 12, 28, 23, 5, tzinfo=UTC), "")  # jour suivant
         return list(s.base.r.get("smaxsn", {}).values())
 
     assert asyncio.run(scenario()) == [800, 2500, 3100, 700]
     assert asyncio.run(scenario("0"))[-4:] == [800, 2500, 3100, 700]
     assert asyncio.run(scenario("4200")) == [4200, 700]  # le lendemain, SMAXSN pas encore reçu : estimé
+
+
+def test_maximum_du_jour_lisse_comme_enedis():
+    """Un pic bref est amorti comme dans le compteur (Enedis : 5,93 kVA pour 8,19 kVA instantanés) ; un long compte en entier."""
+    t = datetime(2026, 12, 29, 18, 0, tzinfo=UTC)
+
+    async def scenario(duree, pas=None):
+        s = svc.Service(Config(), FausseBase(), FauxHA())
+        await s._traiter_valeur("sinsts", 1800, t, "")
+        pic = t + timedelta(minutes=57)
+        for k in range(0, duree, pas or duree):
+            await s._traiter_valeur("sinsts", 8190, pic + timedelta(seconds=k), "")
+        await s._traiter_valeur("sinsts", 4000, pic + timedelta(seconds=duree), "")
+        return max(s.base.r["smaxsn"].values())
+
+    assert asyncio.run(scenario(5)) < 2500
+    assert 5800 <= asyncio.run(scenario(87)) <= 6000
+    assert asyncio.run(scenario(87, pas=1)) == asyncio.run(scenario(87))  # valeurs répétées ou non : même résultat
+    assert asyncio.run(scenario(1800)) == 8190
 
 
 def test_maximum_du_jour_smaxsn_fige():
