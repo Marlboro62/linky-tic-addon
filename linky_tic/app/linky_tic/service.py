@@ -68,6 +68,7 @@ NOMS_COULEURS = {"BLEU": "bleu", "BLANC": "blanc", "ROUGE": "rouge"}
 
 DECOUVERTE_RAPPEL = timedelta(hours=1)  # découverte MQTT republiée au moins à ce rythme, même inchangée
 DELAI_RETRAIT_MQTT = 3  # secondes
+FILTRE_COMPTEUR = 0.008  # part de la nouvelle valeur, chaque seconde, dans la puissance lissée par le Linky
 TIC_SILENCE = nt.TIC_SILENCE
 
 
@@ -121,6 +122,8 @@ class Service:
         self._panneaux_etat = "attente"  # lus, aucun, attente (Home Assistant pas encore connecté) ou erreur
         self._repere_puissance: tuple[str | None, datetime, dict[str, float]] | None = None  # changement de SINSTS, index d'alors
         self._max_instantane: tuple[date | None, float] = (None, 0.0)  # maximum du jour, sans SMAXSN
+        # Puissance lissée comme dans le compteur : instant et valeur de la dernière puissance reçue, carré lissé
+        self._filtre: tuple[datetime, float, float] | None = None
         self._unite_pref: str | None = None  # unité de PREF dans Home Assistant (kVA, ou A en mode historique)
         self._facteurs: dict[str, float] = {}  # unité des entités : index en Wh → ×0,001, puissance en kVA → ×1000
         self._contenu_cache: tuple[datetime, dict] | None = None  # partagé par l'export MQTT et les notifications
@@ -576,8 +579,9 @@ class Service:
 
     async def _maximum_instantane(self, instant: datetime, va: float | None) -> None:
         """Sans SMAXSN reçu ce jour (mode historique, entité absente, à 0 ou figée) : maximum suivi sur la puissance
-        instantanée, noté à chaque hausse comme le ferait SMAXSN. Approché : un pic très court peut manquer. Un vrai
-        SMAXSN qui arrive ensuite est au moins aussi haut : il l'emporte."""
+        instantanée lissée comme dans le compteur, noté à chaque hausse. Approché : le ZLinky n'envoie pas une valeur
+        par seconde."""
+        va = self._lisser(instant, va)
         jour = jour_local(instant)
         recu = self.instantane.get("smaxsn") or {}
         if self.num("smaxsn", recu.get("etat")) and (
@@ -591,6 +595,22 @@ class Service:
             self._max_instantane = (jour, va)
             # Décalé d'un rien : un SMAXSN à 0 reçu au même instant occupe déjà la place
             await self.base.ajouter_releves("smaxsn", [(instant + timedelta(microseconds=1), va)], "instantanee")
+
+    def _lisser(self, instant: datetime, va: float | None) -> float | None:
+        """Puissance (VA, à la dizaine) en sortie du filtre qui sert au compteur pour SMAXSN et pour la coupure.
+
+        Enedis-NOI-CPT_54E : chaque seconde, Y = B × S² + (1 − B) × Y, avec B = 0,008. Un pic bref compte donc peu.
+        La dernière valeur reçue est supposée tenir jusqu'à la suivante ; après une absence, le filtre repart à zéro."""
+        if va is None:
+            self._filtre = None
+            return None
+        carre = va * va
+        if self._filtre:
+            avant, tenue, y = self._filtre
+            reste = (1 - FILTRE_COMPTEUR) ** max(0.0, (instant - avant).total_seconds())
+            carre = tenue * tenue + (y - tenue * tenue) * reste
+        self._filtre = (instant, va, carre)
+        return round(carre ** 0.5, -1)
 
     def _noter_tic(self, etat: Any, quand: str | None) -> None:
         if etat in (None, "unknown", "unavailable") or not quand:

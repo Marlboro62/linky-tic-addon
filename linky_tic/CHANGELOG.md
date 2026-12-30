@@ -2,6 +2,10 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 2.3.0-beta11
+
+- **Linky en mode historique** : la puissance max du jour est maintenant lissée sur environ 2 minutes, comme dans le compteur. Elle devient proche de celle d'Enedis ; avant, un pic bref la gonflait. Les jours déjà enregistrés ne changent pas.
+
 ## 2.3.0-beta10
 
 - **Tarif en cours** : écrit en toutes lettres en haut de l'écran (« Toutes les heures », « Heures creuses »…) au lieu du code du compteur, comme « TH.. ».
