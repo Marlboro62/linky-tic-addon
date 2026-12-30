@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.13
+
+- **Linky in historical mode**: the day's maximum power is now smoothed over about 2 minutes, as the meter does. It is now close to the Enedis figure; before, a brief peak inflated it. Days already recorded do not change.
+
 ## 2.2.12
 
 - **Current tariff**: written out in full at the top of the screen (« Toutes les heures », « Heures creuses »…) instead of the meter code, such as “TH..”.

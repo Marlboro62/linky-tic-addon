@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.2.13
+
+- **Linky im historischen Modus**: Die maximale Tagesleistung wird jetzt wie im Zähler über etwa 2 Minuten geglättet. Sie liegt nun nahe am Wert von Enedis; vorher trieb eine kurze Spitze sie hoch. Bereits gespeicherte Tage ändern sich nicht.
+
 ## 2.2.12
 
 - **Aktueller Tarif**: oben auf dem Bildschirm ausgeschrieben (« Toutes les heures », « Heures creuses »…) statt als Zählercode wie „TH..“.
