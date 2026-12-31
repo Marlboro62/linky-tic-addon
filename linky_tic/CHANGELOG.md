@@ -19,6 +19,10 @@
 - **Historique MyElectricalData** : l'import de la 2.2.3 est dans **Réglages › Données et sauvegardes**.
 - **VictoriaMetrics, à faire une fois** : les sommes étaient trop élevées. Ouvrez **Réglages › Exports › Effacer et tout renvoyer** pour les corriger. L'effacement est définitif : les points plus anciens que l'historique de l'add-on seront perdus.
 
+## 2.2.14
+
+- **Zigbee2MQTT, deux installations de Linky TIC** : si elles lisaient le ZLinky sur le même broker MQTT, elles se coupaient l'une l'autre et des mesures manquaient. Chacune a maintenant son propre nom de connexion.
+
 ## 2.2.13
 
 - **Linky en mode historique** : la puissance max du jour est maintenant lissée sur environ 2 minutes, comme dans le compteur. Elle devient proche de celle d'Enedis ; avant, un pic bref la gonflait. Les jours déjà enregistrés ne changent pas.

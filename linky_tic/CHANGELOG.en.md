@@ -19,6 +19,10 @@
 - **MyElectricalData history**: the import added in 2.2.3 is in **Réglages › Données et sauvegardes**.
 - **VictoriaMetrics, to do once**: sums were too high. Open **Réglages › Exports › Effacer et tout renvoyer** to correct them. Deletion is permanent: points older than the add-on's history will be lost.
 
+## 2.2.14
+
+- **Zigbee2MQTT, two Linky TIC installations**: if both read the ZLinky from the same MQTT broker, they kept disconnecting each other and readings were lost. Each one now has its own connection name.
+
 ## 2.2.13
 
 - **Linky in historical mode**: the day's maximum power is now smoothed over about 2 minutes, as the meter does. It is now close to the Enedis figure; before, a brief peak inflated it. Days already recorded do not change.

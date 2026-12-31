@@ -19,6 +19,10 @@
 - **Verlauf aus MyElectricalData**: Der Import aus 2.2.3 befindet sich unter **Réglages › Données et sauvegardes**.
 - **VictoriaMetrics, einmalig zu tun**: Die Summen waren zu hoch. Öffnen Sie **Réglages › Exports › Effacer et tout renvoyer**, um sie zu korrigieren. Das Löschen ist endgültig: Punkte, die älter als der Verlauf des Add-ons sind, gehen verloren.
 
+## 2.2.14
+
+- **Zigbee2MQTT, zwei Linky-TIC-Installationen**: Lasen beide den ZLinky über denselben MQTT-Broker, trennten sie sich gegenseitig und Messwerte fehlten. Jede hat jetzt ihren eigenen Verbindungsnamen.
+
 ## 2.2.13
 
 - **Linky im historischen Modus**: Die maximale Tagesleistung wird jetzt wie im Zähler über etwa 2 Minuten geglättet. Sie liegt nun nahe am Wert von Enedis; vorher trieb eine kurze Spitze sie hoch. Bereits gespeicherte Tage ändern sich nicht.
