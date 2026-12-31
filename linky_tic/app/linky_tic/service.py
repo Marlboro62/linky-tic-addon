@@ -43,7 +43,7 @@ from . import sauvegarde as sv
 from .masque import Masque
 from . import versions
 from .catalogue_offres import valider
-from .format_carte import attributs_jour, construire_attributs
+from .format_carte import attributs_jour, construire_attributs, periodes_en_cours
 from .mensuel import abonnement_du, ajouter_mois, bilan_mois, bilan_periode, contrat_du
 from .moteur import DemiHeure, Donnees, Jour, calculer
 from .offres import Catalogue, catalogue_valide
@@ -2274,6 +2274,11 @@ class Service:
                 r["cout_hp"], r["couleur"], r["source_couleur"], r["pmax_va"], r["pmax_heure"], r["complet"],
             )
         return out
+
+    async def periodes_en_cours(self) -> dict[str, Any]:
+        """Semaine, mois et année en cours, pour les tuiles de l'accueil."""
+        auj = aujourd_hui()
+        return periodes_en_cours(await self.jours_modele(date(auj.year - 2, 1, 1), auj), auj)
 
     async def attributs_carte(self) -> tuple[float, dict[str, Any]]:
         auj = aujourd_hui()

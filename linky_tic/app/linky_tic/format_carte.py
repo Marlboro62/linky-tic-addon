@@ -210,6 +210,32 @@ def construire_attributs(
     return hier_kwh, attributs
 
 
+def periodes_en_cours(jours: Mapping[date, Jour], aujourd_hui: date) -> dict[str, Any]:
+    """Semaine, mois et année du calendrier pour l'accueil, journée en cours comprise. Les attributs de la carte, eux,
+    s'arrêtent au dernier jour complet : le 1er du mois, ils montrent encore le mois d'avant.
+    Évolutions : jours terminés seulement, None tant qu'il n'y en a pas."""
+    auj, hier = aujourd_hui, aujourd_hui - timedelta(days=1)
+    lundi, mois, an = auj - timedelta(days=auj.weekday()), auj.replace(day=1), date(auj.year, 1, 1)
+    fin_prec = mois - timedelta(days=1)
+    mois_prec = fin_prec.replace(day=1)
+    hc = sum(jr.hc or 0 for j, jr in jours.items() if an <= j <= auj)
+    hp = sum(jr.hp or 0 for j, jr in jours.items() if an <= j <= auj)
+    return {
+        "semaine_kwh": _somme(jours, lundi, auj),
+        "semaine_derniere_kwh": _somme(jours, lundi - timedelta(days=7), lundi - timedelta(days=1)),
+        "mois_kwh": _somme(jours, mois, auj),
+        "mois_cout": round(sum(jr.cout or 0 for j, jr in jours.items() if mois <= j <= auj), 2),
+        "mois_evolution": evolution(_somme(jours, mois, hier), _somme(jours, meme_jour_an_dernier(mois), meme_jour_an_dernier(hier)))
+        if hier >= mois else None,
+        "mois_dernier_kwh": _somme(jours, mois_prec, fin_prec),
+        "mois_dernier_evolution": evolution(
+            _somme(jours, mois_prec, fin_prec), _somme(jours, meme_jour_an_dernier(mois_prec), meme_jour_an_dernier(fin_prec))),
+        "annee": auj.year,
+        "annee_kwh": _somme(jours, an, auj),
+        "annee_part_hp": round(hp / (hc + hp) * 100, 1) if hc + hp > 0 else None,
+    }
+
+
 def attributs_jour(r: Mapping[str, Any], prm: str) -> dict[str, Any]:
     """Attributs du capteur de la journée en cours (mêmes noms que l'entité MQTT « Consommation aujourd'hui »)."""
     def arrondi(cle: str, n: int) -> float | None:
@@ -233,4 +259,4 @@ def attributs_jour(r: Mapping[str, Any], prm: str) -> dict[str, Any]:
     }
 
 
-__all__ = ["attributs_jour", "construire_attributs", "courbes", "evolution", "jour_tempo"]
+__all__ = ["attributs_jour", "construire_attributs", "courbes", "evolution", "jour_tempo", "periodes_en_cours"]

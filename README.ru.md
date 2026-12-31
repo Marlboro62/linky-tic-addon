@@ -210,7 +210,7 @@
 ```yaml
 services:
   linky-tic:
-    image: ghcr.io/marlboro62/amd64-linky-tic:3.0.0  # 64-битный Raspberry Pi: aarch64-linky-tic
+    image: ghcr.io/marlboro62/amd64-linky-tic:3.0.1  # 64-битный Raspberry Pi: aarch64-linky-tic
     container_name: linky-tic
     restart: unless-stopped  # обязательно: Linky TIC перезапускается после изменения настроек
     ports:

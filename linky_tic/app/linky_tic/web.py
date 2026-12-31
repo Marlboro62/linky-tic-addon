@@ -221,7 +221,8 @@ def application(service: Service) -> web.Application:
 
     async def capteur_carte(req: web.Request) -> web.Response:
         e, a = await service.attributs_carte()
-        return repondre({"entite": service.nom_capteur, "etat": e, "attributs": a})
+        return repondre({"entite": service.nom_capteur, "etat": e, "attributs": a,
+                         "periodes": await service.periodes_en_cours()})
 
     async def prix(req: web.Request) -> web.Response:
         lignes = await service.base.lignes_prix()

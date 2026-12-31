@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 3.0.1
+
+- **Inicio**: el 1 de enero, « Mois en cours » (mes en curso) y « Année 2027 » (año en curso) aún mostraban los totales de diciembre y de 2026. Estas casillas, como « Semaine en cours » (semana en curso), siguen ahora el calendario e incluyen el día de hoy. Tus datos eran correctos y el sensor de la tarjeta no cambia.
+
 ## 3.0.0
 
 **Nuevos menús, consumo por aparato, etiqueta energética, producción solar detallada.** Incluye las betas 2.2.0. Sus ajustes, su base de datos y sus sensores no cambian.

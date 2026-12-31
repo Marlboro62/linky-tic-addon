@@ -2,6 +2,10 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 3.0.1
+
+- **Accueil** : le 1er janvier, « Mois en cours » et « Année 2027 » montraient encore les totaux de décembre et de 2026. Ces tuiles, comme « Semaine en cours », suivent maintenant le calendrier et comptent la journée en cours. Vos données étaient justes, et le capteur de la carte ne change pas.
+
 ## 3.0.0
 
 **Nouveaux menus, consommation par appareil, étiquette énergie, production solaire détaillée.** Reprend les bêtas 2.2.0. Vos réglages, votre base et vos capteurs ne changent pas.

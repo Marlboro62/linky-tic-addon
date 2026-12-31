@@ -276,7 +276,7 @@ function spark(vals, couleur) {
 
 async function accueil() {
   const [capteur, jours] = await Promise.all([api("api/capteur"), api(`api/jours?direct=1&debut=${iso(new Date(Date.now() - 30 * 864e5))}`)]);
-  const a = capteur.attributs;
+  const a = capteur.attributs, P = capteur.periodes;  // a : jusqu'à la veille (carte) ; P : calendrier, aujourd'hui compris
   const pts = (...l) => l.filter(Boolean).join(" · ");
   const evo = (v, txt) => (v ? `<span class="${v > 0 ? "hausse" : "baisse"}">${v > 0 ? "+" : ""}${nf(v, 1)} %</span> ${txt}` : "");
   // Hier au calendrier, même incomplet ; sans aucune mesure hier, le dernier jour complet, annoncé comme tel
@@ -286,7 +286,6 @@ async function accueil() {
   const nomHier = mesure || !hier ? "Hier" : "Dernier jour complet";
   const tuile = (ic, l, v, u, s, sp) => `<div class="tuile"><div class="l" data-ic="${ic}">${l}</div><div class="v">${v}<small>${u}</small></div><div class="s">${s || ""}</div>${sp || ""}</div>`;
   const pleins = jours.filter((j) => j.complet).map((j) => j.total_kwh), sp = (n) => spark(pleins.slice(-n), "var(--accent)");
-  const moisCout = jours.filter((j) => j.jour >= iso(new Date()).slice(0, 8) + "01").reduce((s, j) => s + (j.cout || 0), 0);
   // Journée en cours, recalculée à la demande (au plus une fois par minute)
   const auj = jours.find((j) => j.jour === iso(new Date()));
   const tc = ETAT?.tarif_en_cours, B = ETAT?.option === "BASE";
@@ -299,10 +298,10 @@ async function accueil() {
     tuile("📅", hier ? `${nomHier} · ${jourFr(hier.jour, { weekday: "long" })}` : "Hier", nf(hier?.total_kwh, 2), "kWh",
       pts(eur(hier?.cout), hier?.complet === false ? "⚠️ journée incomplète" : hier?.jour === a.yesterdayDate ? evo(a.yesterday_evolution, "vs la veille") : ""), sp(14)),
     ETAT?.option === "BASE" ? "" : tuile("🌗", "HC / HP hier", `${nf(hier?.hc_kwh, 1)} / ${nf(hier?.hp_kwh, 1)}`, "kWh", hier?.couleur ? `Jour <span class="t-${hier.couleur.toLowerCase()}">${LIB[hier.couleur]}</span>` : ""),
-    tuile("📆", "Semaine en cours", nf(a.current_week, 1), "kWh", `${nf(a.last_week, 1)} kWh la semaine dernière`, sp(7)),
-    tuile("🗓️", "Mois en cours", nf(a.current_month, 1), "kWh", pts(eur(moisCout), evo(a.current_month_evolution, "sur un an")), sp(30)),
-    tuile("⏪", "Mois dernier", nf(a.last_month, 0), "kWh", evo(a.monthly_evolution, "sur un an")),
-    tuile("📈", `Année ${new Date().getFullYear()}`, nf(a.current_year, 0), "kWh", ETAT?.option === "BASE" ? "" : `Part HP : ${a.peak_offpeak_percent >= 0 ? nf(a.peak_offpeak_percent, 1) + " %" : "—"}`),
+    tuile("📆", "Semaine en cours", nf(P.semaine_kwh, 1), "kWh", `${nf(P.semaine_derniere_kwh, 1)} kWh la semaine dernière`, sp(7)),
+    tuile("🗓️", "Mois en cours", nf(P.mois_kwh, 1), "kWh", pts(eur(P.mois_cout), evo(P.mois_evolution, "sur un an")), sp(30)),
+    tuile("⏪", "Mois dernier", nf(P.mois_dernier_kwh, 0), "kWh", evo(P.mois_dernier_evolution, "sur un an")),
+    tuile("📈", `Année ${P.annee}`, nf(P.annee_kwh, 0), "kWh", ETAT?.option === "BASE" ? "" : `Part HP : ${P.annee_part_hp === null ? "—" : nf(P.annee_part_hp, 1) + " %"}`),
     tuile("🔌", "Puissance max hier", hier?.pmax_va ? nf(hier.pmax_va / 1000, 2) : "—", "kVA", hier?.pmax_va && hier.pmax_heure ? `à ${heureFr(hier.pmax_heure)}` : ""),
   ].join("");
   $("#tuiles").style.setProperty("--colonnes", B ? 4 : 5);

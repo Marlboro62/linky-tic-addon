@@ -3,7 +3,7 @@ from datetime import UTC, date, datetime, timedelta
 import pytest
 
 from linky_tic.historique import etats, etats_avec_restauration, fusionner, instant, releves_historique, releves_statistiques
-from linky_tic.format_carte import construire_attributs, evolution, meme_jour_an_dernier
+from linky_tic.format_carte import construire_attributs, evolution, meme_jour_an_dernier, periodes_en_cours
 from linky_tic.moteur import DemiHeure, Jour
 
 from .outils import paris
@@ -30,6 +30,29 @@ def jours_test():
     # aujourd'hui, incomplet : ignoré
     jours[date(2026, 12, 8)] = Jour(date(2026, 12, 8), total=3.0, hc=3.0, hp=0.0)
     return jours
+
+
+def test_periodes_en_cours_au_changement_de_mois_et_d_annee():
+    """1er janvier : l'accueil montre le nouveau mois et la nouvelle année, pas décembre et l'année écoulée."""
+    jours, j = {}, date(2025, 1, 1)
+    while j <= date(2026, 12, 31):
+        jours[j] = Jour(j, total=10.0, hc=4.0, hp=6.0, cout=2.0, complet=True)
+        j += timedelta(days=1)
+    auj = date(2027, 1, 1)  # vendredi
+    jours[auj] = Jour(auj, total=0.5, hc=0.5, hp=0.0, cout=0.1)
+    p = periodes_en_cours(jours, auj)
+    assert (p["annee"], p["annee_kwh"], p["annee_part_hp"]) == (2027, 0.5, 0.0)
+    assert (p["mois_kwh"], p["mois_cout"], p["mois_evolution"]) == (0.5, 0.1, None)
+    assert (p["mois_dernier_kwh"], p["mois_dernier_evolution"]) == (310.0, 0.0)
+    assert (p["semaine_kwh"], p["semaine_derniere_kwh"]) == (40.5, 70.0)
+    lundi = date(2027, 1, 4)  # la semaine repart le lundi
+    jours |= {lundi - timedelta(days=k): Jour(lundi - timedelta(days=k), total=20.0, complet=True) for k in (1, 2, 3)}
+    p = periodes_en_cours(jours, lundi)
+    assert (p["semaine_kwh"], p["semaine_derniere_kwh"], p["mois_kwh"], p["mois_evolution"]) == (0.0, 100.0, 60.0, 100.0)
+    vide = periodes_en_cours({}, auj)  # première installation
+    assert vide["mois_kwh"] == 0 and vide["annee_part_hp"] is None
+    # Le capteur de la carte ne change pas : il s'arrête toujours à la veille
+    assert construire_attributs(jours, auj, prm="0")[1]["current_month"] == 310.0
 
 
 def lire_liste(v):

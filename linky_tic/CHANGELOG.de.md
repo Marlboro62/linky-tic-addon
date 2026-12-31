@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 3.0.1
+
+- **Startseite**: Am 1. Januar zeigten « Mois en cours » (laufender Monat) und « Année 2027 » (laufendes Jahr) noch die Summen vom Dezember und von 2026. Diese Kacheln folgen jetzt wie « Semaine en cours » (laufende Woche) dem Kalender und zählen den heutigen Tag mit. Ihre Daten waren richtig, und der Sensor der Karte ändert sich nicht.
+
 ## 3.0.0
 
 **Neue Menüs, Verbrauch je Gerät, Energielabel, detaillierte Solarproduktion.** Enthält die Betas 2.2.0. Ihre Einstellungen, Ihre Datenbank und Ihre Sensoren ändern sich nicht.
