@@ -190,7 +190,9 @@ def test_compteur_des_appareils(monkeypatch):
             assert (await c.get(url + "?quel=x")).status == 400
             r = await (await c.get(url + "?quel=annee")).json()
             an = demain.year
-            assert r["debut"] == f"{an}-01-01" and r["compteur"]["periodes"] == [] and cumulus(r) > total
+            assert r["debut"] == f"{an}-01-01" and r["compteur"]["periodes"] == []
+            if depart.year == an:  # les tout premiers jours de janvier, l'année compte moins que les 5 derniers jours
+                assert cumulus(r) >= total
             assert datetime.fromisoformat(r["compteur"]["prochaine"]) == datetime(an + 1, 1, 1, tzinfo=PARIS)
             avant = s.base.etat["appareils_compteur"]
             heure[0] = datetime(an + 1, 1, 1, 0, 20, tzinfo=PARIS)
