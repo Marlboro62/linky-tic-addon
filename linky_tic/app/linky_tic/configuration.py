@@ -97,7 +97,7 @@ async def tester_mqtt(d: dict[str, Any], anciens: dict[str, Any], delai: float =
     tls = ssl.create_default_context() if src.tls else None
     async with aiomqtt.Client(hostname=src.hote, port=src.port, username=src.utilisateur or None,
                               password=src.mot_de_passe or None, tls_context=tls,
-                              identifier="linky-tic-essai", timeout=10) as c:
+                              identifier=smq.identifiant("essai"), timeout=10) as c:
         await c.subscribe(src.topic)
 
         async def premier():
