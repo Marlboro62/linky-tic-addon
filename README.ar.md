@@ -205,6 +205,20 @@ https://github.com/Marlboro62/linky-tic-addon
 
 **Proxmox (LXC)**: ثبّت Linky TIC في حاوية، بأمر واحد ودون أي سؤال، باستخدام [linky-tic-proxmox](https://github.com/Marlboro62/linky-tic-proxmox/blob/main/README.ar.md). عند فتح الواجهة لأول مرة، يسأل تبويب **Configuration** من أين يُقرأ ZLinky (Zigbee2MQTT أو Home Assistant)؛ وHome Assistant هنا اختياري.
 
+**Synology (DSM)**: يُثبَّت Linky TIC كحزمة على جهاز NAS من Synology. نزّل ملف `.spk` المناسب لجهازك من [صفحة الإصدار 2.2.14](https://github.com/Marlboro62/linky-tic-addon/releases/tag/v2.2.14):
+
+| جهازك | DSM | الملف | ما يجب تثبيته أولًا |
+|---|---|---|---|
+| معالج Intel أو AMD بـ 64 بت | 7.0 و7.1 | `…_dsm7.0-7.1_x86_64.spk` | **Docker** (مركز الحزم) |
+| معالج ARM بـ 64 بت من Realtek أو Marvell، من دون Docker | 7.2 وما بعده | `…_sans-docker_dsm7.2+_arm64.spk` | **Python 3.12** من مصدر [SynoCommunity](https://packages.synocommunity.com/) |
+| معالج Intel أو AMD بـ 64 بت | 7.2 وما بعده | لا توجد حزمة: استخدم ملف `docker-compose.yml` أدناه في **Container Manager › Project** (لم يُختبر) | **Container Manager** |
+
+- في **مركز الحزم**، انقر على **التثبيت اليدوي** واختر الملف. ينبّه DSM إلى أن الحزمة ليست من Synology: هذا طبيعي.
+- افتح Linky TIC من قائمة DSM أو عبر `http://NAS_ADDRESS:8099`: يسأل تبويب **Configuration** من أين يُقرأ ZLinky. وHome Assistant هنا اختياري.
+- التحديث: ثبّت ملف `.spk` الجديد بالطريقة نفسها؛ تبقى البيانات والإعدادات محفوظة. قبل إلغاء التثبيت، نزّل قاعدة البيانات (**Système › État › Sauvegarder la base**).
+- من دون Docker، لا يتوفر إرسال النسخ الاحتياطية إلى مشاركة **NFS**.
+- جُرِّب على DSM 7.1.1 (مع Docker) وDSM 7.4 (من دون Docker).
+
 **Docker (Home Assistant Container)**: من دون Supervisor، لا يستطيع Home Assistant تثبيت الإضافات. شغّل Linky TIC في حاوية خاصة به باستخدام ملف `docker-compose.yml` التالي:
 
 </div>
