@@ -18,12 +18,13 @@ from __future__ import annotations
 
 import asyncio
 import json
-import secrets
 import ssl
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass
 from datetime import date, datetime
 from typing import Any
+
+from .source_mqtt import identifiant
 
 PREFIXE_DEFAUT = "linky_tic"
 PREFIXE_DECOUVERTE = "homeassistant"
@@ -366,7 +367,7 @@ async def publier(cfg: ConfigMqtt, messages: list[tuple[str, str]], conserves: l
     if not tous:
         return 0
     # Identifiant propre à chaque connexion : deux clients du même nom se coupent mutuellement la connexion
-    async with _client(cfg, f"linky-tic-{secrets.token_hex(3)}") as c:
+    async with _client(cfg, identifiant("envoi")) as c:
         for i, (topic, charge, retain) in enumerate(tous):
             qos = max(1, cfg.qos) if i == len(tous) - 1 else cfg.qos
             await c.publish(topic, charge, qos=qos, retain=retain)
@@ -380,7 +381,7 @@ async def lire(cfg: ConfigMqtt, prm: str, silence: float = 1.0, maximum: float =
     boucle = asyncio.get_running_loop()
     debut = boucle.time()
     dernier = [debut]
-    async with _client(cfg, "linky-tic-lecteur") as c:
+    async with _client(cfg, identifiant("lire")) as c:
         await c.subscribe(f"{cfg.prefixe}/{prm or '+'}/#")
         debut_topic = f"{cfg.prefixe}/{prm}/" if prm else f"{cfg.prefixe}/"
 
@@ -410,7 +411,7 @@ async def dernier_etat(cfg: ConfigMqtt, prm: str, delai: float = 1.5) -> dict[st
     """Message « etat » conservé par le broker ; None s'il n'y en a pas. Connexion à part : un broker qui refuse la lecture
     et coupe la connexion n'empêche pas de publier."""
     topic = f"{cfg.prefixe}/{prm or 'inconnu'}/etat"
-    async with _client(cfg, f"linky-tic-{secrets.token_hex(3)}") as c:
+    async with _client(cfg, identifiant("envoi")) as c:
         await c.subscribe(topic)
 
         async def premier() -> dict[str, Any] | None:
@@ -427,6 +428,6 @@ async def dernier_etat(cfg: ConfigMqtt, prm: str, delai: float = 1.5) -> dict[st
 
 
 async def tester(cfg: ConfigMqtt, prm: str) -> str:
-    async with _client(cfg, "linky-tic-test") as c:
+    async with _client(cfg, identifiant("test")) as c:
         await c.publish(f"{cfg.prefixe}/{prm or 'inconnu'}/test", _json({"test": datetime.now().isoformat()}), qos=cfg.qos)
     return f"Connecté à {cfg.hote}:{cfg.port}{' (TLS)' if cfg.tls else ''} : publication autorisée"
