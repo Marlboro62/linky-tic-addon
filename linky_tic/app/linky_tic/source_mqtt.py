@@ -8,12 +8,20 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import secrets
 import ssl
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
 log = logging.getLogger(__name__)
+
+
+def identifiant(role: str) -> str:
+    """Nom de connexion au broker, unique : deux connexions du même nom se coupent l'une l'autre (deux Linky TIC sur le
+    même broker, par exemple l'add-on et un NAS). 23 caractères au plus, la limite que tous les brokers acceptent."""
+    return f"linky-tic-{role}-{secrets.token_hex(3)}"
+
 
 # Clé Zigbee2MQTT (convertisseur LiXee ZLinky, mode standard) → grandeur TIC
 CLES: dict[str, str] = {
@@ -107,13 +115,14 @@ async def ecouter(src: SourceMqtt, rappel: Callable[[dict[str, str]], Awaitable[
     """Abonnement au topic du ZLinky, avec reconnexion automatique ; `rappel` reçoit les valeurs de chaque message."""
     import aiomqtt  # importé ici : l'add-on démarre même sans la bibliothèque
 
+    nom = identifiant("zlinky")  # gardé aux reconnexions : le broker remplace alors l'ancienne connexion
     attente = 5
     while True:
         try:
             tls = ssl.create_default_context() if src.tls else None
             async with aiomqtt.Client(hostname=src.hote, port=src.port, username=src.utilisateur or None,
                                       password=src.mot_de_passe or None, tls_context=tls,
-                                      identifier="linky-tic-zlinky", timeout=15) as c:
+                                      identifier=nom, timeout=15) as c:
                 await c.subscribe(src.topic)
                 etat(True, None)
                 attente = 5
