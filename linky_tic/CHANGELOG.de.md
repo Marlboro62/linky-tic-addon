@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.3.0-beta12
+
+- **Zigbee2MQTT, zwei Linky-TIC-Installationen**: Lasen beide den ZLinky über denselben MQTT-Broker, trennten sie sich gegenseitig und Messwerte fehlten. Jede hat jetzt ihren eigenen Verbindungsnamen.
+
 ## 2.3.0-beta11
 
 - **Linky im historischen Modus**: Die maximale Tagesleistung wird jetzt wie im Zähler über etwa 2 Minuten geglättet. Sie liegt nun nahe am Wert von Enedis; vorher trieb eine kurze Spitze sie hoch. Bereits gespeicherte Tage ändern sich nicht.

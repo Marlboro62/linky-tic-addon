@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 2.3.0-beta12
+
+- **Zigbee2MQTT, two Linky TIC installations**: if both read the ZLinky from the same MQTT broker, they kept disconnecting each other and readings were lost. Each one now has its own connection name.
+
 ## 2.3.0-beta11
 
 - **Linky in historical mode**: the day's maximum power is now smoothed over about 2 minutes, as the meter does. It is now close to the Enedis figure; before, a brief peak inflated it. Days already recorded do not change.
