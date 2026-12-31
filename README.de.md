@@ -191,6 +191,20 @@ Um Linky TIC ohne ZLinky auszuprobieren oder vorzuführen, mit **einem Jahr fikt
 
 **Proxmox (LXC)**: Linky TIC mit einem Befehl und ohne Rückfragen in einem Container installieren, mit [linky-tic-proxmox](https://github.com/Marlboro62/linky-tic-proxmox/blob/main/README.de.md). Beim ersten Öffnen der Oberfläche fragt der Reiter **Configuration**, wo der ZLinky gelesen wird (Zigbee2MQTT oder Home Assistant); Home Assistant ist dort optional.
 
+**Synology (DSM)**: Linky TIC lässt sich als Paket auf einem Synology-NAS installieren. Die passende `.spk`-Datei von der [Seite der Version 2.2.14](https://github.com/Marlboro62/linky-tic-addon/releases/tag/v2.2.14) herunterladen:
+
+| Ihr NAS | DSM | Datei | Vorher installieren |
+|---|---|---|---|
+| 64-Bit-Prozessor von Intel oder AMD | 7.0 und 7.1 | `…_dsm7.0-7.1_x86_64.spk` | **Docker** (Paket-Zentrum) |
+| 64-Bit-ARM-Prozessor von Realtek oder Marvell, ohne Docker | ab 7.2 | `…_sans-docker_dsm7.2+_arm64.spk` | **Python 3.12** aus der Quelle [SynoCommunity](https://packages.synocommunity.com/) |
+| 64-Bit-Prozessor von Intel oder AMD | ab 7.2 | Kein Paket: die `docker-compose.yml` unten in **Container Manager › Projekt** verwenden (nicht getestet) | **Container Manager** |
+
+- Im **Paket-Zentrum** auf **Manuelle Installation** klicken und die Datei auswählen. DSM warnt, dass das Paket nicht von Synology stammt: Das ist normal.
+- Linky TIC über das DSM-Menü oder unter `http://NAS_ADRESSE:8099` öffnen: Der Reiter **Configuration** fragt, wo der ZLinky gelesen wird. Home Assistant ist dort optional.
+- Update: die neue `.spk`-Datei auf dieselbe Weise installieren; Daten und Einstellungen bleiben erhalten. Vor dem Deinstallieren die Datenbank herunterladen (**Système › État › Sauvegarder la base**).
+- Ohne Docker ist das Senden von Sicherungen an eine **NFS**-Freigabe nicht verfügbar.
+- Ausprobiert mit DSM 7.1.1 (mit Docker) und DSM 7.4 (ohne Docker).
+
 **Docker (Home Assistant Container)**: Ohne Supervisor kann Home Assistant keine Add-ons installieren. Linky TIC in einem eigenen Container starten, mit dieser `docker-compose.yml`:
 
 ```yaml

@@ -191,6 +191,20 @@ Para probar o mostrar Linky TIC sin ZLinky, con **un año de datos ficticios**: 
 
 **Proxmox (LXC)**: instala Linky TIC en un contenedor, con un solo comando y sin preguntas, con [linky-tic-proxmox](https://github.com/Marlboro62/linky-tic-proxmox/blob/main/README.es.md). La primera vez que abras la interfaz, la pestaña **Configuration** pregunta dónde leer el ZLinky (Zigbee2MQTT o Home Assistant); Home Assistant es opcional.
 
+**Synology (DSM)**: Linky TIC se instala como un paquete en un NAS Synology. Descarga el archivo `.spk` de tu NAS en la [página de la versión 2.2.14](https://github.com/Marlboro62/linky-tic-addon/releases/tag/v2.2.14):
+
+| Tu NAS | DSM | Archivo | Instalar antes |
+|---|---|---|---|
+| Procesador Intel o AMD de 64 bits | 7.0 y 7.1 | `…_dsm7.0-7.1_x86_64.spk` | **Docker** (Centro de paquetes) |
+| Procesador ARM de 64 bits Realtek o Marvell, sin Docker | 7.2 y posteriores | `…_sans-docker_dsm7.2+_arm64.spk` | **Python 3.12**, de la fuente [SynoCommunity](https://packages.synocommunity.com/) |
+| Procesador Intel o AMD de 64 bits | 7.2 y posteriores | Sin paquete: usa el `docker-compose.yml` de abajo en **Container Manager › Proyecto** (no probado) | **Container Manager** |
+
+- En el **Centro de paquetes**, haz clic en **Instalación manual** y elige el archivo. DSM avisa de que el paquete no procede de Synology: es normal.
+- Abre Linky TIC desde el menú de DSM o en `http://DIRECCION_DEL_NAS:8099`: la pestaña **Configuration** pregunta dónde leer el ZLinky. Home Assistant es opcional.
+- Actualización: instala el nuevo archivo `.spk` de la misma forma; los datos y los ajustes se conservan. Antes de desinstalar, descarga la base (**Système › État › Sauvegarder la base**).
+- Sin Docker, el envío de copias a un recurso **NFS** no está disponible.
+- Probado con DSM 7.1.1 (con Docker) y DSM 7.4 (sin Docker).
+
 **Docker (Home Assistant Container)**: sin Supervisor, Home Assistant no puede instalar complementos. Ejecuta Linky TIC en su propio contenedor, con este `docker-compose.yml`:
 
 ```yaml
