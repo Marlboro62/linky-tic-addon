@@ -24,6 +24,8 @@ from dataclasses import asdict, dataclass
 from datetime import date, datetime
 from typing import Any
 
+from .source_mqtt import identifiant
+
 PREFIXE_DEFAUT = "linky_tic"
 PREFIXE_DECOUVERTE = "homeassistant"
 
@@ -364,7 +366,7 @@ async def publier(cfg: ConfigMqtt, messages: list[tuple[str, str]], conserves: l
     tous = [(t, ch, True) for t, ch in conserves] + [(t, ch, cfg.retain) for t, ch in messages]
     if not tous:
         return 0
-    async with _client(cfg, "linky-tic") as c:
+    async with _client(cfg, identifiant("envoi")) as c:
         for i, (topic, charge, retain) in enumerate(tous):
             qos = max(1, cfg.qos) if i == len(tous) - 1 else cfg.qos
             await c.publish(topic, charge, qos=qos, retain=retain)
@@ -378,7 +380,7 @@ async def lire(cfg: ConfigMqtt, prm: str, silence: float = 1.0, maximum: float =
     boucle = asyncio.get_running_loop()
     debut = boucle.time()
     dernier = [debut]
-    async with _client(cfg, "linky-tic-lecteur") as c:
+    async with _client(cfg, identifiant("lire")) as c:
         await c.subscribe(f"{cfg.prefixe}/{prm or '+'}/#")
         debut_topic = f"{cfg.prefixe}/{prm}/" if prm else f"{cfg.prefixe}/"
 
@@ -405,6 +407,6 @@ async def lire(cfg: ConfigMqtt, prm: str, silence: float = 1.0, maximum: float =
 
 
 async def tester(cfg: ConfigMqtt, prm: str) -> str:
-    async with _client(cfg, "linky-tic-test") as c:
+    async with _client(cfg, identifiant("test")) as c:
         await c.publish(f"{cfg.prefixe}/{prm or 'inconnu'}/test", _json({"test": datetime.now().isoformat()}), qos=cfg.qos)
     return f"Connecté à {cfg.hote}:{cfg.port}{' (TLS)' if cfg.tls else ''} : publication autorisée"

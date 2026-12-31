@@ -113,3 +113,54 @@ def test_triphase_en_mode_historique():
     v = smq.lire({"apparent_power": 1500, "rms_current_ph_b": 0, "rms_current_max_ph_b": 60, "available_power": 20})
     assert v == {"sinsts": "1500", "pref": "20", "triphase": "1"}
     assert "triphase" not in smq.lire({"apparent_power": 1500, "rms_current_ph_b": 0, "rms_current_max_ph_b": 65535})
+
+
+def test_deux_installations_sur_le_meme_broker(boucle_selecteur):  # noqa: F811
+    """L'add-on et un NAS sur le même broker : avec le même nom de connexion, le broker coupait l'un puis l'autre."""
+    amqtt = pytest.importorskip("amqtt.broker")
+    aiomqtt = pytest.importorskip("aiomqtt")
+    port = port_libre()
+    recus: list[list[dict]] = [[], []]
+    etats: list[list[bool]] = [[], []]
+
+    async def scenario():
+        broker = amqtt.Broker({"listeners": {"default": {"type": "tcp", "bind": f"127.0.0.1:{port}"}},
+                               "plugins": {"amqtt.plugins.authentication.AnonymousAuthPlugin": {"allow_anonymous": True}}})
+        await broker.start()
+        taches = []
+        try:
+            src = smq.SourceMqtt(hote="127.0.0.1", port=port, topic="zigbee2mqtt/Lixee")
+            for i in range(2):
+                async def rappel(v, i=i):
+                    recus[i].append(v)
+
+                taches.append(asyncio.create_task(smq.ecouter(src, rappel, lambda ok, err, i=i: etats[i].append(ok))))
+                for _ in range(50):
+                    if etats[i]:
+                        break
+                    await asyncio.sleep(0.1)
+            async with aiomqtt.Client("127.0.0.1", port, identifier="z2m-essai") as c:
+                await c.publish("zigbee2mqtt/Lixee", json.dumps(MESSAGE), qos=1)
+            for _ in range(20):
+                if all(recus):
+                    break
+                await asyncio.sleep(0.1)
+        finally:
+            for t in taches:
+                t.cancel()
+            await asyncio.gather(*taches, return_exceptions=True)
+            try:
+                await asyncio.wait_for(broker.shutdown(), timeout=5)
+            except (asyncio.TimeoutError, Exception):  # noqa: BLE001
+                pass
+
+    asyncio.run(scenario())
+    assert etats == [[True], [True]]  # aucune coupure
+    assert len(recus[0]) == 1 and len(recus[1]) == 1
+
+
+def test_nom_de_connexion_mqtt():
+    """Différent à chaque fois, et 23 caractères au plus : la limite que tous les brokers acceptent."""
+    for role in ("zlinky", "envoi", "lire", "test", "essai"):
+        noms = {smq.identifiant(role) for _ in range(20)}
+        assert len(noms) == 20 and all(n.startswith(f"linky-tic-{role}-") and len(n) <= 23 for n in noms)
