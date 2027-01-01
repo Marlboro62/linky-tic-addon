@@ -191,7 +191,7 @@
 
 **Proxmox (LXC)**: установите Linky TIC в контейнер одной командой и без вопросов с помощью [linky-tic-proxmox](https://github.com/Marlboro62/linky-tic-proxmox/blob/main/README.ru.md). При первом открытии интерфейса вкладка **Configuration** спросит, откуда читать ZLinky (Zigbee2MQTT или Home Assistant); Home Assistant там необязателен.
 
-**Synology (DSM)**: Linky TIC устанавливается на NAS Synology как пакет. Скачайте файл `.spk` для вашего NAS на [странице версии 3.0.1](https://github.com/Marlboro62/linky-tic-addon/releases/tag/v3.0.1):
+**Synology (DSM)**: Linky TIC устанавливается на NAS Synology как пакет. Скачайте файл `.spk` для вашего NAS на [странице версии 3.0.2](https://github.com/Marlboro62/linky-tic-addon/releases/tag/v3.0.2):
 
 | Ваш NAS | DSM | Файл | Установить заранее |
 |---|---|---|---|

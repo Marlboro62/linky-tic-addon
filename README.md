@@ -189,7 +189,7 @@ Pour essayer ou montrer Linky TIC sans ZLinky, sur **un an de données fictives*
 
 **Proxmox (LXC)** : installez Linky TIC dans un conteneur, en une commande et sans question, avec [linky-tic-proxmox](https://github.com/Marlboro62/linky-tic-proxmox). À la première ouverture de l'interface, l'onglet **Configuration** demande où lire le ZLinky (Zigbee2MQTT ou Home Assistant) ; Home Assistant y est facultatif.
 
-**Synology (DSM)** : Linky TIC s'installe comme un paquet sur un NAS Synology. Téléchargez le fichier `.spk` qui correspond à votre NAS sur la [page de la version 3.0.1](https://github.com/Marlboro62/linky-tic-addon/releases/tag/v3.0.1) :
+**Synology (DSM)** : Linky TIC s'installe comme un paquet sur un NAS Synology. Téléchargez le fichier `.spk` qui correspond à votre NAS sur la [page de la version 3.0.2](https://github.com/Marlboro62/linky-tic-addon/releases/tag/v3.0.2) :
 
 | Votre NAS | DSM | Fichier à prendre | À installer avant |
 |---|---|---|---|

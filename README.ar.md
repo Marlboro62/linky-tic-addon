@@ -210,7 +210,7 @@ https://github.com/Marlboro62/linky-tic-addon
 
 **Proxmox (LXC)**: ثبّت Linky TIC في حاوية، بأمر واحد ودون أي سؤال، باستخدام [linky-tic-proxmox](https://github.com/Marlboro62/linky-tic-proxmox/blob/main/README.ar.md). عند فتح الواجهة لأول مرة، يسأل تبويب **Configuration** من أين يُقرأ ZLinky (Zigbee2MQTT أو Home Assistant)؛ وHome Assistant هنا اختياري.
 
-**Synology (DSM)**: يُثبَّت Linky TIC كحزمة على جهاز NAS من Synology. نزّل ملف `.spk` المناسب لجهازك من [صفحة الإصدار 3.0.1](https://github.com/Marlboro62/linky-tic-addon/releases/tag/v3.0.1):
+**Synology (DSM)**: يُثبَّت Linky TIC كحزمة على جهاز NAS من Synology. نزّل ملف `.spk` المناسب لجهازك من [صفحة الإصدار 3.0.2](https://github.com/Marlboro62/linky-tic-addon/releases/tag/v3.0.2):
 
 | جهازك | DSM | الملف | ما يجب تثبيته أولًا |
 |---|---|---|---|
