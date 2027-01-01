@@ -191,7 +191,7 @@
 
 **Proxmox (LXC)**: установите Linky TIC в контейнер одной командой и без вопросов с помощью [linky-tic-proxmox](https://github.com/Marlboro62/linky-tic-proxmox/blob/main/README.ru.md). При первом открытии интерфейса вкладка **Configuration** спросит, откуда читать ZLinky (Zigbee2MQTT или Home Assistant); Home Assistant там необязателен.
 
-**Synology (DSM)**: Linky TIC устанавливается на NAS Synology как пакет. Скачайте файл `.spk` для вашего NAS на [странице версии 2.2.14](https://github.com/Marlboro62/linky-tic-addon/releases/tag/v2.2.14):
+**Synology (DSM)**: Linky TIC устанавливается на NAS Synology как пакет. Скачайте файл `.spk` для вашего NAS на [странице версии 3.0.1](https://github.com/Marlboro62/linky-tic-addon/releases/tag/v3.0.1):
 
 | Ваш NAS | DSM | Файл | Установить заранее |
 |---|---|---|---|
@@ -201,7 +201,7 @@
 
 - В **Центре пакетов** нажмите **Установка вручную** и выберите файл. DSM предупредит, что пакет не от Synology: это нормально.
 - Откройте Linky TIC из меню DSM или по адресу `http://АДРЕС_NAS:8099`: вкладка **Configuration** спросит, откуда читать ZLinky. Home Assistant там необязателен.
-- Обновление: установите новый файл `.spk` тем же способом; данные и настройки сохраняются. Перед удалением скачайте базу (**Système › État › Sauvegarder la base**).
+- Обновление: установите новый файл `.spk` тем же способом; данные и настройки сохраняются. Перед удалением скачайте базу (**Réglages › Données et sauvegardes › Sauvegarder la base**).
 - Без Docker отправка резервных копий на ресурс **NFS** недоступна.
 - Проверено на DSM 7.1.1 (с Docker) и DSM 7.4 (без Docker).
 

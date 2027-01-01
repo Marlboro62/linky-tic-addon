@@ -191,7 +191,7 @@ To try or show Linky TIC without a ZLinky, on **one year of fictitious data**: a
 
 **Proxmox (LXC)**: install Linky TIC in a container, in one command and with no questions, with [linky-tic-proxmox](https://github.com/Marlboro62/linky-tic-proxmox). The first time you open the interface, the **Configuration** tab asks where to read the ZLinky (Zigbee2MQTT or Home Assistant); Home Assistant is optional there.
 
-**Synology (DSM)**: Linky TIC installs as a package on a Synology NAS. Download the `.spk` file for your NAS from the [version 2.2.14 page](https://github.com/Marlboro62/linky-tic-addon/releases/tag/v2.2.14):
+**Synology (DSM)**: Linky TIC installs as a package on a Synology NAS. Download the `.spk` file for your NAS from the [version 3.0.1 page](https://github.com/Marlboro62/linky-tic-addon/releases/tag/v3.0.1):
 
 | Your NAS | DSM | File to use | Install first |
 |---|---|---|---|
@@ -201,7 +201,7 @@ To try or show Linky TIC without a ZLinky, on **one year of fictitious data**: a
 
 - In **Package Center**, click **Manual Install** and choose the file. DSM warns that the package does not come from Synology: this is expected.
 - Open Linky TIC from the DSM menu, or at `http://NAS_ADDRESS:8099`: the **Configuration** tab asks where to read the ZLinky. Home Assistant is optional there.
-- Update: install the new `.spk` file the same way; data and settings are kept. Before uninstalling, download the database (**Système › État › Sauvegarder la base**).
+- Update: install the new `.spk` file the same way; data and settings are kept. Before uninstalling, download the database (**Réglages › Données et sauvegardes › Sauvegarder la base**).
 - Without Docker, sending backups to an **NFS** share is not available.
 - Tried with DSM 7.1.1 (with Docker) and DSM 7.4 (without Docker).
 

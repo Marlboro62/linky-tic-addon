@@ -210,7 +210,7 @@ https://github.com/Marlboro62/linky-tic-addon
 
 **Proxmox (LXC)**: ثبّت Linky TIC في حاوية، بأمر واحد ودون أي سؤال، باستخدام [linky-tic-proxmox](https://github.com/Marlboro62/linky-tic-proxmox/blob/main/README.ar.md). عند فتح الواجهة لأول مرة، يسأل تبويب **Configuration** من أين يُقرأ ZLinky (Zigbee2MQTT أو Home Assistant)؛ وHome Assistant هنا اختياري.
 
-**Synology (DSM)**: يُثبَّت Linky TIC كحزمة على جهاز NAS من Synology. نزّل ملف `.spk` المناسب لجهازك من [صفحة الإصدار 2.2.14](https://github.com/Marlboro62/linky-tic-addon/releases/tag/v2.2.14):
+**Synology (DSM)**: يُثبَّت Linky TIC كحزمة على جهاز NAS من Synology. نزّل ملف `.spk` المناسب لجهازك من [صفحة الإصدار 3.0.1](https://github.com/Marlboro62/linky-tic-addon/releases/tag/v3.0.1):
 
 | جهازك | DSM | الملف | ما يجب تثبيته أولًا |
 |---|---|---|---|
@@ -220,7 +220,7 @@ https://github.com/Marlboro62/linky-tic-addon
 
 - في **مركز الحزم**، انقر على **التثبيت اليدوي** واختر الملف. ينبّه DSM إلى أن الحزمة ليست من Synology: هذا طبيعي.
 - افتح Linky TIC من قائمة DSM أو عبر `http://NAS_ADDRESS:8099`: يسأل تبويب **Configuration** من أين يُقرأ ZLinky. وHome Assistant هنا اختياري.
-- التحديث: ثبّت ملف `.spk` الجديد بالطريقة نفسها؛ تبقى البيانات والإعدادات محفوظة. قبل إلغاء التثبيت، نزّل قاعدة البيانات (**Système › État › Sauvegarder la base**).
+- التحديث: ثبّت ملف `.spk` الجديد بالطريقة نفسها؛ تبقى البيانات والإعدادات محفوظة. قبل إلغاء التثبيت، نزّل قاعدة البيانات (**Réglages › Données et sauvegardes › Sauvegarder la base**).
 - من دون Docker، لا يتوفر إرسال النسخ الاحتياطية إلى مشاركة **NFS**.
 - جُرِّب على DSM 7.1.1 (مع Docker) وDSM 7.4 (من دون Docker).
 
