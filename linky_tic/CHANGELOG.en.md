@@ -5,6 +5,7 @@
 ## 3.0.2
 
 - **Comparison**: EDF's **Zen Estival** offer is added, with its super off-peak hours (11:00 to 18:00 in summer, 22:00 to 7:00 in winter). The bundled catalogue also includes Vert Électrique Régional, and its Zen Week-End Flex option is corrected.
+- **Comparison, Flex option**: the calculation now follows EDF's hours (peak from 8:00 to 13:00 and 18:00 to 20:00) instead of your meter's off-peak hours. The offer often looked more expensive than it is.
 
 ## 3.0.1
 

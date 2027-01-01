@@ -5,6 +5,7 @@
 ## 3.0.2
 
 - **Comparatif** : l'offre **Zen Estival** d'EDF est ajoutée, avec ses heures super creuses (de 11 h à 18 h l'été, de 22 h à 7 h l'hiver). Le catalogue livré contient aussi Vert Électrique Régional, et l'option Flex de Zen Week-End y est corrigée.
+- **Comparatif, option Flex** : le calcul suit maintenant les horaires d'EDF (heures pleines de 8 h à 13 h et de 18 h à 20 h), au lieu des heures creuses de votre compteur. L'offre paraissait souvent plus chère qu'elle ne l'est.
 
 ## 3.0.1
 

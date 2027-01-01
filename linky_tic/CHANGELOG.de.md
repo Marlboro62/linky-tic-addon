@@ -5,6 +5,7 @@
 ## 3.0.2
 
 - **Vergleich**: Das EDF-Angebot **Zen Estival** ist hinzugekommen, mit seinen besonders günstigen Stunden (11 bis 18 Uhr im Sommer, 22 bis 7 Uhr im Winter). Der mitgelieferte Katalog enthält auch Vert Électrique Régional, und die Flex-Option von Zen Week-End ist darin korrigiert.
+- **Vergleich, Flex-Option**: Die Berechnung folgt jetzt den Zeiten von EDF (Hochtarif von 8 bis 13 Uhr und von 18 bis 20 Uhr) statt den Niedertarifzeiten Ihres Zählers. Das Angebot wirkte oft teurer, als es ist.
 
 ## 3.0.1
 

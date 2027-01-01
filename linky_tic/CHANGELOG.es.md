@@ -5,6 +5,7 @@
 ## 3.0.2
 
 - **Comparador**: se añade la oferta **Zen Estival** de EDF, con sus horas supervalle (de 11 a 18 h en verano, de 22 a 7 h en invierno). El catálogo incluido contiene también Vert Électrique Régional, y la opción Flex de Zen Week-End está corregida.
+- **Comparador, opción Flex**: el cálculo sigue ahora los horarios de EDF (horas punta de 8 a 13 h y de 18 a 20 h) en lugar de las horas valle de tu contador. La oferta parecía a menudo más cara de lo que es.
 
 ## 3.0.1
 

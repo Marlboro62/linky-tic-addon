@@ -115,3 +115,16 @@ def test_super_creuses_zen_estival():
         assert cmp.chiffrer("SUPER_HC", v, ete)[0] == pytest.approx(2 * .1 + 2 * .14 + 4 * .16)
         hiver = cmp.ventiler(demi_heures(date(2026, 11, 1), "BLEU", heures), cmp.lire_plages(plages))
         assert cmp.chiffrer("SUPER_HC", v, hiver)[0] == pytest.approx(2 * .2 + 2 * .21 + 4 * .27)
+
+
+def test_horaires_fixes_de_l_option_flex():
+    """Option Flex : pleines 8 h – 13 h et 18 h – 20 h, week-end compris, quelles que soient les plages HC du compteur."""
+    v = {"flex_normal_hc": .1, "flex_normal_hp": .2, "flex_sobriete_hc": .3, "flex_sobriete_hp": .7, "flex_bonus_hc": .1, "flex_bonus_hp": .2}
+    # 1 kWh dans chacune des heures 7, 8, 12, 13, 17, 18, 19, 20 : 4 en heures pleines, 4 en heures creuses
+    heures = {h: 1000 for h in (7, 8, 12, 13, 17, 18, 19, 20)}
+    for plages in ("22:00-06:00", "01:30-07:30, 12:30-14:30"):
+        for jour in (date(2026, 1, 13), date(2026, 1, 17)):  # mardi, samedi
+            normal = cmp.ventiler(demi_heures(jour, "BLEU", heures), cmp.lire_plages(plages))
+            assert cmp.chiffrer("FLEX", v, normal)[0] == pytest.approx(4 * .1 + 4 * .2)
+        sobriete = cmp.ventiler(demi_heures(date(2026, 1, 13), "ROUGE", heures), cmp.lire_plages(plages))
+        assert cmp.chiffrer("FLEX", v, sobriete)[0] == pytest.approx(4 * .3 + 4 * .7)

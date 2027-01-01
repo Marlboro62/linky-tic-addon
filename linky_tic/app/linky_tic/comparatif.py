@@ -7,7 +7,8 @@ La consommation est d'abord ventilée, demi-heure par demi-heure, en catégories
 - dans les plages d'heures creuses de votre point de livraison (offres HC/HP), ou dans celles de Tempo (22 h – 6 h) ;
 - semaine ou week-end, hiver (novembre à mars) ou été ;
 - couleur Tempo du jour, et heure de pointe EJP (7 h – 1 h) ;
-- plages fixes de Zen Estival (nuit 22 h – 7 h, journée 11 h – 18 h).
+- plages fixes de Zen Estival (nuit 22 h – 7 h, journée 11 h – 18 h) et de l'option Flex
+  (heures pleines 8 h – 13 h et 18 h – 20 h).
 Chaque offre est ensuite chiffrée sur ces catégories. Approximations, signalées offre par offre :
 - EJP, jours de pointe Flex et jours de pointe saisonniers : ce sont des jours mobiles, inconnus pour le passé ;
   ils sont pris égaux aux jours rouges Tempo (même logique : jours de forte tension, 22 par hiver) ;
@@ -30,6 +31,8 @@ MOIS_HIVER = (11, 12, 1, 2, 3)
 # creuses dans l'autre plage, pleines le reste du temps.
 NUIT_SUPER_HC = (time(22), time(7))
 JOURNEE_SUPER_HC = (time(11), time(18))
+# Option Flex de Zen Week-End, conditions de vente EDF : mêmes heures pleines tous les jours
+PLEINES_FLEX = ((time(8), time(13)), (time(18), time(20)))
 
 
 @dataclass(frozen=True)
@@ -41,6 +44,7 @@ class Cle:
     couleur: str | None  # couleur Tempo du jour Tempo
     pointe_ejp: bool  # jour rouge, de 7 h à 1 h
     plage_super_hc: str = ""  # « nuit », « journee » ou "" (heures pleines)
+    hc_flex: bool = False  # hors des heures pleines de l'option Flex
 
 
 @dataclass
@@ -146,6 +150,7 @@ def ventiler(demi_heures: Iterable[Mapping[str, Any]], plages: list[tuple[time, 
             and not (1 <= local.hour < 7),
             plage_super_hc="nuit" if dans_plages(local.time(), [NUIT_SUPER_HC])
             else "journee" if dans_plages(local.time(), [JOURNEE_SUPER_HC]) else "",
+            hc_flex=not dans_plages(local.time(), PLEINES_FLEX),
         )
         c.seaux[cle] = c.seaux.get(cle, 0.0) + float(kwh)
         c.kwh += float(kwh)
@@ -196,7 +201,7 @@ def prix(type_: str, v: Mapping[str, Any], k: Cle) -> float | None:
         return g("ejp_peak") if k.pointe_ejp else g("ejp_normal")
     if type_ == "FLEX":
         categorie = "sobriete" if k.couleur == "ROUGE" else "normal"
-        return g(f"flex_{categorie}_{'hc' if k.hc else 'hp'}")
+        return g(f"flex_{categorie}_{'hc' if k.hc_flex else 'hp'}")
     if type_ == "SUPER_HC":
         saison, super_creuse = ("winter", "nuit") if k.hiver else ("summer", "journee")
         poste = "hp" if not k.plage_super_hc else "hsc" if k.plage_super_hc == super_creuse else "hc"
