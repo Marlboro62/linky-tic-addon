@@ -46,6 +46,7 @@ from .catalogue_offres import valider
 from .format_carte import attributs_jour, construire_attributs, periodes_en_cours
 from .mensuel import abonnement_du, ajouter_mois, bilan_mois, bilan_periode, contrat_du
 from .moteur import DemiHeure, Donnees, Jour, calculer
+from .catalogue_offres import reunir
 from .offres import Catalogue, catalogue_valide
 from .prix import LignePrix
 from . import capteurs as cap
@@ -957,7 +958,7 @@ class Service:
         try:
             async with aiohttp.ClientSession() as s, s.get(self.cfg.url_catalogue, timeout=aiohttp.ClientTimeout(total=60)) as r:
                 r.raise_for_status()
-                cat = json.loads(await r.text())
+                cat = reunir(json.loads(await r.text()))
         except Exception as e:  # noqa: BLE001
             self.noter(f"Catalogue des offres non téléchargé ({e}) : version locale gardée", "warning")
             return "échec"

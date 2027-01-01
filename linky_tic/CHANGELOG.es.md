@@ -2,6 +2,10 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 3.0.2
+
+- **Comparador**: se añade la oferta **Zen Estival** de EDF, con sus horas supervalle (de 11 a 18 h en verano, de 22 a 7 h en invierno). El catálogo incluido contiene también Vert Électrique Régional, y la opción Flex de Zen Week-End está corregida.
+
 ## 3.0.1
 
 - **Inicio**: el 1 de enero, « Mois en cours » (mes en curso) y « Année 2027 » (año en curso) aún mostraban los totales de diciembre y de 2026. Estas casillas, como « Semaine en cours » (semana en curso), siguen ahora el calendario e incluyen el día de hoy. Tus datos eran correctos y el sensor de la tarjeta no cambia.

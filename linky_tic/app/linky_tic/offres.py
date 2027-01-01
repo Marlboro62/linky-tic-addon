@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlencode
 
-from .catalogue_offres import LIBELLES_TYPES, TYPES, assembler, avertissements_fusion, comparer, extraire_json, fusionner, grilles, slug, valider
+from .catalogue_offres import LIBELLES_TYPES, TYPES, assembler, avertissements_fusion, comparer, extraire_json, fusionner, grilles, reunir, slug, valider
 
 log = logging.getLogger(__name__)
 
@@ -29,7 +29,7 @@ SUSPECTS = ("recopie", "champs ignorés", "inversées", "abonnement plus bas", "
 
 
 def catalogue_livre() -> dict:
-    return json.loads((resources.files("linky_tic") / "donnees" / "catalogue.json").read_text(encoding="utf-8"))
+    return reunir(json.loads((resources.files("linky_tic") / "donnees" / "catalogue.json").read_text(encoding="utf-8")))
 
 
 def catalogue_valide(cat: Any) -> bool:
@@ -44,7 +44,7 @@ class Catalogue:
         self.source = "livré avec l'add-on"
         if cache and cache.exists():
             try:
-                c = json.loads(cache.read_text(encoding="utf-8"))
+                c = reunir(json.loads(cache.read_text(encoding="utf-8")))
                 if catalogue_valide(c) and c.get("genere_le", "") > self.base.get("genere_le", ""):
                     self.base, self.source = c, "téléchargé"
             except (ValueError, OSError):
@@ -163,6 +163,7 @@ Je souhaite obtenir les grilles tarifaires actuelles du fournisseur « {nom} »,
 `subscription_price` (abonnement mensuel TTC, €/mois) est obligatoire pour tous les types.
 SEASONAL : uniquement pour un prix qui change avec la saison du calendrier (`summer` = avril à octobre, `winter` = novembre à mars).
 FLEX : option Flex d'EDF, dont la catégorie de chaque jour (Normal, Sobriété, Bonus) est annoncée au jour le jour, comme Tempo : six prix `flex_normal_hc`, `flex_normal_hp`, `flex_sobriete_hc`, `flex_sobriete_hp`, `flex_bonus_hc`, `flex_bonus_hp`. Ne la range pas en SEASONAL.
+SUPER_HC : uniquement pour Zen Estival d'EDF, qui a des heures super creuses (`hsc_…`) en plus des heures creuses et pleines, à horaires fixes : super creuses de 11 h à 18 h en été et de 22 h à 7 h en hiver, creuses dans l'autre de ces deux plages, pleines de 7 h à 11 h et de 18 h à 22 h ; été = avril à octobre, hiver = novembre à mars.
 Une offre qui ne correspond à aucun type (prix dynamique, indexé sur le marché…) : ne pas l'inventer, ajouter un « warning ».
 
 ## Offres déjà connues pour « {nom} »
@@ -180,7 +181,7 @@ Ne retourne QUE ce qui n'est pas déjà connu :
 - Tous les prix TTC, séparateur décimal point, 6 décimales pour les kWh, 2 pour les abonnements.
 - Toutes les puissances proposées (3, 6, 9, 12, 15, 18, 24, 30, 36 kVA, ou autres) ; attention aux paliers de prix et aux cellules fusionnées.
 - Ne retire JAMAIS une puissance déjà connue, même si elle n'est plus proposée à la souscription (« en extinction ») : les clients existants la paient encore. Garde-la avec son prix, et signale-le dans le « warning ».
-- Si une offre a plus de prix que son type n'en prévoit (heures « super creuses », plages supplémentaires…), ne crée pas de champ : signale-le dans un « warning » et indique que l'offre ne correspond à aucun type.
+- Si une offre a plus de prix que son type n'en prévoit (plages supplémentaires, heures « super creuses » à d'autres horaires que ceux de SUPER_HC…), ne crée pas de champ : signale-le dans un « warning » et indique que l'offre ne correspond à aucun type.
 - Ne confonds pas HT et TTC, ni le tarif réglementé avec le tarif du fournisseur ; HP est généralement plus cher que HC.
 - N'invente aucune valeur : une colonne illisible donne un « warning ».
 

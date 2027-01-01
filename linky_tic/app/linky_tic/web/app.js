@@ -779,7 +779,7 @@ $("#f-mensualite").addEventListener("submit", async (ev) => {
 const CHAMPS_PRIX = {
   base_price: "Base", hc_price: "HC", hp_price: "HP", base_price_weekend: "Base WE", hc_price_weekend: "HC WE", hp_price_weekend: "HP WE",
   tempo_blue_hc: "Bleu HC", tempo_blue_hp: "Bleu HP", tempo_white_hc: "Blanc HC", tempo_white_hp: "Blanc HP", tempo_red_hc: "Rouge HC", tempo_red_hp: "Rouge HP",
-  ejp_normal: "Normal", ejp_peak: "Pointe", hc_price_summer: "HC été", hp_price_summer: "HP été", hc_price_winter: "HC hiver", hp_price_winter: "HP hiver",
+  ejp_normal: "Normal", ejp_peak: "Pointe", hsc_price_summer: "Super creuses été", hsc_price_winter: "Super creuses hiver", hc_price_summer: "HC été", hp_price_summer: "HP été", hc_price_winter: "HC hiver", hp_price_winter: "HP hiver",
   peak_day_price: "Jour de pointe",
   flex_normal_hc: "Normal HC", flex_normal_hp: "Normal HP", flex_sobriete_hc: "Sobriété HC", flex_sobriete_hp: "Sobriété HP",
   flex_bonus_hc: "Bonus HC", flex_bonus_hp: "Bonus HP",

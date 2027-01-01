@@ -6,7 +6,8 @@ relevée sur la période (par défaut, les 12 derniers mois), plus l'abonnement 
 La consommation est d'abord ventilée, demi-heure par demi-heure, en catégories :
 - dans les plages d'heures creuses de votre point de livraison (offres HC/HP), ou dans celles de Tempo (22 h – 6 h) ;
 - semaine ou week-end, hiver (novembre à mars) ou été ;
-- couleur Tempo du jour, et heure de pointe EJP (7 h – 1 h).
+- couleur Tempo du jour, et heure de pointe EJP (7 h – 1 h) ;
+- plages fixes de Zen Estival (nuit 22 h – 7 h, journée 11 h – 18 h).
 Chaque offre est ensuite chiffrée sur ces catégories. Approximations, signalées offre par offre :
 - EJP, jours de pointe Flex et jours de pointe saisonniers : ce sont des jours mobiles, inconnus pour le passé ;
   ils sont pris égaux aux jours rouges Tempo (même logique : jours de forte tension, 22 par hiver) ;
@@ -25,6 +26,10 @@ from .catalogue_offres import LIBELLES_TYPES
 from .tarifs import PARIS, est_heure_creuse_tempo
 
 MOIS_HIVER = (11, 12, 1, 2, 3)
+# Zen Estival (type SUPER_HC), conditions de vente EDF : super creuses en journée l'été et la nuit l'hiver,
+# creuses dans l'autre plage, pleines le reste du temps.
+NUIT_SUPER_HC = (time(22), time(7))
+JOURNEE_SUPER_HC = (time(11), time(18))
 
 
 @dataclass(frozen=True)
@@ -35,6 +40,7 @@ class Cle:
     hiver: bool
     couleur: str | None  # couleur Tempo du jour Tempo
     pointe_ejp: bool  # jour rouge, de 7 h à 1 h
+    plage_super_hc: str = ""  # « nuit », « journee » ou "" (heures pleines)
 
 
 @dataclass
@@ -138,6 +144,8 @@ def ventiler(demi_heures: Iterable[Mapping[str, Any]], plages: list[tuple[time, 
             couleur=couleur,
             pointe_ejp=(((local - timedelta(hours=1)).date() in ejp) if ejp is not None else couleur == "ROUGE")
             and not (1 <= local.hour < 7),
+            plage_super_hc="nuit" if dans_plages(local.time(), [NUIT_SUPER_HC])
+            else "journee" if dans_plages(local.time(), [JOURNEE_SUPER_HC]) else "",
         )
         c.seaux[cle] = c.seaux.get(cle, 0.0) + float(kwh)
         c.kwh += float(kwh)
@@ -189,6 +197,10 @@ def prix(type_: str, v: Mapping[str, Any], k: Cle) -> float | None:
     if type_ == "FLEX":
         categorie = "sobriete" if k.couleur == "ROUGE" else "normal"
         return g(f"flex_{categorie}_{'hc' if k.hc else 'hp'}")
+    if type_ == "SUPER_HC":
+        saison, super_creuse = ("winter", "nuit") if k.hiver else ("summer", "journee")
+        poste = "hp" if not k.plage_super_hc else "hsc" if k.plage_super_hc == super_creuse else "hc"
+        return g(f"{poste}_price_{saison}")
     return None
 
 

@@ -24,7 +24,7 @@ import unicodedata
 from datetime import date
 from typing import Any
 
-# Les 9 types d'offres et leurs champs de prix obligatoires (€/kWh TTC). FLEX couvre l'option Flex d'EDF,
+# Les 10 types d'offres et leurs champs de prix obligatoires (€/kWh TTC). FLEX couvre l'option Flex d'EDF,
 # dont la catégorie (Normal, Sobriété, Bonus) est fixée au jour le jour.
 TYPES: dict[str, tuple[str, ...]] = {
     "BASE": ("base_price",),
@@ -37,13 +37,18 @@ TYPES: dict[str, tuple[str, ...]] = {
     "HC_NUIT_WEEKEND": ("hc_price", "hp_price", "hc_price_weekend", "hp_price_weekend"),
     # Option Flex d'EDF : catégorie fixée au jour le jour (comme Tempo), pas par saison
     "FLEX": ("flex_normal_hc", "flex_normal_hp", "flex_sobriete_hc", "flex_sobriete_hp", "flex_bonus_hc", "flex_bonus_hp"),
+    # Zen Estival d'EDF : heures super creuses, creuses et pleines, à horaires fixes inversés entre l'été et l'hiver
+    "SUPER_HC": ("hsc_price_summer", "hc_price_summer", "hp_price_summer", "hsc_price_winter", "hc_price_winter", "hp_price_winter"),
 }
+# Types inconnus des add-ons 3.0.1 et antérieurs, qui refusent tout catalogue contenant un type qu'ils ne connaissent
+# pas : leurs offres sont rangées à part (« complements ») dans catalogue.json, partie que ces versions ignorent.
+TYPES_A_PART = ("SUPER_HC",)
 # Champs facultatifs reconnus dans une variante
 OPTIONNELS = ("peak_day_price",)
 LIBELLES_TYPES = {
     "BASE": "Base", "HC_HP": "HC/HP", "TEMPO": "Tempo", "EJP": "EJP", "SEASONAL": "Saisonnier",
     "BASE_WEEKEND": "Base Week-end", "HC_WEEKEND": "HC Week-end", "HC_NUIT_WEEKEND": "HC Nuit & Week-end",
-    "FLEX": "Flex",
+    "FLEX": "Flex", "SUPER_HC": "Super creuses",
 }
 CHAMPS_OFFRE = ("offer_name", "offer_type", "valid_from", "valid_until", "special_conditions", "warning",
                 "deprecated", "offer_url", "source", "power_variants")
@@ -184,7 +189,8 @@ def valider(fichier: Any, *, fournisseur_attendu: str | None = None) -> tuple[li
                            ("hc_price_winter", "hp_price_winter"), ("tempo_blue_hc", "tempo_blue_hp"),
                            ("tempo_white_hc", "tempo_white_hp"), ("tempo_red_hc", "tempo_red_hp"),
                            ("flex_normal_hc", "flex_normal_hp"), ("flex_sobriete_hc", "flex_sobriete_hp"),
-                           ("flex_bonus_hc", "flex_bonus_hp")):
+                           ("flex_bonus_hc", "flex_bonus_hp"),
+                           ("hsc_price_summer", "hc_price_summer"), ("hsc_price_winter", "hc_price_winter")):
                 if isinstance(v.get(hc), (int, float)) and isinstance(v.get(hp), (int, float)) and v[hc] > v[hp]:
                     avert.append(f"{ov} : {hc} plus cher que {hp} (colonnes inversées ?)")
         avert += _incoherences(ou, [v for v in variantes if isinstance(v, dict)], TYPES[t])
@@ -354,12 +360,42 @@ def fusionner(existant: dict | None, contribution: dict) -> dict:
 
 
 def assembler(fichiers: list[dict], genere_le: str) -> dict:
-    """Catalogue complet (catalogue.json), lu par l'add-on."""
+    """Catalogue complet, toutes les offres dans « fournisseurs »."""
     fournisseurs = []
     for f in sorted(fichiers, key=lambda f: f["provider_name"].casefold()):
         fournisseurs.append({"provider_name": f["provider_name"], "slug": slug(f["provider_name"]),
                              "data_source": f.get("data_source"), "offers": trier_offres(f["offers"])})
     return {"version": 1, "genere_le": genere_le, "fournisseurs": fournisseurs}
+
+
+def separer(catalogue: dict) -> dict:
+    """Forme publiée (catalogue.json) : les offres des TYPES_A_PART passent dans « complements »."""
+    fournisseurs, complements = [], []
+    for f in catalogue["fournisseurs"]:
+        fournisseurs.append({**f, "offers": [o for o in f["offers"] if o["offer_type"] not in TYPES_A_PART]})
+        a_part = [o for o in f["offers"] if o["offer_type"] in TYPES_A_PART]
+        if a_part:
+            complements.append({"provider_name": f["provider_name"], "offers": a_part})
+    return {**catalogue, "fournisseurs": fournisseurs, **({"complements": complements} if complements else {})}
+
+
+def reunir(catalogue: Any) -> Any:
+    """Inverse de `separer`, à la lecture. Les offres d'un type inconnu de cette version sont laissées de côté,
+    au lieu de faire refuser tout le catalogue."""
+    if not isinstance(catalogue, dict) or not isinstance(catalogue.get("fournisseurs"), list):
+        return catalogue
+    a_part: dict[str, list] = {}
+    for c in catalogue.get("complements") or []:
+        if isinstance(c, dict) and isinstance(c.get("offers"), list):
+            a_part.setdefault(str(c.get("provider_name")).casefold(), []).extend(c["offers"])
+    fournisseurs = []
+    for f in catalogue["fournisseurs"]:
+        if isinstance(f, dict) and isinstance(f.get("offers"), list):
+            plus = [o for o in a_part.get(str(f.get("provider_name")).casefold(), []) if isinstance(o, dict)]
+            connues = [o for o in [*f["offers"], *plus] if not isinstance(o, dict) or o.get("offer_type") in TYPES]
+            f = {**f, "offers": trier_offres(connues) if plus else connues}
+        fournisseurs.append(f)
+    return {**{k: v for k, v in catalogue.items() if k != "complements"}, "fournisseurs": fournisseurs}
 
 
 def grilles(catalogue: dict, fournisseur: str, offre: str, type_: str, puissance: int) -> list[dict]:

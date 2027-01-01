@@ -2,6 +2,10 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 3.0.2
+
+- **Comparatif** : l'offre **Zen Estival** d'EDF est ajoutée, avec ses heures super creuses (de 11 h à 18 h l'été, de 22 h à 7 h l'hiver). Le catalogue livré contient aussi Vert Électrique Régional, et l'option Flex de Zen Week-End y est corrigée.
+
 ## 3.0.1
 
 - **Accueil** : le 1er janvier, « Mois en cours » et « Année 2027 » montraient encore les totaux de décembre et de 2026. Ces tuiles, comme « Semaine en cours », suivent maintenant le calendrier et comptent la journée en cours. Vos données étaient justes, et le capteur de la carte ne change pas.

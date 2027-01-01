@@ -102,3 +102,16 @@ def test_service_contrat_hors_catalogue(monkeypatch):
     assert r["actuel"]["fournisseur"] == "Mon contrat" and r["plages_hc"] == "23:00-07:00"
     assert r["periode"]["jours"] == 31 and len(r["offres"]) > 10  # catalogue livré, offres à 6 kVA
     assert [o["total"] for o in r["offres"]] == sorted(o["total"] for o in r["offres"])
+
+
+def test_super_creuses_zen_estival():
+    """Zen Estival : super creuses 11 h – 18 h l'été et 22 h – 7 h l'hiver, quelles que soient les plages HC du compteur."""
+    v = {"hsc_price_summer": .1, "hc_price_summer": .14, "hp_price_summer": .16,
+         "hsc_price_winter": .2, "hc_price_winter": .21, "hp_price_winter": .27}
+    # 1 kWh dans chacune des heures 6, 7, 10, 11, 17, 18, 21, 22 : 2 la nuit, 2 en journée, 4 en heures pleines
+    heures = {h: 1000 for h in (6, 7, 10, 11, 17, 18, 21, 22)}
+    for plages in ("22:00-06:00", "01:30-07:30, 12:30-14:30"):
+        ete = cmp.ventiler(demi_heures(date(2026, 4, 1), "BLEU", heures), cmp.lire_plages(plages))
+        assert cmp.chiffrer("SUPER_HC", v, ete)[0] == pytest.approx(2 * .1 + 2 * .14 + 4 * .16)
+        hiver = cmp.ventiler(demi_heures(date(2026, 11, 1), "BLEU", heures), cmp.lire_plages(plages))
+        assert cmp.chiffrer("SUPER_HC", v, hiver)[0] == pytest.approx(2 * .2 + 2 * .21 + 4 * .27)

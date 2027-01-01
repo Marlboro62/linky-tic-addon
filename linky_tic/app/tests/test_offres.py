@@ -122,3 +122,17 @@ def test_type_incoherent_decoche(tmp_path):
     # le catalogue livré porte la correction
     flexi = [o for o in c.offres("Enercoop", historique=True) if o["offer_name"] == "FlexiWatt Nuit & Week-end"]
     assert flexi and {o["offer_type"] for o in flexi} == {"HC_NUIT_WEEKEND"}
+
+
+def test_types_ranges_a_part_dans_le_catalogue_publie():
+    """Le fichier livré range Zen Estival sous « complements » (ignoré par les add-ons 3.0.1) ; il est relu à sa place."""
+    from importlib import resources
+
+    from linky_tic.catalogue_offres import TYPES_A_PART, reunir
+
+    brut = json.loads((resources.files("linky_tic") / "donnees" / "catalogue.json").read_text(encoding="utf-8"))
+    assert not [o for f in brut["fournisseurs"] for o in f["offers"] if o["offer_type"] in TYPES_A_PART]
+    edf = next(f for f in catalogue_livre()["fournisseurs"] if f["provider_name"] == "EDF")
+    assert [o["offer_type"] for o in edf["offers"] if o["offer_name"] == "Zen Estival"] == ["SUPER_HC"]
+    brut["fournisseurs"][0]["offers"].append({"offer_name": "X", "offer_type": "TYPE_FUTUR"})
+    assert not catalogue_valide(brut) and catalogue_valide(reunir(brut))  # un type futur n'écarte que son offre
