@@ -210,7 +210,7 @@
 ```yaml
 services:
   linky-tic:
-    image: ghcr.io/marlboro62/amd64-linky-tic:3.0.2  # 64-битный Raspberry Pi: aarch64-linky-tic
+    image: ghcr.io/marlboro62/amd64-linky-tic:3.0.3  # 64-битный Raspberry Pi: aarch64-linky-tic
     container_name: linky-tic
     restart: unless-stopped  # обязательно: Linky TIC перезапускается после изменения настроек
     ports:
@@ -498,7 +498,7 @@ topic homeassistant/+/linky_tic_<PRM>/+/config in 0
 - Регистр STGE должен публиковаться в шестнадцатеричном виде, например `833AD401`.
 - На ZLinky значения STGE, LTARF, NGTF, SMAXSN-1, PREF и DATE не отправляются самопроизвольно (атрибуты только для чтения). Регистры, SMAXSN, SINSTS и CCASN отправляются. Поэтому максимальная мощность берётся из SMAXSN, а значение, повторно опубликованное при возвращении ZLinky (после «unavailable»), не задаёт цвет Tempo.
 - Поддерживаются опции **Tempo**, **льготные часы (HC/HP)** и **base** (0.8.0). Опции счётчика EJP, выходные или сезонные пока не поддерживаются: выберите ближайшую в `option_tarifaire`.
-- Вне Tempo импорт файлов EDF берёт получасовую кривую с льготными часами с 22:00 до 6:00, но не суточные показания из файла.
+- Вне Tempo импорт файлов EDF берёт получасовую кривую с льготными часами вашего договора (проверьте их перед импортом), но не суточные показания из файла.
 
 ---
 

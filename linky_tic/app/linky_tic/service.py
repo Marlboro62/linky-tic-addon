@@ -749,15 +749,35 @@ class Service:
 
     # ------------------------------------------------------------------ import de l'historique EDF
 
-    async def importer_edf(self, fichiers: dict[str, bytes]) -> dict:
-        """Archive « Télécharger mes données » de l'espace client EDF : historique d'avant le ZLinky."""
-        return await self.importer_donnees_edf(import_edf.lire(fichiers))
+    async def heures_creuses_edf(self) -> dict[str, Any]:
+        """Heures creuses proposées pour l'import EDF d'un contrat HC/HP : dernières saisies, sinon celles du compteur.
+        `a_refaire` : historique importé avant la 3.0.3, réparti de 22 h à 6 h quelles que soient les vraies heures."""
+        if self.option != "HC":
+            return {"utiles": False}
+        saisies = await self.base.lire_etat("import_edf_hc")
+        plages, detectees = await self._plages_hc(await self.base.lire_etat("comparatif", {}) or {})
+        return {"utiles": True, "plages": plages, "avant": "", "change_le": None, **(saisies or {}), "detectees": detectees,
+                "a_refaire": not saisies and await self.base.a_source("edf")}
 
-    async def importer_donnees_edf(self, d: import_edf.DonneesEdf, attendre: bool = False) -> dict:
+    async def importer_edf(self, fichiers: dict[str, bytes], heures_creuses: dict[str, str] | None = None) -> dict:
+        """Archive « Télécharger mes données » de l'espace client EDF : historique d'avant le ZLinky."""
+        return await self.importer_donnees_edf(import_edf.lire(fichiers), heures_creuses=heures_creuses)
+
+    async def importer_donnees_edf(self, d: import_edf.DonneesEdf, attendre: bool = False,
+                                   heures_creuses: dict[str, str] | None = None) -> dict:
         """Courbe et index au format EDF (archive, ou données fictives du mode démo) → relevés, puis recalcul."""
         if not d.courbe and not d.index:
             raise ValueError("Aucun fichier EDF reconnu : déposez l'archive mes-donnees-elec-….zip, ou ses fichiers "
                              "mes-puissances-atteintes-30min-….csv et mes-index-elec-….csv")
+        creuse, hc = import_edf.est_heure_creuse_tempo, None
+        if self.option == "HC":  # lues avant toute suppression : une plage illisible laisse l'ancien import intact
+            hc = heures_creuses or await self.heures_creuses_edf()
+            hc = {"plages": hc.get("plages") or "", "avant": hc.get("avant") or "", "change_le": hc.get("change_le") or None}
+            try:
+                change_le = date.fromisoformat(hc["change_le"]) if hc["change_le"] else None
+            except ValueError:
+                raise ValueError("Date du changement d'heures creuses illisible") from None
+            creuse = import_edf.heures_creuses_datees(hc["plages"], hc["avant"], change_le)
         self.quotidien_edf = d.quotidien  # pour le contrôle, une fois le recalcul terminé
         await self.base.supprimer_source("edf")  # réimport : les relevés EDF précédents sont remplacés
         cles = [c for c in self.correspondance if self.cfg.entite(c)]
@@ -766,11 +786,13 @@ class Service:
             couleurs = import_edf.couleurs_depuis_index(d.index)
             index_edf = d.index
         else:
-            # Base, HC/HP : pas de couleur (une seule « couleur » interne) ; heures creuses de 22 h à 6 h pour l'import.
+            # Base, HC/HP : pas de couleur (une seule « couleur » interne) ; heures creuses du contrat (`creuse`).
             # Les index journaliers du fichier EDF (colonnes Tempo) ne sont pas repris : la courbe suffit.
             couleurs = {jour_tempo(t): "BLEU" for t in d.courbe}
             index_edf = {}
-        series, ecartees = import_edf.releves_synthetiques(d.courbe, couleurs, self.correspondance, premiers, index_edf)
+        series, ecartees = import_edf.releves_synthetiques(d.courbe, couleurs, self.correspondance, premiers, index_edf, creuse)
+        if hc:
+            await self.base.ecrire_etat("import_edf_hc", hc)
         jours_courbe = import_edf.jours_courbe(d.courbe)
         avant = jours_courbe[0] if jours_courbe else max(d.index, default=aujourd_hui()) + timedelta(days=1)
         journaliers = import_edf.releves_index_journaliers(index_edf, self.correspondance, series, avant, premiers)
@@ -793,6 +815,7 @@ class Service:
             "jours_index_seuls": len([j for j in d.index if j < avant]),
             "index": [min(d.index), max(d.index)] if d.index else None,
             "couleurs": import_edf.bilan_couleurs(couleurs), "ecartees": ecartees, "trous_combles": len(trous),
+            "heures_creuses": hc,
             "raccord": min((r[0] for r in premiers.values() if r), default=None),
         }
         self.noter(f"Historique EDF importé : {n} relevés, courbe {len(d.courbe)} demi-heures, "

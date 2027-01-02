@@ -210,7 +210,7 @@ Um Linky TIC ohne ZLinky auszuprobieren oder vorzuführen, mit **einem Jahr fikt
 ```yaml
 services:
   linky-tic:
-    image: ghcr.io/marlboro62/amd64-linky-tic:3.0.2  # Raspberry Pi 64 Bit: aarch64-linky-tic
+    image: ghcr.io/marlboro62/amd64-linky-tic:3.0.3  # Raspberry Pi 64 Bit: aarch64-linky-tic
     container_name: linky-tic
     restart: unless-stopped  # erforderlich: Linky TIC startet nach geänderten Einstellungen neu
     ports:
@@ -498,7 +498,7 @@ Im Reiter **Réglages › Données et sauvegardes**, Karte „Corriger la base�
 - Das STGE-Register muss hexadezimal veröffentlicht werden, zum Beispiel `833AD401`.
 - Beim ZLinky werden STGE, LTARF, NGTF, SMAXSN-1, PREF und DATE nicht spontan gesendet (schreibgeschützte Attribute). Zählwerke, SMAXSN, SINSTS und CCASN schon. Die Höchstleistung stammt daher aus SMAXSN, und ein Wert, der bei der Rückkehr des ZLinky (nach „unavailable“) erneut veröffentlicht wird, legt die Tempo-Farbe nicht fest.
 - Die Optionen **Tempo**, **Nebenzeiten (HC/HP)** und **Base** werden unterstützt (0.8.0). Die Zähleroptionen EJP, Wochenende oder saisonal noch nicht: in `option_tarifaire` die nächstliegende wählen.
-- Außerhalb von Tempo übernimmt der Import der EDF-Dateien die Halbstundenkurve mit Nebenzeiten von 22 bis 6 Uhr, aber nicht die täglichen Zählerstände der Datei.
+- Außerhalb von Tempo übernimmt der Import der EDF-Dateien die Halbstundenkurve mit den Nebenzeiten Ihres Vertrags (vor dem Import zu prüfen), aber nicht die täglichen Zählerstände der Datei.
 
 ---
 

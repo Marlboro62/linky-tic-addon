@@ -45,6 +45,9 @@ class FausseBase:
         s = sorted((t, v) for t, v in self.r.get(g, {}).items() if src.get((g, t)) != sauf_source)
         return s[0] if s else None
 
+    async def a_source(self, source):
+        return source in self.__dict__.get("src", {}).values()
+
     async def supprimer_source(self, source):
         src = self.__dict__.setdefault("src", {})
         n = 0

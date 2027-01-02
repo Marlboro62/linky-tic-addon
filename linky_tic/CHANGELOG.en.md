@@ -2,6 +2,12 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 **English** · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 3.0.3
+
+- **EDF history import, off-peak contract**: the curve was always split with off-peak hours from 22:00 to 6:00. If yours are different, the off-peak/peak split and the cost of that period were wrong (the total was right). The import now uses your own off-peak hours, read from the meter when possible, to be checked before importing. Two ranges per day and a change of hours on a given date are supported.
+- **What to do if this affects you**: run the import again in **Réglages › Données et sauvegardes** (settings, data and backups). It replaces the previous one, without duplicates. ZLinky readings and Tempo and Base contracts are not affected.
+- **Security**: the library used for backups to a network share (CIFS) is updated (smbprotocol 1.18.0).
+
 ## 3.0.2
 
 - **Comparison**: EDF's **Zen Estival** offer is added, with its super off-peak hours (11:00 to 18:00 in summer, 22:00 to 7:00 in winter). The bundled catalogue also includes Vert Électrique Régional, and its Zen Week-End Flex option is corrected.

@@ -158,3 +158,71 @@ def test_ccasn_nulle_contredite_par_les_index():
                 grille=Grille([]), ccasn=[(pas[1], 0), (pas[2], 950), (pas[2] + timedelta(minutes=1), 0), (pas[3], 0)])
     dh = calculer(d, date(2026, 12, 7), date(2026, 12, 7)).demi_heures
     assert [(x.kwh, x.w_ccasn) for x in dh[:3]] == [(0.5, None), (0.5, 950), (0, 0)]
+
+
+def test_heures_creuses_datees():
+    """Deux plages par jour (une à la demie), et d'autres heures creuses avant une date."""
+    local = lambda m, j, h, mi=0: datetime(2025, m, j, h, mi, tzinfo=PARIS).astimezone(UTC)
+    c = ie.heures_creuses_datees("01:00-07:00, 14:30-16:30")
+    assert [c(local(3, 3, h, mi)) for h, mi in ((0, 30), (1, 0), (6, 30), (7, 0), (14, 0), (14, 30), (16, 0), (16, 30), (22, 0))] \
+        == [False, True, True, False, False, True, True, False, False]
+    assert c(local(7, 3, 1)) and not c(local(7, 3, 0, 30))  # heure locale, été comme hiver
+    d = ie.heures_creuses_datees("01:00-07:00, 14:30-16:30", "22:00-06:00", date(2025, 11, 1))
+    assert d(local(10, 31, 23)) and not d(local(10, 31, 15)) and not d(local(11, 1, 23)) and d(local(11, 1, 15))
+    for mauvais in (("", "", None), ("25h", "", None), ("01:00-07:00", "22:00-06:00", None), ("01:00-07:00", "", date(2025, 11, 1))):
+        with pytest.raises(ValueError):
+            ie.heures_creuses_datees(*mauvais)
+
+
+def test_contrat_heures_creuses_reparti_selon_ses_plages(monkeypatch):
+    """Signalé au forum : l'import comptait toujours 22 h - 6 h en heures creuses, le total seul était juste."""
+    monkeypatch.setattr(svc, "aujourd_hui", lambda: date(2026, 12, 8))
+    jour, hors, dans = date(2026, 10, 15), 200.0, 2000.0
+    creuses = lambda k: 2 <= k < 14 or 29 <= k < 33  # 1 h - 7 h et 14 h 30 - 16 h 30
+    lignes = [f"{jour:%d/%m/%Y};;"]
+    for k in range(47, -1, -1):  # k : demi-heure du jour ; le fichier donne sa fin
+        f = (k + 1) % 48
+        lignes.append(f"{f // 2:02d}:{30 * (f % 2):02d}:00;{dans if creuses(k) else hors:.0f};Réelle")
+    fichiers = {"mes-donnees-elec-1-2.zip": archive({"mes-puissances-atteintes-30min-1-2.csv": "\n".join(lignes).encode("iso-8859-1")})}
+
+    async def scenario():
+        s = svc.Service(Config(option_tarifaire="HC"), FausseBase(), FauxHA())
+        await s.demarrer()
+        monkeypatch.setattr(svc.asyncio, "create_task", lambda coro: coro.close())
+        etats = []
+
+        async def importer(hc=None):
+            r = await s.importer_edf(fichiers, hc)
+            await s.recalculer(jour, jour)
+            etats.append(({k: s.base.j[jour][k] for k in ("hc_kwh", "hp_kwh", "total_kwh")}, r["heures_creuses"]))
+
+        await importer()  # sans saisie : 22 h - 6 h par défaut
+        await importer({"plages": "01:00-07:00, 14:30-16:30", "avant": "", "change_le": ""})
+        n = sum(len(v) for v in s.base.r.values())
+        with pytest.raises(ValueError):
+            await s.importer_edf(fichiers, {"plages": "n'importe quoi"})
+        assert sum(len(v) for v in s.base.r.values()) == n  # l'ancien import reste intact
+        await importer()  # sans nouvelle saisie : les dernières sont reprises
+        propose = await s.heures_creuses_edf()
+        return etats, propose
+
+    etats, propose = asyncio.run(scenario())
+    total = 8 * 2.0 + 16 * 0.2
+    assert all(e["total_kwh"] == pytest.approx(total, abs=0.01) for e, _ in etats)
+    assert etats[0][0]["hc_kwh"] == pytest.approx(5 * 2.0 + 3 * 0.2, abs=0.01)
+    for e, hc in etats[1:]:
+        assert e["hc_kwh"] == pytest.approx(16.0, abs=0.01) and e["hp_kwh"] == pytest.approx(3.2, abs=0.01)
+        assert hc["plages"] == "01:00-07:00, 14:30-16:30"
+    assert propose["utiles"] and propose["plages"] == "01:00-07:00, 14:30-16:30" and not propose["a_refaire"]
+
+
+def test_ancien_import_a_refaire(monkeypatch):
+    async def scenario(option):
+        s = svc.Service(Config(option_tarifaire=option), FausseBase(), FauxHA())
+        avant = await s.heures_creuses_edf()
+        await s.base.ajouter_releves("ccasn", [(datetime(2025, 1, 6, tzinfo=UTC), 500)], "edf")
+        return avant, await s.heures_creuses_edf()
+
+    avant, apres = asyncio.run(scenario("HC"))
+    assert avant["utiles"] and not avant["a_refaire"] and apres["a_refaire"]
+    assert asyncio.run(scenario("TEMPO")) == ({"utiles": False}, {"utiles": False})

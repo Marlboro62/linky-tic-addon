@@ -2,6 +2,12 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 **Deutsch** · 🇪🇸 [Español](CHANGELOG.es.md) · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 3.0.3
+
+- **Import der EDF-Historie, Vertrag mit Nebenzeiten**: Die Kurve wurde immer mit Nebenzeiten von 22 bis 6 Uhr aufgeteilt. Bei anderen Zeiten waren die Aufteilung HC/HP und die Kosten dieses Zeitraums falsch (die Summe stimmte). Der Import nutzt jetzt Ihre eigenen Nebenzeiten, wenn möglich vom Zähler gelesen und vor dem Import zu prüfen. Zwei Zeitfenster pro Tag und eine Änderung der Zeiten ab einem bestimmten Datum sind möglich.
+- **Falls Sie betroffen sind**: Führen Sie den Import unter **Réglages › Données et sauvegardes** (Einstellungen, Daten und Sicherungen) erneut aus. Er ersetzt den alten, ohne Doppelungen. Messwerte des ZLinky sowie Tempo- und Base-Verträge sind nicht betroffen.
+- **Sicherheit**: Die Bibliothek für Sicherungen auf eine Netzwerkfreigabe (CIFS) ist aktualisiert (smbprotocol 1.18.0).
+
 ## 3.0.2
 
 - **Vergleich**: Das EDF-Angebot **Zen Estival** ist hinzugekommen, mit seinen besonders günstigen Stunden (11 bis 18 Uhr im Sommer, 22 bis 7 Uhr im Winter). Der mitgelieferte Katalog enthält auch Vert Électrique Régional, und die Flex-Option von Zen Week-End ist darin korrigiert.

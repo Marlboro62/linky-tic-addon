@@ -2,6 +2,12 @@
 
 🇫🇷 **Français** · 🇬🇧 [English](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.en.md) · 🇩🇪 [Deutsch](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.de.md) · 🇪🇸 [Español](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.es.md) · 🇷🇺 [Русский](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ru.md) · 🇸🇦 [العربية](https://github.com/Marlboro62/linky-tic-addon/blob/main/linky_tic/CHANGELOG.ar.md)
 
+## 3.0.3
+
+- **Import de l'historique EDF, contrat heures creuses** : la courbe était toujours répartie avec des heures creuses de 22 h à 6 h. Si les vôtres sont différentes, la part HC/HP et le coût de cette période étaient faux (le total était juste). L'import utilise maintenant vos heures creuses, lues sur le compteur si possible, à vérifier avant l'import. Deux plages par jour et un changement d'horaires à une date donnée sont possibles.
+- **À faire si vous êtes concerné** : refaites l'import dans **Réglages › Données et sauvegardes**. Il remplace l'ancien, sans doublon. Les relevés du ZLinky et les contrats Tempo et Base ne sont pas touchés.
+- **Sécurité** : la bibliothèque des sauvegardes sur partage réseau (CIFS) est mise à jour (smbprotocol 1.18.0).
+
 ## 3.0.2
 
 - **Comparatif** : l'offre **Zen Estival** d'EDF est ajoutée, avec ses heures super creuses (de 11 h à 18 h l'été, de 22 h à 7 h l'hiver). Le catalogue livré contient aussi Vert Électrique Régional, et l'option Flex de Zen Week-End y est corrigée.

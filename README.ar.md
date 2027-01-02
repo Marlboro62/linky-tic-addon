@@ -231,7 +231,7 @@ https://github.com/Marlboro62/linky-tic-addon
 ```yaml
 services:
   linky-tic:
-    image: ghcr.io/marlboro62/amd64-linky-tic:3.0.2  # Raspberry Pi 64-bit: aarch64-linky-tic
+    image: ghcr.io/marlboro62/amd64-linky-tic:3.0.3  # Raspberry Pi 64-bit: aarch64-linky-tic
     container_name: linky-tic
     restart: unless-stopped  # required: Linky TIC restarts after a settings change
     ports:
@@ -531,7 +531,7 @@ topic homeassistant/+/linky_tic_<PRM>/+/config in 0
 - يجب نشر سجل STGE بالنظام الست عشري، مثلًا `833AD401`.
 - في ZLinky، لا تُرسل القيم STGE وLTARF وNGTF وSMAXSN-1 وPREF وDATE تلقائيًا (سمات للقراءة فقط). أما السجلات وSMAXSN وSINSTS وCCASN فتُرسل. لذلك تأتي القدرة القصوى من SMAXSN، والقيمة المعاد نشرها عند عودة ZLinky (بعد «unavailable») لا تحدد لون Tempo.
 - الخيارات **Tempo** و**ساعات خارج الذروة (HC/HP)** و**base** مدعومة (0.8.0). أما خيارات العدّاد EJP ونهاية الأسبوع والموسمية فليست مدعومة بعد: اختر الأقرب في `option_tarifaire`.
-- خارج Tempo، يأخذ استيراد ملفات EDF منحنى نصف الساعة، مع ساعات خارج الذروة من 22:00 إلى 6:00، لكن ليس السجلات اليومية في الملف.
+- خارج Tempo، يأخذ استيراد ملفات EDF منحنى نصف الساعة، مع ساعات خارج الذروة الخاصة بعقدك (تحقق منها قبل الاستيراد)، لكن ليس السجلات اليومية في الملف.
 
 ---
 

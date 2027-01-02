@@ -210,7 +210,7 @@ Para probar o mostrar Linky TIC sin ZLinky, con **un año de datos ficticios**: 
 ```yaml
 services:
   linky-tic:
-    image: ghcr.io/marlboro62/amd64-linky-tic:3.0.2  # Raspberry Pi de 64 bits: aarch64-linky-tic
+    image: ghcr.io/marlboro62/amd64-linky-tic:3.0.3  # Raspberry Pi de 64 bits: aarch64-linky-tic
     container_name: linky-tic
     restart: unless-stopped  # necesario: Linky TIC se reinicia tras un cambio de ajustes
     ports:
@@ -498,7 +498,7 @@ En la pestaña **Réglages › Données et sauvegardes**, tarjeta «Corriger la 
 - El registro STGE debe publicarse en hexadecimal, por ejemplo `833AD401`.
 - En el ZLinky, STGE, LTARF, NGTF, SMAXSN-1, PREF y DATE no se envían espontáneamente (atributos de solo lectura). Los registros, SMAXSN, SINSTS y CCASN sí. La potencia máxima viene por tanto de SMAXSN, y un valor republicado al volver el ZLinky (tras «unavailable») no fija el color Tempo.
 - Las opciones **Tempo**, **horas valle (HC/HP)** y **base** están soportadas (0.8.0). Las opciones EJP, fin de semana o estacionales del contador todavía no: elige la opción más cercana en `option_tarifaire`.
-- Fuera de Tempo, la importación de los ficheros de EDF toma la curva semihoraria, con horas valle de 22 h a 6 h, pero no los registros diarios del fichero.
+- Fuera de Tempo, la importación de los ficheros de EDF toma la curva semihoraria, con las horas valle de tu contrato (a comprobar antes de importar), pero no los registros diarios del fichero.
 
 ---
 

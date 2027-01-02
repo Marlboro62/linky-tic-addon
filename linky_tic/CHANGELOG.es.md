@@ -2,6 +2,12 @@
 
 🇫🇷 [Français](CHANGELOG.md) · 🇬🇧 [English](CHANGELOG.en.md) · 🇩🇪 [Deutsch](CHANGELOG.de.md) · 🇪🇸 **Español** · 🇷🇺 [Русский](CHANGELOG.ru.md) · 🇸🇦 [العربية](CHANGELOG.ar.md)
 
+## 3.0.3
+
+- **Importación del historial de EDF, contrato con horas valle**: la curva se repartía siempre con horas valle de 22 a 6 h. Si las tuyas son distintas, el reparto HC/HP y el coste de ese periodo eran erróneos (el total era correcto). La importación usa ahora tus horas valle, leídas en el contador si es posible, y que debes comprobar antes de importar. Se admiten dos franjas al día y un cambio de horario en una fecha concreta.
+- **Qué hacer si te afecta**: repite la importación en **Réglages › Données et sauvegardes** (ajustes, datos y copias). Sustituye a la anterior, sin duplicados. Las lecturas del ZLinky y los contratos Tempo y Base no están afectados.
+- **Seguridad**: se actualiza la biblioteca de las copias en un recurso compartido de red (CIFS) (smbprotocol 1.18.0).
+
 ## 3.0.2
 
 - **Comparador**: se añade la oferta **Zen Estival** de EDF, con sus horas supervalle (de 11 a 18 h en verano, de 22 a 7 h en invierno). El catálogo incluido contiene también Vert Électrique Régional, y la opción Flex de Zen Week-End está corregida.

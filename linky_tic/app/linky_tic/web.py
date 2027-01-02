@@ -501,14 +501,17 @@ def application(service: Service) -> web.Application:
         if service.import_en_cours:
             raise web.HTTPConflict(text="Un import ou un recalcul est déjà en cours")
         fichiers: dict[str, bytes] = {}
+        hc: dict[str, str] = {}  # contrat HC/HP : plages, avant, change_le
         lecteur = await req.multipart()
         async for partie in lecteur:
             if partie.filename:
                 fichiers[partie.filename] = await partie.read()
+            elif partie.name in ("plages", "avant", "change_le"):
+                hc[partie.name] = (await partie.text()).strip()
         if not fichiers:
             raise web.HTTPBadRequest(text="Aucun fichier reçu")
         try:
-            return repondre(await service.importer_edf(fichiers))
+            return repondre(await service.importer_edf(fichiers, hc or None))
         except ValueError as e:
             raise web.HTTPBadRequest(text=str(e)) from None
         except Exception as e:  # noqa: BLE001 (archive illisible…)
@@ -840,6 +843,9 @@ def application(service: Service) -> web.Application:
         except Exception as e:  # noqa: BLE001
             raise web.HTTPInternalServerError(text=f"Export impossible : {e}") from None
 
+    async def import_edf_heures_creuses(_req: web.Request) -> web.Response:
+        return repondre(await service.heures_creuses_edf())
+
     async def import_edf_controle(req: web.Request) -> web.Response:
         if not service.quotidien_edf:
             return repondre({"jours": 0})
@@ -890,6 +896,7 @@ def application(service: Service) -> web.Application:
     app.router.add_get("/api/appareils/compteur", appareils_compteur)
     app.router.add_post("/api/appareils/compteur", appareils_compteur_regler)
     app.router.add_get("/api/import/edf/controle", import_edf_controle)
+    app.router.add_get("/api/import/edf/heures-creuses", import_edf_heures_creuses)
     app.router.add_get("/api/comparatif", comparatif)
     app.router.add_get("/api/signaux", signaux)
     app.router.add_get("/api/capteurs", capteurs_lire)

@@ -210,7 +210,7 @@ To try or show Linky TIC without a ZLinky, on **one year of fictitious data**: a
 ```yaml
 services:
   linky-tic:
-    image: ghcr.io/marlboro62/amd64-linky-tic:3.0.2  # 64-bit Raspberry Pi: aarch64-linky-tic
+    image: ghcr.io/marlboro62/amd64-linky-tic:3.0.3  # 64-bit Raspberry Pi: aarch64-linky-tic
     container_name: linky-tic
     restart: unless-stopped  # required: Linky TIC restarts after a settings change
     ports:
@@ -498,7 +498,7 @@ In the **Réglages › Données et sauvegardes** tab, "Corriger la base" card. E
 - The STGE register must be published in hexadecimal, for example `833AD401`.
 - On the ZLinky, STGE, LTARF, NGTF, SMAXSN-1, PREF and DATE are not sent spontaneously (read-only attributes). Registers, SMAXSN, SINSTS and CCASN are. Max power therefore comes from SMAXSN, and a value republished when the ZLinky comes back (after "unavailable") does not set the Tempo colour.
 - The **Tempo**, **off-peak hours (HC/HP)** and **base** options are supported (0.8.0). The meter's EJP, weekend or seasonal options are not yet: choose the closest option in `option_tarifaire`.
-- Outside Tempo, the EDF file import takes the half-hourly curve, with off-peak hours from 10 pm to 6 am, but not the daily registers of the file.
+- Outside Tempo, the EDF file import takes the half-hourly curve, with the off-peak hours of your contract (to be checked before importing), but not the daily registers of the file.
 
 ---
 

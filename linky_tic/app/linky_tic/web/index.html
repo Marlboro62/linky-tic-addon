@@ -664,6 +664,15 @@
         Déposez-la ici telle quelle (ou ses fichiers CSV). Les jours sont reconstruits avec la même précision que la TIC
         (courbe à la demi-heure, couleur de chaque jour d'après les index) et raccordés à vos premiers relevés ZLinky,
         qui ne sont jamais remplacés. Un nouvel import remplace le précédent. Les fichiers restent dans l'add-on.</p>
+      <div id="edf-hc" hidden>
+        <p class="note" id="edf-hc-refaire" hidden>⚠️ Votre historique EDF a été réparti avec des heures creuses de 22 h à 6 h. Si les vôtres
+          sont différentes, refaites l'import : les totaux étaient justes, mais pas la part HC/HP ni le coût.</p>
+        <form class="formulaire" id="f-edf-hc">
+          <label>Vos heures creuses <input name="plages" placeholder="01:00-07:00, 14:30-16:30"><span class="aide note" id="edf-hc-aide"></span></label>
+          <label>Elles ont changé le (facultatif) <input name="change_le" type="date"><span class="aide note">Premier jour des heures ci-dessus</span></label>
+          <label>Heures creuses d'avant <input name="avant" placeholder="22:00-06:00"><span class="aide note">Seulement si elles ont changé</span></label>
+        </form>
+      </div>
       <div class="barre-outils">
         <input type="file" id="edf-fichiers" accept=".zip,.csv" multiple>
         <button id="edf-importer">Importer</button> <span class="note" id="edf-msg"></span>

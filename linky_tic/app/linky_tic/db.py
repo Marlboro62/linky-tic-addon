@@ -143,6 +143,10 @@ class Base:
                 "ORDER BY instant LIMIT 1", grandeur, sauf_source)
         return (r["instant"], r["valeur"]) if r else None
 
+    async def a_source(self, source: str) -> bool:
+        async with self.pool.acquire() as c:
+            return await c.fetchval("SELECT EXISTS (SELECT 1 FROM releve WHERE source = $1)", source)
+
     async def supprimer_source(self, source: str) -> int:
         """Retire les relevés d'une source importée (réimport) ; les couleurs de cette source aussi."""
         async with self.pool.acquire() as c:

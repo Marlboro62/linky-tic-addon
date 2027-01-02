@@ -1607,20 +1607,34 @@ async function etat() {
   sauvegardesUI().catch((err) => console.error(err));
   $("#e-journal").innerHTML = (e.journal || []).map((l) => `<div class="${l.niveau}">${new Date(l.instant).toLocaleString("fr-FR")} · ${esc(texteprm(l.message))}${e.prm_factice && l.message.includes(e.prm_factice) ? boutonPrm() : ""}</div>`).join("");
 }
+/* Contrat HC/HP : heures creuses à appliquer à la courbe EDF, à vérifier avant l'import */
+async function edfHeuresCreuses() {
+  const h = await api("api/import/edf/heures-creuses"), f = $("#f-edf-hc");
+  $("#edf-hc").hidden = !h.utiles;
+  if (!h.utiles) return;
+  for (const k of ["plages", "avant", "change_le"]) f.elements[k].value = h[k] || "";
+  $("#edf-hc-aide").textContent = h.detectees ? `Lues sur votre compteur : ${h.detectees}. À vérifier sur votre facture.` : "Indiquées sur votre facture";
+  $("#edf-hc-refaire").hidden = !h.a_refaire;
+}
+$("#f-edf-hc").onsubmit = (ev) => { ev.preventDefault(); $("#edf-importer").click(); };
+$("#edf-fichiers").closest("details").addEventListener("toggle", (ev) => { if (ev.target.open) edfHeuresCreuses().catch((err) => { $("#edf-msg").textContent = err.message; }); });
 $("#edf-importer").onclick = async () => {
   const f = $("#edf-fichiers").files;
   if (!f.length) { $("#edf-msg").textContent = "Choisissez l'archive .zip (ou ses fichiers CSV)."; return; }
   const corps = new FormData();
+  if (!$("#edf-hc").hidden) for (const k of ["plages", "avant", "change_le"]) corps.append(k, $("#f-edf-hc").elements[k].value);
   [...f].forEach((x) => corps.append("fichiers", x, x.name));
   $("#edf-msg").textContent = "Lecture…";
   try {
     const r = await api("api/import/edf", { method: "POST", body: corps });
-    const c = r.couleurs || {};
+    const c = r.couleurs || {}, hc = r.heures_creuses;
+    $("#edf-hc-refaire").hidden = true;
     $("#edf-msg").textContent = "Importé : recalcul de l'historique en cours (quelques minutes).";
     $("#edf-rapport").innerHTML = `<div class="grille-infos">
       <div><span>Courbe à la demi-heure</span><span>${r.courbe ? `${dateFr(r.courbe[0])} → ${dateFr(r.courbe[1])}` : "absente"}</span></div>
       <div><span>Index EDF</span><span>${r.index ? `${dateFr(r.index[0])} → ${dateFr(r.index[1])}` : "absents"}</span></div>
       <div><span>Jours sans courbe (index au kWh)</span><span>${r.jours_index_seuls}</span></div>
+      ${hc ? `<div><span>Heures creuses appliquées</span><span>${esc(hc.plages)}${hc.change_le ? ` depuis le ${dateFr(hc.change_le)}, ${esc(hc.avant)} avant` : ""}</span></div>` : ""}
       <div><span>Couleurs déduites</span><span>${c.BLEU || 0} bleus, ${c.BLANC || 0} blancs, ${c.ROUGE || 0} rouges</span></div>
       <div><span>Relevés créés</span><span>${r.releves.toLocaleString("fr-FR")}</span></div>
       <div><span>Raccord au ZLinky</span><span>${r.raccord ? new Date(r.raccord).toLocaleString("fr-FR") : "aucun relevé ZLinky"}</span></div>

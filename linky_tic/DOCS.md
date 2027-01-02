@@ -23,7 +23,7 @@ Consommation par jour, heures creuses et pleines par couleur Tempo, coûts, puis
 
 ## Historique d'avant le ZLinky (EDF)
 
-Dans l'espace client EDF, « Télécharger mes données » fournit une archive `mes-donnees-elec-….zip`. Déposez-la dans **Réglages › Données et sauvegardes**, carte « Importer l'historique EDF ».
+Dans l'espace client EDF, « Télécharger mes données » fournit une archive `mes-donnees-elec-….zip`. Déposez-la dans **Réglages › Données et sauvegardes**, carte « Importer l'historique EDF ». Avec un contrat heures creuses, vérifiez d'abord vos plages, par exemple `01:00-07:00, 14:30-16:30` : elles servent à répartir la courbe entre HC et HP. Si elles ont changé, indiquez aussi la date et les anciennes.
 - **Courbe à la demi-heure** (2 ans) : les jours sont reconstruits avec la même précision que la TIC.
 - **Index journaliers** (3 ans) : ils donnent la couleur de chaque jour et les jours d'avant la courbe, au kWh près.
 - **Raccord** : l'historique se raccorde sans saut à vos premiers relevés ZLinky, qui ne sont jamais remplacés.

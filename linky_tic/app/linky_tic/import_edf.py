@@ -10,7 +10,8 @@ Fichiers utilisés (texte ISO-8859-1, séparateur « ; », en-têtes de quelques
 - ma-conso-quotidienne-….csv : « JJ/MM/AAAA;kWh;Nature », arrondi au kWh : contrôle seulement.
 
 Les index EDF étant arrondis au kWh, les index par demi-heure sont reconstruits à partir de la courbe : chaque
-demi-heure va à l'index de sa couleur (jour Tempo de 6 h à 6 h) et de son tarif (heures creuses Tempo de 22 h à 6 h).
+demi-heure va à l'index de sa couleur (jour Tempo de 6 h à 6 h) et de son tarif (heures creuses Tempo de 22 h à 6 h, ou
+celles du contrat HC/HP : `heures_creuses_datees`).
 Les valeurs sont raccordées au premier relevé réel de chaque index (ZLinky) : elles en sont la continuation vers le
 passé, sans saut à la jonction. Rien n'est créé à partir de ce premier relevé.
 """
@@ -20,10 +21,11 @@ from __future__ import annotations
 import io
 import re
 import zipfile
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, time, timedelta
 
+from .comparatif import dans_plages, lire_plages
 from .decoupage import DEMI_HEURE, Releve, bornes_jour, points_ccasn as courbe_compteur
 from .tarifs import COULEURS, PARIS, est_heure_creuse_tempo, jour_tempo
 
@@ -179,6 +181,20 @@ def couleurs_depuis_index(index: Mapping[date, tuple[int, ...]]) -> dict[date, s
     return out
 
 
+def heures_creuses_datees(plages: str, avant: str = "", change_le: date | None = None) -> Callable[[datetime], bool]:
+    """Contrat HC/HP : « cette demi-heure est-elle creuse ? », d'après les plages du logement. Si elles ont changé,
+    `avant` donne celles d'avant le jour `change_le`. ValueError si une plage est illisible ou s'il manque l'un des deux."""
+    actuelles = lire_plages(plages)
+    if bool(avant.strip()) != bool(change_le):
+        raise ValueError("Heures creuses modifiées : indiquez à la fois la date du changement et les anciennes heures creuses")
+    anciennes = lire_plages(avant) if change_le else actuelles
+
+    def creuse(debut: datetime) -> bool:
+        local = debut.astimezone(PARIS)
+        return dans_plages(local.time(), anciennes if change_le and local.date() < change_le else actuelles)
+    return creuse
+
+
 def _cles(correspondance: Mapping[str, tuple[str, str]]) -> dict[tuple[str, str], str]:
     """(couleur, tarif) → index ; un seul index (option base) : toute la consommation y va."""
     if len(correspondance) == 1:
@@ -230,6 +246,7 @@ def releves_synthetiques(
     correspondance: Mapping[str, tuple[str, str]],
     premiers_reels: Mapping[str, Releve | None],
     index: Mapping[date, tuple[int, ...]] | None = None,
+    heure_creuse: Callable[[datetime], bool] = est_heure_creuse_tempo,
 ) -> tuple[dict[str, list[Releve]], dict[str, int]]:
     """Index par demi-heure reconstruits depuis la courbe, raccordés au premier relevé réel de chaque index.
 
@@ -253,7 +270,7 @@ def releves_synthetiques(
             ecartees["sans_couleur"] += 1
             pas.append((fin, None, 0.0))  # temps connu, énergie non attribuée
             continue
-        tarif = "HC" if est_heure_creuse_tempo(debut) else "HP"
+        tarif = "HC" if heure_creuse(debut) else "HP"
         pas.append((fin, cle_de.get((couleur, tarif)), courbe[debut] * 0.5 / 1000))
     complements = complements_index(courbe, couleurs, index or {}, correspondance)
     ecartees["completees_par_index"] = len({fin for fin, _, _ in complements})
